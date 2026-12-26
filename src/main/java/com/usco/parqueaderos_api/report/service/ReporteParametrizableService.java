@@ -18,6 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -62,7 +63,7 @@ public class ReporteParametrizableService {
             throw new BusinessException("El reporte solo puede contener SELECT", "ERR_REPORT_UNSAFE");
         }
         Map<String, Object> valores = porDefecto(definicion);
-        parametros.forEach((nombre, valor) -> valores.put(nombre, conFecha(valor)));
+        parametros.forEach((nombre, valor) -> valores.put(nombre, conFecha(nombre, valor)));
         String limitada = alcanceSql.limitar(consulta, valores);
 
         ReporteEjecutado ejecucion = anotacion(definicion, clave, parametros);
@@ -115,11 +116,16 @@ public class ReporteParametrizableService {
         return ejecucion;
     }
 
-    /** PostgreSQL no compara un texto con una columna de fecha: lo que parezca una fecha se manda como fecha. */
-    private static Object conFecha(Object valor) {
+    /**
+     * PostgreSQL no compara un texto con una columna de fecha: lo que parezca una fecha se manda como fecha.
+     * Un {@code hasta} sin hora incluye ese día entero.
+     */
+    private static Object conFecha(String nombre, Object valor) {
         if (!(valor instanceof String texto)) return valor;
         try {
-            return texto.length() == 10 ? LocalDate.parse(texto) : LocalDateTime.parse(texto);
+            if (texto.length() != 10) return LocalDateTime.parse(texto);
+            LocalDate dia = LocalDate.parse(texto);
+            return nombre.equals("hasta") ? dia.plusDays(1).atStartOfDay().minus(1, ChronoUnit.MICROS) : dia;
         } catch (DateTimeParseException noEsFecha) {
             return texto;
         }

@@ -39,7 +39,7 @@ public class CorsConfig {
         config.setAllowedHeaders(List.of("*"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setExposedHeaders(List.of("Authorization", Pagina.TOTAL, IdPeticionFilter.CABECERA, IdempotenciaFilter.REPETIDA,
-                HttpHeaders.CONTENT_DISPOSITION, "X-Reporte-Filas"));
+                HttpHeaders.CONTENT_DISPOSITION, "X-Reporte-Filas", "X-Reporte-Hay-Mas"));
         config.setMaxAge(3600L);
 
         source.registerCorsConfiguration("/**", config);

@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.report.universal.export;
 
+import com.usco.parqueaderos_api.report.universal.ConsultaReporte.Resultado;
 import com.usco.parqueaderos_api.report.universal.ReporteSpec;
 import org.openpdf.text.Document;
 import org.openpdf.text.Font;
@@ -28,7 +29,7 @@ public class PdfExporter {
     private static final Color RENGLON = new Color(245, 245, 250);
     private static final int MAXIMO_POR_CELDA = 60;
 
-    public byte[] exportar(ReporteSpec spec, List<Map<String, Object>> filas, ReporteSpec.Filtros filtros, String usuarioGen) {
+    public byte[] exportar(ReporteSpec spec, Resultado resultado, ReporteSpec.Filtros filtros, String usuarioGen) {
         ByteArrayOutputStream salida = new ByteArrayOutputStream();
         Font pequena = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.DARK_GRAY);
         Document pdf = new Document(PageSize.A4.rotate(), 30, 30, 30, 30);
@@ -38,8 +39,9 @@ public class PdfExporter {
         Paragraph procedencia = new Paragraph(procedencia(filtros, usuarioGen), pequena);
         procedencia.setSpacingAfter(8f);
         pdf.add(procedencia);
-        pdf.add(tabla(spec.columnas(), filas));
-        Paragraph total = new Paragraph("Total de filas: " + filas.size(), pequena);
+        pdf.add(tabla(spec.columnas(), resultado.filas()));
+        Paragraph total = new Paragraph("Total de filas: " + resultado.filas().size()
+                + (resultado.hayMas() ? ". Hay más: acota las fechas para verlas todas" : ""), pequena);
         total.setSpacingBefore(10f);
         pdf.add(total);
         pdf.close();

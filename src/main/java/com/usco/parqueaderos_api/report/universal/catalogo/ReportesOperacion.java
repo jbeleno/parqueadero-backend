@@ -86,6 +86,7 @@ final class ReportesOperacion {
                     .columna("fecha", "Fecha", "a.fecha_hora")
                     .origen("audit_log a")
                     .filtros(null, "a.empresa_id = :empresaId")
+                    .usuario("a.usuario_id")
                     .fecha("a.fecha_hora")
                     .orden("a.fecha_hora DESC"));
 

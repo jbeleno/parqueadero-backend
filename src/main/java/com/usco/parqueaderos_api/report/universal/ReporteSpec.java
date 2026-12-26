@@ -13,7 +13,7 @@ import java.util.Set;
  */
 public record ReporteSpec(String clave, String titulo, Set<String> rolesPermitidos, Map<String, String> columnas,
                           List<String> expresiones, String origen, String porParqueadero, String porEmpresa,
-                          String fecha, String orden) {
+                          String porUsuario, String fecha, String orden) {
 
     public record Filtros(Long parqueaderoId, Long empresaId, LocalDate desde, LocalDate hasta,
                           Integer limite, Long usuarioFiltro) {}
@@ -32,6 +32,7 @@ public record ReporteSpec(String clave, String titulo, Set<String> rolesPermitid
         private String origen;
         private String porParqueadero;
         private String porEmpresa;
+        private String porUsuario;
         private String fecha;
 
         private Definicion(String clave, String titulo, Set<String> roles) {
@@ -63,6 +64,12 @@ public record ReporteSpec(String clave, String titulo, Set<String> rolesPermitid
             return this;
         }
 
+        /** De quién es la fila. El personal de un parqueadero solo ve las suyas. */
+        public Definicion usuario(String columna) {
+            this.porUsuario = columna + " = :usuarioId";
+            return this;
+        }
+
         public Definicion fecha(String columna) {
             this.fecha = columna;
             return this;
@@ -70,7 +77,7 @@ public record ReporteSpec(String clave, String titulo, Set<String> rolesPermitid
 
         public ReporteSpec orden(String orden) {
             return new ReporteSpec(clave, titulo, roles, columnas, expresiones, origen,
-                    porParqueadero, porEmpresa, fecha, orden);
+                    porParqueadero, porEmpresa, porUsuario, fecha, orden);
         }
     }
 }

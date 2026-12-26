@@ -5,6 +5,7 @@ import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import com.usco.parqueaderos_api.common.util.Buscar;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
+import com.usco.parqueaderos_api.report.universal.ConsultaReporte.Resultado;
 import com.usco.parqueaderos_api.report.universal.ReporteSpec.Filtros;
 import com.usco.parqueaderos_api.report.universal.catalogo.CatalogoReportes;
 import com.usco.parqueaderos_api.report.universal.export.CsvExporter;
@@ -38,7 +39,7 @@ public class ReporteUniversalService {
 
     public enum Formato { CSV, PDF }
 
-    public record Archivo(byte[] bytes, String contentType, String filename, int filas) {}
+    public record Archivo(byte[] bytes, String contentType, String filename, int filas, boolean hayMas) {}
 
     public List<Map<String, String>> catalogo() {
         return catalogo.disponibles().stream()
@@ -47,34 +48,35 @@ public class ReporteUniversalService {
     }
 
     @Transactional(readOnly = true)
-    public List<Map<String, Object>> filas(String clave, Filtros pedidos) {
+    public Resultado filas(String clave, Filtros pedidos) {
         ReporteSpec reporte = catalogo.exigir(clave);
         Filtros filtros = acotar(pedidos);
-        List<Map<String, Object>> filas = consulta.ejecutar(reporte, filtros);
+        Resultado resultado = consulta.ejecutar(reporte, filtros);
         auditService.log("reporte", null, "EXPORT_JSON", null,
-                Map.of("clave", clave, "filas", filas.size()), filtros.empresaId(), null);
-        return filas;
+                Map.of("clave", clave, "filas", resultado.filas().size()), filtros.empresaId(), null);
+        return resultado;
     }
 
     @Transactional(readOnly = true)
     public Archivo exportar(String clave, Filtros pedidos, Formato formato) {
         ReporteSpec reporte = catalogo.exigir(clave);
         Filtros filtros = acotar(pedidos);
-        List<Map<String, Object>> filas = consulta.ejecutar(reporte, filtros);
+        Resultado resultado = consulta.ejecutar(reporte, filtros);
 
         Map<String, Object> detalle = new HashMap<>();
         detalle.put("clave", clave);
         detalle.put("formato", formato.name());
-        detalle.put("filas", filas.size());
+        detalle.put("filas", resultado.filas().size());
         detalle.put("filtros", filtros);
         auditService.log("reporte", null, "EXPORT", null, detalle, filtros.empresaId(),
                 "Generacion de reporte " + clave + " formato=" + formato);
 
         String nombre = "reporte-" + clave + "-" + LocalDateTime.now().format(EN_EL_NOMBRE);
         return switch (formato) {
-            case CSV -> new Archivo(csvExporter.exportar(reporte, filas), "text/csv", nombre + ".csv", filas.size());
-            case PDF -> new Archivo(pdfExporter.exportar(reporte, filas, filtros, acceso.cuenta().correo()),
-                    "application/pdf", nombre + ".pdf", filas.size());
+            case CSV -> new Archivo(csvExporter.exportar(reporte, resultado.filas()), "text/csv", nombre + ".csv",
+                    resultado.filas().size(), resultado.hayMas());
+            case PDF -> new Archivo(pdfExporter.exportar(reporte, resultado, filtros, acceso.cuenta().correo()),
+                    "application/pdf", nombre + ".pdf", resultado.filas().size(), resultado.hayMas());
         };
     }
 
@@ -82,21 +84,21 @@ public class ReporteUniversalService {
     private Filtros acotar(Filtros f) {
         return switch (acceso.alcance()) {
             case TODO -> f;
-            case EMPRESA -> con(f, f.parqueaderoId(), acceso.miEmpresaId());
+            case EMPRESA -> con(f, f.parqueaderoId(), acceso.miEmpresaId(), f.usuarioFiltro());
             case PARQUEADEROS -> {
                 if (f.parqueaderoId() != null) acceso.exigirAsignadoSiEsPersonal(f.parqueaderoId());
                 Long id = f.parqueaderoId() != null ? f.parqueaderoId()
                         : acceso.misParqueaderos().stream().findFirst().orElse(null);
-                if (id == null) yield con(f, SIN_ACCESO, SIN_ACCESO);
+                if (id == null) yield con(f, SIN_ACCESO, SIN_ACCESO, SIN_ACCESO);
                 Parqueadero parqueadero = Buscar.porId(parqueaderos, "Parqueadero", id);
-                yield con(f, id, parqueadero.getEmpresa().getId());
+                yield con(f, id, parqueadero.getEmpresa().getId(), acceso.miUsuarioId());
             }
-            case PROPIO -> con(f, SIN_ACCESO, SIN_ACCESO);
+            case PROPIO -> con(f, SIN_ACCESO, SIN_ACCESO, SIN_ACCESO);
         };
     }
 
-    private static Filtros con(Filtros f, Long parqueaderoId, Long empresaId) {
+    private static Filtros con(Filtros f, Long parqueaderoId, Long empresaId, Long usuarioId) {
         return new Filtros(parqueaderoId, empresaId == null ? SIN_ACCESO : empresaId,
-                f.desde(), f.hasta(), f.limite(), f.usuarioFiltro());
+                f.desde(), f.hasta(), f.limite(), usuarioId);
     }
 }

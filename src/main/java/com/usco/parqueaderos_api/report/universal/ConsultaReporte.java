@@ -24,11 +24,15 @@ public class ConsultaReporte {
 
     private final EntityManager em;
 
-    public List<Map<String, Object>> ejecutar(ReporteSpec reporte, Filtros filtros) {
+    /** @param hayMas el reporte se cortó en el límite */
+    public record Resultado(List<Map<String, Object>> filas, boolean hayMas) {}
+
+    public Resultado ejecutar(ReporteSpec reporte, Filtros filtros) {
         Map<String, Object> parametros = new HashMap<>();
         List<String> condiciones = new ArrayList<>();
         filtrar(condiciones, parametros, reporte.porParqueadero(), "parqueaderoId", filtros.parqueaderoId());
         filtrar(condiciones, parametros, reporte.porEmpresa(), "empresaId", filtros.empresaId());
+        filtrar(condiciones, parametros, reporte.porUsuario(), "usuarioId", filtros.usuarioFiltro());
         if (reporte.fecha() != null) {
             filtrar(condiciones, parametros, reporte.fecha() + " >= :desde", "desde",
                     filtros.desde() == null ? null : filtros.desde().atStartOfDay());
@@ -40,11 +44,12 @@ public class ConsultaReporte {
                 + (condiciones.isEmpty() ? "" : " WHERE " + String.join(" AND ", condiciones))
                 + " ORDER BY " + reporte.orden());
         parametros.forEach(consulta::setParameter);
-        consulta.setMaxResults(filtros.limite() == null ? MAXIMO_FILAS : Math.clamp(filtros.limite(), 1, MAXIMO_FILAS));
+        int limite = filtros.limite() == null ? MAXIMO_FILAS : Math.clamp(filtros.limite(), 1, MAXIMO_FILAS);
+        consulta.setMaxResults(limite + 1);
         @SuppressWarnings("unchecked")
         List<Object[]> filas = consulta.getResultList();
         List<String> columnas = List.copyOf(reporte.columnas().keySet());
-        return filas.stream().map(fila -> conNombres(columnas, fila)).toList();
+        return new Resultado(filas.stream().limit(limite).map(fila -> conNombres(columnas, fila)).toList(), filas.size() > limite);
     }
 
     private static void filtrar(List<String> condiciones, Map<String, Object> parametros,

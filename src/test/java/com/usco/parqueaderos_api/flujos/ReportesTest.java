@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.flujos;
 
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import com.usco.parqueaderos_api.report.service.CierreDiaJob;
 import com.usco.parqueaderos_api.soporte.ApiTestBase;
 import org.junit.jupiter.api.Test;
@@ -75,6 +76,64 @@ class ReportesTest extends ApiTestBase {
         JsonNode deB = llamar("POST", ruta, cuenta(b.empresa(), ADMIN), rango).data().path("filas");
         assertThat(deB).hasSize(1);
         assertThat(deB.path(0).path("total").asDouble()).isEqualTo(5000);
+    }
+
+    @Test
+    void lasPlantillasTampocoEnsenanLoDeOtraEmpresaQueNoTienePagos() throws Exception {
+        jdbc.update("INSERT INTO resolucion_dian (parqueadero_id, nombre, numero_resolucion, fecha_resolucion, "
+                + "rango_inicial, rango_final, consecutivo_actual, vigente_desde, vigente_hasta, principal) "
+                + "VALUES (?, 'R', ?, now(), 1, 10, 9, now(), now() + interval '1 year', true)", b.parqueadero(), unico());
+        long visitante = vehiculo(null);
+        ticket(b, visitante);
+        jdbc.update("UPDATE vehiculo SET es_visitante = true, ultima_actividad = now() WHERE id = ?", visitante);
+        Cuenta adminA = cuenta(a.empresa(), ADMIN), adminB = cuenta(b.empresa(), ADMIN);
+        Map<String, Object> rango = Map.of("desde", LocalDate.now().minusDays(1).toString(), "hasta", LocalDate.now().toString());
+
+        for (String clave : new String[]{"resoluciones_dian_agotandose", "vehiculos_visitantes_activos"}) {
+            assertThat(ejecutar(clave, adminA, rango)).as(clave).isEmpty();
+            assertThat(ejecutar(clave, adminB, rango)).as(clave).hasSize(1);
+        }
+        assertThat(ejecutar("rotacion_promedio", adminA, rango)).as("un punto por parqueadero").hasSize(1);
+    }
+
+    @Test
+    void hastaSinHoraIncluyeEseDia() throws Exception {
+        facturaDeHoy(5000, "PENDIENTE");
+        crear("/api/pagos", root, Map.of("facturaId", jdbc.queryForObject("SELECT MAX(id) FROM factura WHERE parqueadero_id = ?",
+                Long.class, b.parqueadero()), "monto", 5000, "metodo", "NEQUI"));
+        String hoy = LocalDate.now().toString();
+
+        assertThat(ejecutar("ingresos_diarios", cuenta(b.empresa(), ADMIN), Map.of("desde", hoy, "hasta", hoy))).hasSize(1);
+    }
+
+    @Test
+    void unReporteCortadoLoDice() throws Exception {
+        ticket(b, vehiculo(null));
+        ticket(a, vehiculo(null));
+
+        for (String formato : new String[]{"json", "csv", "pdf"}) {
+            for (int limite : new int[]{1, 5000}) {
+                assertThat(mvc.perform(MockMvcRequestBuilders.get("/api/reportes/listado/tickets?formato=" + formato + "&limite=" + limite
+                                + (limite == 1 ? "" : "&parqueaderoId=" + b.parqueadero()))
+                        .header("Authorization", "Bearer " + root.token())).andReturn().getResponse().getHeader("X-Reporte-Hay-Mas"))
+                        .as(formato).isEqualTo(String.valueOf(limite == 1));
+            }
+        }
+    }
+
+    @Test
+    void elEncargadoSoloExportaSuPropiaAuditoria() throws Exception {
+        assertThat(llamar("PUT", "/api/empresas/" + b.empresa(), cuenta(b.empresa(), ADMIN),
+                Map.of("nombre", "E " + unico(), "estadoId", 1)).status()).isEqualTo(200);
+
+        assertThat(get("/api/reportes/listado/audit-log", cuenta(b.empresa(), ADMIN)).data().size()).isPositive();
+        assertThat(get("/api/reportes/listado/audit-log", personal(b, ADMIN_PARQUEADERO)).data().size()).isZero();
+    }
+
+    private JsonNode ejecutar(String clave, Cuenta quien, Map<String, Object> filtros) throws Exception {
+        Respuesta r = llamar("POST", "/api/reportes-parametrizables/" + clave + "/ejecutar", quien, filtros);
+        assertThat(r.status()).as("%s -> %s", clave, r.body()).isEqualTo(200);
+        return r.data().path("filas");
     }
 
     @Test

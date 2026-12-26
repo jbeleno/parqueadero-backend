@@ -28,7 +28,15 @@ class AlcanceSql {
                  caja        AS (SELECT * FROM public.caja        WHERE parqueadero_id IN (:%1$s)),
                  cierre_dia  AS (SELECT * FROM public.cierre_dia  WHERE parqueadero_id IN (:%1$s)),
                  convenio    AS (SELECT * FROM public.convenio    WHERE parqueadero_id IN (:%1$s)),
-                 pago        AS (SELECT * FROM public.pago        WHERE factura_id IN (SELECT id FROM factura))
+                 pago        AS (SELECT * FROM public.pago        WHERE factura_id IN (SELECT id FROM factura)),
+                 resolucion_dian AS (SELECT * FROM public.resolucion_dian WHERE parqueadero_id IN (:%1$s)),
+                 punto_parqueo   AS (SELECT * FROM public.punto_parqueo WHERE sub_seccion_id IN (
+                     SELECT ss.id FROM public.sub_seccion ss JOIN public.seccion s ON s.id = ss.seccion_id
+                      WHERE s.parqueadero_id IN (:%1$s))),
+                 vehiculo        AS (SELECT * FROM public.vehiculo WHERE id IN (
+                     SELECT vehiculo_id FROM public.ticket WHERE parqueadero_id IN (:%1$s)
+                      UNION SELECT vehiculo_id FROM public.reserva WHERE parqueadero_id IN (:%1$s)
+                      UNION SELECT vehiculo_id FROM public.suscripcion WHERE parqueadero_id IN (:%1$s)))
             """.formatted(PARAMETRO);
     private static final Long NINGUNO = -1L;
 
