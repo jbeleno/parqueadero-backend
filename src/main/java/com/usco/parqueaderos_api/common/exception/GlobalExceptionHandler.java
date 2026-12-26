@@ -12,12 +12,16 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -57,10 +61,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException ex) {
-        // Codigos como ERR_POINT_OCCUPIED -> 409, ERR_INSUFFICIENT_FUNDS -> 422
-        HttpStatus status = mapBusinessToStatus(ex.getErrorCode());
         return ResponseEntity
-                .status(status)
+                .status(mapBusinessToStatus(ex.getErrorCode()))
                 .body(ApiResponse.error(ex.getMessage(), ex.getErrorCode()));
     }
 
@@ -142,12 +144,32 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(msg, "ERR_DATA_INTEGRITY"));
     }
 
+    /** Fechas u horas ilegibles y campos de orden que no existen. */
+    @ExceptionHandler({DateTimeParseException.class, PropertyReferenceException.class})
+    public ResponseEntity<ApiResponse<Void>> handleValorIlegible(RuntimeException ex) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error("Valor no valido en la peticion: " + ex.getMessage(), "ERR_INVALID_PARAM"));
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiResponse<Void>> handleParametroQueFalta(MissingServletRequestParameterException ex) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error("Falta el parametro '" + ex.getParameterName() + "'", "ERR_MISSING_FIELDS"));
+    }
+
     /**
      * Catch-all. NO expone ex.getMessage() ni stack traces al cliente.
      * El detalle queda en logs internos para diagnostico.
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex) {
+        if (ex instanceof ErrorResponse deSpring && deSpring.getStatusCode().is4xxClientError()) {
+            return ResponseEntity
+                    .status(deSpring.getStatusCode())
+                    .body(ApiResponse.error("La peticion no es valida para esta ruta", "ERR_INVALID_REQUEST"));
+        }
         log.error("Error inesperado en el servidor", ex);
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -156,23 +178,13 @@ public class GlobalExceptionHandler {
                         "ERR_INTERNAL"));
     }
 
-    /** Mapea errorCodes a status HTTP semanticos. */
-    private HttpStatus mapBusinessToStatus(String code) {
-        if (code == null) return HttpStatus.UNPROCESSABLE_ENTITY;
-        switch (code) {
-            case "ERR_POINT_OCCUPIED":
-            case "ERR_TICKET_DUPLICADO":
-            case "ERR_INVOICE_DUPLICATE":
-            case "ERR_INVOICE_ALREADY_PAID":
-            case "ERR_VEHICULO_CON_HISTORIAL":
-                return HttpStatus.CONFLICT;
-            case "ERR_MISSING_FIELDS":
-            case "ERR_INVALID_AMOUNT":
-            case "ERR_INVALID_STATE":
-            case "ERR_INVALID_TRANSITION":
-                return HttpStatus.BAD_REQUEST;
-            default:
-                return HttpStatus.UNPROCESSABLE_ENTITY;
-        }
+    private static HttpStatus mapBusinessToStatus(String code) {
+        return switch (code) {
+            case "ERR_POINT_OCCUPIED", "ERR_TICKET_DUPLICADO", "ERR_INVOICE_DUPLICATE", "ERR_INVOICE_ALREADY_PAID",
+                 "ERR_VEHICULO_CON_HISTORIAL" -> HttpStatus.CONFLICT;
+            case "ERR_MISSING_FIELDS", "ERR_INVALID_AMOUNT", "ERR_INVALID_STATE", "ERR_INVALID_TRANSITION" ->
+                    HttpStatus.BAD_REQUEST;
+            case null, default -> HttpStatus.UNPROCESSABLE_ENTITY;
+        };
     }
 }
