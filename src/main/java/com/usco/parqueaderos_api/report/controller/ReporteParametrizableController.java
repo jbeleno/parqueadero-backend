@@ -36,7 +36,8 @@ public class ReporteParametrizableController {
     public ResponseEntity<ApiResponse<List<ReporteDefinicion>>> listarDisponibles() {
         Long empresaId = currentUser.getCurrentEmpresaId().orElse(null);
         return ResponseEntity.ok(ApiResponse.ok(
-                definicionRepo.findDisponiblesPara(empresaId),
+                definicionRepo.findDisponiblesPara(empresaId).stream()
+                        .filter(service::permitido).toList(),
                 "Reportes disponibles"));
     }
 

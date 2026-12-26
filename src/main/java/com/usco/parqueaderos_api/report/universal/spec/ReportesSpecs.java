@@ -220,6 +220,8 @@ public class ReportesSpecs {
                    "  FROM vehiculo v " +
                    "  LEFT JOIN tipo_vehiculo tv ON tv.id = v.tipo_vehiculo_id " +
                    "  LEFT JOIN persona p ON p.id = v.persona_id " +
+                   " WHERE (CAST(:parqueaderoId AS BIGINT) IS NULL OR v.id IN " +
+                   "        (SELECT t.vehiculo_id FROM ticket t WHERE t.parqueadero_id = :parqueaderoId))" +
                    " ORDER BY v.id DESC";
         }
     }

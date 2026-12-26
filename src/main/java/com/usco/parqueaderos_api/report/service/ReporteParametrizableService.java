@@ -8,6 +8,9 @@ import com.usco.parqueaderos_api.report.repository.ReporteDefinicionRepository;
 import com.usco.parqueaderos_api.report.repository.ReporteEjecutadoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.usco.parqueaderos_api.auth.service.CurrentUserService;
+import java.util.Arrays;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -42,6 +45,7 @@ public class ReporteParametrizableService {
     private final ReporteDefinicionRepository definicionRepo;
     private final ReporteEjecutadoRepository ejecutadoRepo;
     private final NamedParameterJdbcTemplate jdbc;
+    private final CurrentUserService currentUser;
 
     @Transactional
     public Map<String, Object> ejecutar(String clave, Map<String, Object> parametros,
@@ -53,6 +57,16 @@ public class ReporteParametrizableService {
                 .stream().findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("ReporteDefinicion no encontrado: " + clave));
 
+        if (!permitido(def)) {
+            throw new AccessDeniedException("No tienes rol con acceso a este reporte: " + clave);
+        }
+        if (currentUser.isPersonalParqueadero()) {
+            Object parqueadero = parametros.get("parqueaderoId");
+            if (parqueadero == null || currentUser.getParqueaderoIds().stream()
+                    .noneMatch(id -> id.toString().equals(parqueadero.toString()))) {
+                throw new AccessDeniedException("Parqueadero no esta en tu asignacion");
+            }
+        }
         String sql = def.getSqlTemplate().trim();
         if (!sql.toLowerCase().startsWith("select")) {
             throw new BusinessException(
@@ -118,6 +132,12 @@ public class ReporteParametrizableService {
                 "totalFilas", filas.size(),
                 "truncado", truncado,
                 "duracionMs", log.getDuracionMs());
+    }
+
+    public boolean permitido(ReporteDefinicion def) {
+        String roles = def.getRolesPermitidos();
+        if (roles == null || roles.isBlank()) return true;
+        return Arrays.stream(roles.split(",")).anyMatch(r -> currentUser.hasRole(r.trim()));
     }
 
     private static boolean esTimestampString(String s) {

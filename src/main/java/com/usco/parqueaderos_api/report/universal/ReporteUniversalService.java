@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.report.universal;
 
+import com.usco.parqueaderos_api.report.universal.spec.ReportesSpecs;
 import com.usco.parqueaderos_api.audit.service.AuditService;
 import com.usco.parqueaderos_api.auth.service.CurrentUserService;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
@@ -32,6 +33,9 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ReporteUniversalService {
 
+    /** Id que no existe: el filtro devuelve vacio en vez de desactivarse. */
+    private static final Long SIN_ACCESO = -1L;
+
     @PersistenceContext private EntityManager em;
 
     private final List<ReporteSpec> specs;
@@ -57,7 +61,7 @@ public class ReporteUniversalService {
         // Aplicar filtros forzados segun rol multi-tenant
         ReporteSpec.Filtros filtros = ajustarFiltros(filtrosIn);
 
-        List<Map<String, Object>> filas = spec.ejecutar(em, filtros);
+        List<Map<String, Object>> filas = spec.ejecutar(em, filtrosDe(spec, filtros));
 
         // Auditar la exportacion
         Map<String, Object> meta = new HashMap<>();
@@ -98,7 +102,7 @@ public class ReporteUniversalService {
             throw new AccessDeniedException("No tienes rol con acceso a este reporte: " + clave);
         }
         ReporteSpec.Filtros filtros = ajustarFiltros(filtrosIn);
-        List<Map<String, Object>> filas = spec.ejecutar(em, filtros);
+        List<Map<String, Object>> filas = spec.ejecutar(em, filtrosDe(spec, filtros));
         auditService.log("reporte", null, "EXPORT_JSON", null,
                 Map.of("clave", clave, "filas", filas.size()), filtros.empresaId(), null);
         return filas;
@@ -127,6 +131,13 @@ public class ReporteUniversalService {
         return false;
     }
 
+    /** El listado de vehiculos solo se acota por parqueadero para el personal; al resto se le da completo. */
+    private ReporteSpec.Filtros filtrosDe(ReporteSpec spec, ReporteSpec.Filtros in) {
+        if (!(spec instanceof ReportesSpecs.Vehiculos) || currentUser.isPersonalParqueadero()) return in;
+        return new ReporteSpec.Filtros(null, in.empresaId(), in.desde(), in.hasta(),
+                in.limite(), in.usuarioFiltro());
+    }
+
     private ReporteSpec.Filtros ajustarFiltros(ReporteSpec.Filtros in) {
         Long empresaId = in.empresaId();
         Long parqueaderoId = in.parqueaderoId();
@@ -137,10 +148,11 @@ public class ReporteUniversalService {
                 empresaId = currentUser.getCurrentEmpresaId().orElse(empresaId);
             } else if (currentUser.isAdminParqueadero() || currentUser.isOperarioCaja()) {
                 // Forzar a un parqueadero del usuario
+                empresaId = currentUser.getCurrentEmpresaId().orElse(SIN_ACCESO);
                 if (parqueaderoId == null) {
                     // Si no especifica, usar el primero asignado
                     List<Long> ids = currentUser.getParqueaderoIds();
-                    if (!ids.isEmpty()) parqueaderoId = ids.get(0);
+                    parqueaderoId = ids.isEmpty() ? SIN_ACCESO : ids.get(0);
                 } else if (!currentUser.getParqueaderoIds().contains(parqueaderoId)) {
                     throw new AccessDeniedException(
                             "Parqueadero " + parqueaderoId + " no esta en tu asignacion");
