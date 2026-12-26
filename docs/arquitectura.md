@@ -21,8 +21,9 @@ Los paquetes de `com.usco.parqueaderos_api` van por funcionalidad; dentro, `cont
 - Los controladores devuelven DTO mapeados dentro de la transacción del servicio, nunca entidades con relaciones `LAZY`.
 - La mayoría de las escrituras exigen la cabecera `X-Motivo-Operacion` (mínimo 10 caracteres; sin ella, 400 `ERR_MOTIVO_OBLIGATORIO`); las excepciones están en
   `MotivoObligatorioInterceptor`.
-- `src/main/resources/data.sql` se ejecuta en cada arranque, así que tiene que ser idempotente. El lector de scripts
-  de Spring no entiende bloques `DO $$ ... $$`.
+- El esquema lo cambian solo las migraciones de `src/main/resources/db/migration`. `V1` es el esquema de partida y no se
+  ejecuta en una base que ya existía. `R__datos_base.sql` trae los datos de partida y se repite cuando cambia, así que no
+  pisa lo que ya hay. Los tests arrancan con `ddl-auto=validate`: una entidad sin su migración no pasa.
 
 ## Lo que todavía no está conectado
 

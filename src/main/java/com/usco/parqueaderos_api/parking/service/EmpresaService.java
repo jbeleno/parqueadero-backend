@@ -50,7 +50,7 @@ public class EmpresaService {
     /** Baja lógica: pasa a ARCHIVADO. */
     @Transactional
     public void archivar(Long id) {
-        accesible(id).setEstado(estadoRepository.archivado());
+        accesible(id).archivar(estadoRepository.archivado());
     }
 
     private Empresa accesible(Long id) {
@@ -63,7 +63,7 @@ public class EmpresaService {
         empresa.setNombre(dto.getNombre());
         empresa.setDescripcion(dto.getDescripcion());
         empresa.setEstado(porId(estadoRepository, "Estado", dto.getEstadoId()));
-        return toDTO(empresaRepository.save(empresa));
+        return toDTO(empresa.getId() == null ? empresaRepository.crear(empresa) : empresaRepository.save(empresa));
     }
 
     private EmpresaDTO toDTO(Empresa empresa) {

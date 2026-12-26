@@ -7,7 +7,7 @@ Se leen del entorno o de un archivo `.env` en la raíz del proyecto (ver [`.env.
 | `DB_URL` | `jdbc:postgresql://localhost:5432/parqueaderos` | conexión JDBC |
 | `DB_USERNAME` | `postgres` | usuario de la base |
 | `DB_PASSWORD` | obligatoria | contraseña de la base |
-| `JPA_DDL_AUTO` | `update` | estrategia de esquema de Hibernate |
+| `JPA_DDL_AUTO` | `none` | qué hace Hibernate con el esquema; lo crean las migraciones, y con `validate` comprueba al arrancar que coincide |
 | `JPA_SHOW_SQL` | `false` | imprime el SQL |
 | `JWT_SECRET` | obligatoria | clave de firma en base64 (`openssl rand -base64 48`) |
 | `JWT_ACCESS_EXP` | `3600000` | vida del access token (ms) |

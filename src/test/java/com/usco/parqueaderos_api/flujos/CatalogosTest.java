@@ -83,6 +83,14 @@ class CatalogosTest extends ApiTestBase {
         assertThat(llamar("POST", "/api/roles", adminA, Map.of("nombre", "ROL", "activo", true)).status()).isEqualTo(403);
     }
 
+    @Test
+    void unaEmpresaNuevaNaceConSuConfiguracionYSusCatalogos() throws Exception {
+        assertThat(get("/api/catalogos/empresa/metodos-pago", adminA).data()).hasSize(10);
+        assertThat(get("/api/catalogos/empresa/estados-ticket", adminA).data()).hasSize(4);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM empresa_config WHERE empresa_id = ?", Integer.class, a.empresa()))
+                .isEqualTo(37);
+    }
+
     private static Map<String, Object> genero() {
         return Map.of("codigo", unico(), "nombre", "Genero de prueba");
     }

@@ -95,7 +95,7 @@ set -a; . ./.env; set +a
 
 ```
 src/main/java/.../parqueaderos_api/   un paquete por funcionalidad
-src/main/resources/data.sql           esquema complementario y datos base
+src/main/resources/db/migration/      esquema y datos de partida (Flyway)
 ocr/                                  sidecar Python de lectura de placas (YOLO + PaddleOCR)
 scripts/                              usuario de desarrollo
 docs/                                 arquitectura, configuración, despliegue y tester

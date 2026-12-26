@@ -129,7 +129,7 @@ public class RegistroService {
             empresa.setNombre(EMPRESA_POR_DEFECTO);
             empresa.setDescripcion("Empresa por defecto para usuarios sin afiliación específica");
             empresa.setEstado(activo);
-            return empresaRepository.save(empresa);
+            return empresaRepository.crear(empresa);
         });
     }
 

@@ -33,7 +33,7 @@ services:
       DB_URL: jdbc:postgresql://db:5432/parqueaderos
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
-      JPA_DDL_AUTO: ${JPA_DDL_AUTO:-update}
+      JPA_DDL_AUTO: ${JPA_DDL_AUTO:-none}
       JWT_SECRET: ${JWT_SECRET}
       JWT_ACCESS_EXP: ${JWT_ACCESS_EXP:-3600000}
       JWT_REFRESH_EXP: ${JWT_REFRESH_EXP:-604800000}

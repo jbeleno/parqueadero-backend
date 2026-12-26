@@ -35,6 +35,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /** Dos empresas con su parqueadero y usuarios de cada rol, contra un PostGIS real. */
 @SpringBootTest(properties = {
+        "spring.jpa.hibernate.ddl-auto=validate",
         "app.jwt.secret=c2VjcmV0by1kZS1wcnVlYmFzLXNvbG8tcGFyYS1sb3MtdGVzdHMtZGUtaW50ZWdyYWNpb24=",
         "spring.mail.username=tests@localhost",
         "app.images.dir=target/test-images",
