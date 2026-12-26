@@ -50,6 +50,23 @@ class VehiculosReservasPermisosTest extends ApiTestBase {
     }
 
     @Test
+    void conElCarroDentroSuDuenoNoLeCambiaLaPlaca() throws Exception {
+        Cuenta yo = cuenta(a.empresa());
+        long mio = vehiculo(yo.personaId());
+        String placa = get("/api/vehiculos/" + mio, yo).data().path("placa").asString();
+        long ticket = ticket(a, mio);
+
+        assertThat(llamar("PUT", "/api/vehiculos/" + mio, yo, Map.of("placa", unico(), "tipoVehiculoId", 1)).error())
+                .isEqualTo("ERR_VEHICULO_EN_CURSO");
+        assertThat(llamar("PUT", "/api/vehiculos/" + mio, yo, Map.of("placa", placa, "tipoVehiculoId", 1, "color", "Azul"))
+                .status()).isEqualTo(200);
+
+        salida(ticket);
+        assertThat(llamar("PUT", "/api/vehiculos/" + mio, yo, Map.of("placa", unico(), "tipoVehiculoId", 1)).status())
+                .isEqualTo(200);
+    }
+
+    @Test
     void unUsuarioNoTocaReservasAjenas() throws Exception {
         Cuenta yo = cuenta(a.empresa());
         Cuenta otro = cuenta(b.empresa());

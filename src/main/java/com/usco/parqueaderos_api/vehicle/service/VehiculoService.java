@@ -76,9 +76,7 @@ public class VehiculoService {
     @Auditable(tabla = "vehiculo", accion = "ARCHIVAR")
     public VehiculoDTO archivar(Long id) {
         Vehiculo vehiculo = editable(id);
-        if (ticketRepository.existsByVehiculoIdAndEstado(id, Ticket.EN_CURSO)) {
-            throw new BusinessException("No se puede archivar: el vehiculo tiene un ticket EN_CURSO", "ERR_VEHICULO_EN_CURSO");
-        }
+        exigirFuera(vehiculo);
         vehiculo.setActivo(false);
         vehiculo.setArchivadoEn(LocalDateTime.now());
         return toDTO(vehiculo);
@@ -129,13 +127,22 @@ public class VehiculoService {
         return vehiculo;
     }
 
+    /** Con el carro dentro, la cámara de salida lo busca por la placa con la que entró. */
+    private void exigirFuera(Vehiculo vehiculo) {
+        if (ticketRepository.existsByVehiculoIdAndEstado(vehiculo.getId(), Ticket.EN_CURSO)) {
+            throw new BusinessException("El vehículo está dentro de un parqueadero: tiene un ticket EN_CURSO", "ERR_VEHICULO_EN_CURSO");
+        }
+    }
+
     /** Si otra ficha ya tenía la misma placa escrita de otra forma, las dos siguen como están. */
     private void ponerPlaca(Vehiculo vehiculo, String texto) {
         String placa = Placa.normalizar(texto);
         if (placa.isEmpty()) throw new BusinessException("La placa necesita letras o números", "ERR_MISSING_FIELDS");
+        boolean cambia = !placa.equals(Placa.normalizar(vehiculo.getPlaca()));
+        if (cambia && vehiculo.getId() != null && acceso.alcance() == Alcance.PROPIO) exigirFuera(vehiculo);
         if (!vehiculoRepository.otraTieneLaPlaca(placa, vehiculo.getId() == null ? 0 : vehiculo.getId())) {
             vehiculo.setPlaca(placa);
-        } else if (!placa.equals(Placa.normalizar(vehiculo.getPlaca()))) {
+        } else if (cambia) {
             throw new DuplicateResourceException("Ya existe un vehículo con la placa: " + texto);
         }
     }
