@@ -93,7 +93,16 @@ de Compose en marcha:
 
 ```bash
 set -a; . ./.env; set +a
-./mvnw test
+./mvnw verify
+```
+
+`verify` comprueba además el estilo y la cobertura mínima, como el CI. Las del lector de placas van aparte y necesitan
+[uv](https://docs.astral.sh/uv/):
+
+```bash
+cd ocr
+uv run --no-project --python 3.11 --with fastapi --with httpx2 --with python-multipart --with numpy \
+       --with opencv-python-headless --with pytest pytest -q
 ```
 
 ## Estructura
