@@ -108,6 +108,9 @@ Fuera del diagrama: catálogos (`estado`, `tipo_…`, `estado_…`), ubicaciones
 - Las columnas `…_por_usuario_id`, `audit_log` y `reporte_ejecutado` no tienen clave ajena: lo que hizo una persona sigue
   escrito aunque su cuenta desaparezca.
 - Un ticket, una factura y un pago guardan copia de los nombres y de la tarifa de ese momento.
+- Un pago cuenta el día en que se confirma por primera vez. Si deja de estar cobrado y se recupera, sigue en ese día.
+- Puede haber dos fichas de la misma placa escrita distinto (`ABC-123` y `ABC123`), de cuando no se normalizaba. Al entrar
+  y al salir manda la que tiene el ticket en ese parqueadero, luego la que tiene suscripción en él.
 
 ## Lo que todavía no está conectado
 
