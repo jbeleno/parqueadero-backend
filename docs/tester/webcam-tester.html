@@ -87,8 +87,8 @@
     <div class="panel" id="login-panel">
       <h2>1 · Login</h2>
       <div class="row">
-        <input id="email" placeholder="correo" value="admin@test.com" style="flex:1">
-        <input id="password" placeholder="password" value="admin123" type="password" style="flex:1">
+        <input id="email" placeholder="correo" style="flex:1">
+        <input id="password" placeholder="password" type="password" style="flex:1">
         <button id="btn-login">Entrar</button>
       </div>
       <div class="status" id="auth-status">No autenticado</div>
@@ -102,7 +102,7 @@
         <select id="parq-select" style="min-width:280px">
           <option value="">— login primero —</option>
         </select>
-        <span class="small">ID: <strong id="parq-id-display">8</strong></span>
+        <span class="small">ID: <strong id="parq-id-display">—</strong></span>
         <button id="btn-reload-parqs" title="Recargar lista">↻</button>
       </div>
       <div class="row">
@@ -110,7 +110,7 @@
         <span class="small" id="parq-info"></span>
       </div>
       <!-- Compat: input oculto que el resto del JS sigue leyendo -->
-      <input id="parq-id" type="hidden" value="8">
+      <input id="parq-id" type="hidden" value="">
       <div id="cam-list" class="small" style="margin-top:8px">—</div>
     </div>
 
@@ -178,13 +178,12 @@
 <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1.6.1/dist/sockjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
 <script>
-// v49 (2026-05-31): URL actualizada al Traefik HTTPS de Dokploy
-const API = "https://parqueadero-api-useune-c1a095-158-69-200-27.traefik.me";
-const WS  = "https://parqueadero-api-useune-c1a095-158-69-200-27.traefik.me/ws";
+const API = "http://localhost:8080";
+const WS  = `${API}/ws`;
 
 const state = {
   token: null,
-  parqueaderoId: 8, // PARQUEADERO CENTRAL ECONOMIA — 2 camaras (ENTRADA + SALIDA)
+  parqueaderoId: null,
   cameras: [],
   selectedCameraId: null,
   stream: null,
