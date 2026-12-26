@@ -71,9 +71,9 @@ public class MovimientosCajaService {
     @Transactional
     public void ingresarPagoEfectivo(Pago pago) {
         Optional<Caja> anterior = cajaQueLoRecibio(pago);
-        boolean sigueEnUnaYaCerrada = anterior.filter(caja -> !abierta(caja)
-                && movimientoRepository.sumarDelPago(pago.getId(), caja.getId()) > 0).isPresent();
-        if (sigueEnUnaYaCerrada) return;
+        boolean sigueDentro = anterior
+                .filter(caja -> movimientoRepository.sumarDelPago(pago.getId(), caja.getId()) > 0).isPresent();
+        if (sigueDentro) return;
         anterior.filter(MovimientosCajaService::abierta)
                 .or(() -> cajaRepository.findAbiertaDeUsuarioForUpdate(acceso.miUsuarioId())).ifPresentOrElse(
                 caja -> sumar(caja, TipoMovimientoCaja.INGRESO_PAGO, pago.getMonto(),
