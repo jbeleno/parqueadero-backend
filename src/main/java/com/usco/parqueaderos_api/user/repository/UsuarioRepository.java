@@ -29,7 +29,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Query("SELECT u.id FROM Usuario u WHERE u.persona.id = :personaId")
     List<Long> findIdsByPersonaId(@Param("personaId") Long personaId);
 
-    boolean existsByPersonaIdAndEmpresaIdNot(Long personaId, Long empresaId);
+    @Query("SELECT COUNT(u) > 0 FROM Usuario u WHERE u.persona.id = :personaId " +
+           "AND (u.empresa IS NULL OR u.empresa.id <> :empresaId)")
+    boolean tieneCuentaFuera(@Param("personaId") Long personaId, @Param("empresaId") Long empresaId);
 
     @EntityGraph(attributePaths = {"persona", "estado", "empresa"})
     List<Usuario> findByEmpresaId(Long empresaId);

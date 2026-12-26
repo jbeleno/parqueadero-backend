@@ -8,5 +8,8 @@ import java.util.Optional;
 
 @Repository
 public interface PersonaRepository extends JpaRepository<Persona, Long> {
-    Optional<Persona> findByNumeroDocumento(String numeroDocumento);
+    /** El documento no es único en la base: si hay varias, la primera. */
+    Optional<Persona> findFirstByNumeroDocumentoOrderById(String numeroDocumento);
+
+    boolean existsByNumeroDocumento(String numeroDocumento);
 }

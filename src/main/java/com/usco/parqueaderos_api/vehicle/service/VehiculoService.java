@@ -70,7 +70,7 @@ public class VehiculoService {
     @Transactional
     @Auditable(tabla = "vehiculo", accion = "UPDATE")
     public VehiculoDTO update(Long id, VehiculoDTO dto) {
-        Vehiculo vehiculo = accesible(id);
+        Vehiculo vehiculo = editable(id);
         exigirPlacaLibre(dto.getPlaca(), id);
         return guardar(vehiculo, dto);
     }
@@ -78,7 +78,7 @@ public class VehiculoService {
     @Transactional
     @Auditable(tabla = "vehiculo", accion = "ARCHIVAR")
     public VehiculoDTO archivar(Long id) {
-        Vehiculo vehiculo = accesible(id);
+        Vehiculo vehiculo = editable(id);
         if (ticketRepository.existsByVehiculoIdAndEstado(id, Ticket.EN_CURSO)) {
             throw new BusinessException("No se puede archivar: el vehiculo tiene un ticket EN_CURSO", "ERR_VEHICULO_EN_CURSO");
         }
@@ -90,7 +90,7 @@ public class VehiculoService {
     @Transactional
     @Auditable(tabla = "vehiculo", accion = "DESARCHIVAR")
     public VehiculoDTO desarchivar(Long id) {
-        Vehiculo vehiculo = accesible(id);
+        Vehiculo vehiculo = editable(id);
         vehiculo.setActivo(true);
         vehiculo.setArchivadoEn(null);
         return toDTO(vehiculo);
@@ -100,7 +100,7 @@ public class VehiculoService {
     @Transactional
     @Auditable(tabla = "vehiculo", accion = "DELETE_FISICO")
     public void delete(Long id) {
-        Vehiculo vehiculo = accesible(id);
+        Vehiculo vehiculo = editable(id);
         long tickets = ticketRepository.countByVehiculoId(id);
         long reservas = reservaRepository.countByVehiculoId(id);
         long facturas = facturaRepository.countByVehiculoId(id);
@@ -118,6 +118,16 @@ public class VehiculoService {
         if (acceso.alcance() == Alcance.PARQUEADEROS && !acceso.miPersonaId().equals(vehiculo.idPersona())
                 && !vehiculoRepository.tuvoActividadEn(id, acceso.misParqueaderos())) {
             throw new AccessDeniedException("Vehiculo sin actividad en tus parqueaderos");
+        }
+        return vehiculo;
+    }
+
+    /** Un ADMIN los ve todos, pero solo cambia los que han pasado por su empresa o no han pasado por ninguna. */
+    private Vehiculo editable(Long id) {
+        Vehiculo vehiculo = accesible(id);
+        if (acceso.alcance() == Alcance.EMPRESA && !vehiculoRepository.tuvoActividadEnEmpresa(id, acceso.miEmpresaId())
+                && ticketRepository.countByVehiculoId(id) + reservaRepository.countByVehiculoId(id) > 0) {
+            throw new AccessDeniedException("Vehiculo de otra empresa");
         }
         return vehiculo;
     }

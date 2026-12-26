@@ -3,6 +3,7 @@ package com.usco.parqueaderos_api.parking.service;
 import com.usco.parqueaderos_api.auth.acceso.Alcance;
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import com.usco.parqueaderos_api.catalog.repository.EstadoRepository;
+import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.parking.dto.EmpresaDTO;
 import com.usco.parqueaderos_api.parking.entity.Empresa;
 import com.usco.parqueaderos_api.parking.repository.EmpresaRepository;
@@ -60,6 +61,10 @@ public class EmpresaService {
     }
 
     private EmpresaDTO guardar(Empresa empresa, EmpresaDTO dto) {
+        if (acceso.alcance() != Alcance.TODO && Empresa.esNombrePublico(dto.getNombre())
+                && !Empresa.esNombrePublico(empresa.getNombre())) {
+            throw new BusinessException("Ese nombre está reservado", "ERR_NOMBRE_RESERVADO");
+        }
         empresa.setNombre(dto.getNombre());
         empresa.setDescripcion(dto.getDescripcion());
         empresa.setEstado(porId(estadoRepository, "Estado", dto.getEstadoId()));

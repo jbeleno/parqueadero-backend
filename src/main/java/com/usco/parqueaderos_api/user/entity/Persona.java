@@ -1,6 +1,7 @@
 package com.usco.parqueaderos_api.user.entity;
 
 import com.usco.parqueaderos_api.common.entity.BaseEntity;
+import com.usco.parqueaderos_api.common.exception.BusinessException;
 import jakarta.persistence.*;
 import jakarta.persistence.Column;
 import lombok.AllArgsConstructor;
@@ -17,6 +18,10 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Persona extends BaseEntity {
+
+    /** La persona a cuyo nombre quedan los vehículos que una cámara ve por primera vez. */
+    public static final String DOCUMENTO_INVITADO = "SISTEMA_INVITADO";
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -79,5 +84,12 @@ public class Persona extends BaseEntity {
 
     public String nombreCompleto() {
         return (nombre.trim() + " " + apellido.trim()).trim();
+    }
+
+    /** Con el documento de los invitados se vería lo de todos los vehículos que entran sin registrar. */
+    public static void exigirDocumentoPermitido(String documento) {
+        if (documento != null && documento.strip().equalsIgnoreCase(DOCUMENTO_INVITADO)) {
+            throw new BusinessException("Ese número de documento está reservado", "ERR_DOCUMENTO_RESERVADO");
+        }
     }
 }

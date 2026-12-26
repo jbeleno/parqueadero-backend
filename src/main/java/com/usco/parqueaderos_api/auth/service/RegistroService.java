@@ -32,8 +32,6 @@ import static com.usco.parqueaderos_api.common.util.Buscar.porId;
 @RequiredArgsConstructor
 public class RegistroService {
 
-    private static final String EMPRESA_POR_DEFECTO = "Público";
-
     private final UsuarioRepository usuarioRepository;
     private final PersonaRepository personaRepository;
     private final UsuarioRolRepository usuarioRolRepository;
@@ -49,7 +47,8 @@ public class RegistroService {
         if (usuarioRepository.existsByCorreo(request.getCorreo())) {
             throw new BusinessException("El correo ya está registrado");
         }
-        if (personaRepository.findByNumeroDocumento(request.getNumeroDocumento()).isPresent()) {
+        Persona.exigirDocumentoPermitido(request.getNumeroDocumento());
+        if (personaRepository.existsByNumeroDocumento(request.getNumeroDocumento())) {
             throw new BusinessException("El número de documento ya está registrado");
         }
         Estado activo = estadoActivo();
@@ -124,9 +123,9 @@ public class RegistroService {
     }
 
     private Empresa empresaPorDefecto(Estado activo) {
-        return empresaRepository.findByNombreIgnoreCase(EMPRESA_POR_DEFECTO).orElseGet(() -> {
+        return empresaRepository.findFirstByNombreIgnoreCaseOrderById(Empresa.PUBLICA).orElseGet(() -> {
             Empresa empresa = new Empresa();
-            empresa.setNombre(EMPRESA_POR_DEFECTO);
+            empresa.setNombre(Empresa.PUBLICA);
             empresa.setDescripcion("Empresa por defecto para usuarios sin afiliación específica");
             empresa.setEstado(activo);
             return empresaRepository.crear(empresa);

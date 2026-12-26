@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 @Entity
 @Table(name = "empresa")
@@ -19,6 +20,10 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Empresa extends BaseEntity implements Archivable {
+
+    /** Sus parqueaderos los ve cualquiera, y es la de quien se registra sin decir otra. */
+    public static final String PUBLICA = "Público";
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -81,4 +86,8 @@ public class Empresa extends BaseEntity implements Archivable {
     private Long zonaHorariaId;
     @Column(name = "email_facturacion", length = 200)
     private String emailFacturacion;
+
+    public static boolean esNombrePublico(String nombre) {
+        return nombre != null && nombre.strip().toLowerCase(Locale.ROOT).replace('ú', 'u').equals("publico");
+    }
 }

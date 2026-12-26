@@ -30,7 +30,6 @@ import java.util.Optional;
 class EntradaAutomatica {
 
     static final String OPERADOR = "OCR";
-    private static final String DOCUMENTO_INVITADO = "SISTEMA_INVITADO";
 
     private final AperturaTicket apertura;
     private final PlacasEspecialesService placas;
@@ -78,7 +77,8 @@ class EntradaAutomatica {
         Vehiculo vehiculo = new Vehiculo();
         vehiculo.setPlaca(placa);
         vehiculo.setColor("Desconocido");
-        vehiculo.setPersona(personaRepository.findByNumeroDocumento(DOCUMENTO_INVITADO).orElseGet(this::crearPersonaInvitada));
+        vehiculo.setPersona(personaRepository.findFirstByNumeroDocumentoOrderById(Persona.DOCUMENTO_INVITADO)
+                .orElseGet(this::crearPersonaInvitada));
         vehiculo.setTipoVehiculo(tipoVehiculoRepository.findFirstByOrderByIdAsc()
                 .orElseThrow(() -> new IllegalStateException("No hay tipos de vehiculo en BD")));
         return vehiculoRepository.save(vehiculo);
@@ -89,7 +89,7 @@ class EntradaAutomatica {
         persona.setNombre("Invitado");
         persona.setApellido("Sistema");
         persona.setTipoDocumento("SISTEMA");
-        persona.setNumeroDocumento(DOCUMENTO_INVITADO);
+        persona.setNumeroDocumento(Persona.DOCUMENTO_INVITADO);
         return personaRepository.save(persona);
     }
 }

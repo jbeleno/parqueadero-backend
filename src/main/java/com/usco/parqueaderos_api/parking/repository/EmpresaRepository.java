@@ -13,7 +13,7 @@ import java.util.Optional;
 @Repository
 public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
     List<Empresa> findByEstadoNombreNot(String estadoNombre);
-    Optional<Empresa> findByNombreIgnoreCase(String nombre);
+    Optional<Empresa> findFirstByNombreIgnoreCaseOrderById(String nombre);
 
     /** Le da su configuración, sus métodos de pago y sus demás catálogos de partida. */
     @Modifying

@@ -43,4 +43,30 @@ class CuentasPermisosTest extends ApiTestBase {
         assertThat(llamar("PUT", "/api/personas/" + yo.personaId(), yo, cambio).status()).isEqualTo(200);
         assertThat(get("/api/personas/" + otro.personaId(), root).data().path("nombre").asString()).isEqualTo("Prueba");
     }
+
+    @Test
+    void nadieUsaElDocumentoDeLosInvitadosNiElNombreDeLaEmpresaPublica() throws Exception {
+        Cuenta cliente = cuenta(a.empresa());
+        Map<String, Object> datos = Map.of("nombre", "X", "apellido", "X", "numeroDocumento", "sistema_invitado ");
+        assertThat(llamar("POST", "/api/personas", cliente, datos).error()).isEqualTo("ERR_DOCUMENTO_RESERVADO");
+        assertThat(llamar("PUT", "/api/personas/" + cliente.personaId(), cliente, datos).error()).isEqualTo("ERR_DOCUMENTO_RESERVADO");
+        assertThat(llamar("POST", "/api/auth/registro", null, Map.of("nombre", "X", "apellido", "X", "tipoDocumento", "CC",
+                "numeroDocumento", "SISTEMA_INVITADO", "correo", unico().toLowerCase() + "@local.test", "password", CLAVE)).error())
+                .isEqualTo("ERR_DOCUMENTO_RESERVADO");
+
+        assertThat(llamar("PUT", "/api/empresas/" + a.empresa(), cuenta(a.empresa(), ADMIN),
+                Map.of("nombre", "PÚBLICO", "estadoId", 1)).error()).isEqualTo("ERR_NOMBRE_RESERVADO");
+    }
+
+    @Test
+    void unDocumentoRepetidoNoRompeElRegistro() throws Exception {
+        String documento = unico();
+        for (int i = 0; i < 2; i++) {
+            crear("/api/personas", root, Map.of("nombre", "X", "apellido", "X", "numeroDocumento", documento));
+        }
+        assertThat(llamar("POST", "/api/auth/registro", null, Map.of("nombre", "X", "apellido", "X", "tipoDocumento", "CC",
+                "numeroDocumento", documento, "correo", unico().toLowerCase() + "@local.test", "password", CLAVE)).status())
+                .isEqualTo(422);
+    }
+
 }

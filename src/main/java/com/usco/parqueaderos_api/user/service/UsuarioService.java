@@ -7,6 +7,7 @@ import com.usco.parqueaderos_api.catalog.repository.EstadoRepository;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.DuplicateResourceException;
 import com.usco.parqueaderos_api.parking.repository.EmpresaRepository;
+import com.usco.parqueaderos_api.ticket.repository.TicketRepository;
 import com.usco.parqueaderos_api.user.dto.UsuarioDTO;
 import com.usco.parqueaderos_api.user.entity.Usuario;
 import com.usco.parqueaderos_api.user.repository.PersonaRepository;
@@ -33,6 +34,7 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final UsuarioRolRepository usuarioRolRepository;
     private final PersonaRepository personaRepository;
+    private final TicketRepository ticketRepository;
     private final EstadoRepository estadoRepository;
     private final EmpresaRepository empresaRepository;
     private final PasswordEncoder passwordEncoder;
@@ -121,11 +123,12 @@ public class UsuarioService {
         }
     }
 
-    /** Una cuenta ve lo que es de su persona: un ADMIN no puede ponerse la de alguien con cuenta en otra empresa. */
+    /** Una cuenta ve lo que es de su persona: un ADMIN no la abre para quien es cliente de otra empresa. */
     private void exigirPersonaLibre(Long personaId) {
         if (acceso.alcance() != Alcance.TODO
-                && usuarioRepository.existsByPersonaIdAndEmpresaIdNot(personaId, acceso.miEmpresaId())) {
-            throw new AccessDeniedException("La persona ya tiene cuenta en otra empresa");
+                && (usuarioRepository.tieneCuentaFuera(personaId, acceso.miEmpresaId())
+                || ticketRepository.existsByVehiculoPersonaIdAndParqueaderoEmpresaIdNot(personaId, acceso.miEmpresaId()))) {
+            throw new AccessDeniedException("La persona es de otra empresa");
         }
     }
 

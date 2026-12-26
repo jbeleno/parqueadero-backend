@@ -81,9 +81,13 @@ public class ControlAcceso {
                 "Parqueadero fuera de tu alcance");
     }
 
-    /** Como la gestión, y además la persona dueña del dato. */
+    /**
+     * Como la gestión, y además el cliente dueño del dato. Quien trabaja en un parqueadero no entra por aquí: puede
+     * cambiar de dueño un vehículo, y con ponerse a sí mismo leería lo de otra empresa.
+     */
     public void exigirGestionODueno(Parqueadero parqueadero, Long personaDuena) {
-        exigir(gestiona(parqueadero) || personaDuena != null && personaDuena.equals(miPersonaId()),
+        exigir(gestiona(parqueadero)
+                        || alcance() == Alcance.PROPIO && personaDuena != null && personaDuena.equals(miPersonaId()),
                 "El dato es de otra persona");
     }
 

@@ -56,6 +56,8 @@ public interface TicketRepository extends JpaRepository<Ticket, Long>, JpaSpecif
     @Query("SELECT t FROM Ticket t WHERE t.estado = 'EN_CURSO' AND t.fechaHoraEntrada < :corte ORDER BY t.fechaHoraEntrada")
     List<Ticket> findEnCursoDesdeAntesDe(@Param("corte") LocalDateTime corte);
 
+    boolean existsByVehiculoPersonaIdAndParqueaderoEmpresaIdNot(Long personaId, Long empresaId);
+
     long countByVehiculoId(Long vehiculoId);
 
     /** Tickets con algo por cobrar, descontado lo que pagó el saldo prepago, y sin factura vigente. */

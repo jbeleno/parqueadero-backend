@@ -48,6 +48,11 @@ public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
     Page<Vehiculo> findByActividadEnParqueaderos(@Param("parqueaderoIds") Collection<Long> parqueaderoIds,
                                                  @Param("incluirArchivados") boolean incluirArchivados, Pageable pagina);
 
+    @Query("SELECT COUNT(v) > 0 FROM Vehiculo v WHERE v.id = :id AND (" +
+           "EXISTS (SELECT t.id FROM Ticket t WHERE t.vehiculo = v AND t.parqueadero.empresa.id = :empresaId) OR " +
+           "EXISTS (SELECT r.id FROM Reserva r WHERE r.vehiculo = v AND r.parqueadero.empresa.id = :empresaId))")
+    boolean tuvoActividadEnEmpresa(@Param("id") Long id, @Param("empresaId") Long empresaId);
+
     @Query("SELECT COUNT(t) > 0 FROM Ticket t WHERE t.vehiculo.id = :id AND t.parqueadero.id IN :parqueaderoIds")
     boolean tuvoActividadEn(@Param("id") Long id, @Param("parqueaderoIds") Collection<Long> parqueaderoIds);
 }
