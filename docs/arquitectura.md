@@ -84,7 +84,7 @@ erDiagram
   suscripcion ||--o{ movimiento_saldo : ""
   suscripcion |o--o{ ticket : cubre
   convenio ||--o{ validacion_compra : ""
-  ticket ||--o| validacion_compra : ""
+  ticket ||--o{ validacion_compra : ""
   usuario ||--o{ reserva : ""
   vehiculo ||--o{ reserva : ""
   punto_parqueo |o--o{ reserva : ""

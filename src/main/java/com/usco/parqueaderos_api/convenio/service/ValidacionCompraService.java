@@ -25,6 +25,7 @@ public class ValidacionCompraService {
     private final ValidacionCompraRepository repository;
     private final ConvenioRepository convenioRepository;
     private final TicketRepository ticketRepository;
+    private final ConvenioDescuentoCalculator descuentos;
     private final UsuarioNombreResolver nombres;
     private final ControlAcceso acceso;
 
@@ -45,6 +46,10 @@ public class ValidacionCompraService {
         }
         if (!"EN_CURSO".equals(ticket.getEstado())) {
             throw new BusinessException("Solo se puede validar compra en tickets EN_CURSO", "ERR_TICKET_ESTADO");
+        }
+        if (!descuentos.descuenta(convenio, dto.getMontoCompra())) {
+            throw new BusinessException("El convenio está inactivo, fuera de fechas o la compra no llega a su mínimo",
+                    "ERR_CONVENIO_NO_APLICA");
         }
 
         ValidacionCompra validacion = new ValidacionCompra();

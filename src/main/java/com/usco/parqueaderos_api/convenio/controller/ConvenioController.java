@@ -6,6 +6,7 @@ import com.usco.parqueaderos_api.convenio.dto.ValidacionCompraDTO;
 import com.usco.parqueaderos_api.convenio.service.ConvenioService;
 import com.usco.parqueaderos_api.convenio.service.ValidacionCompraService;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -22,7 +23,7 @@ public class ConvenioController {
     private final ConvenioService convenioService;
     private final ValidacionCompraService validacionService;
 
-    /** Los convenios activos de un parqueadero. */
+    /** Los convenios de un parqueadero, también los que ya no aplican. */
     @GetMapping("/por-parqueadero/{parqueaderoId}")
     public ApiResponse<List<ConvenioDTO>> porParqueadero(@PathVariable Long parqueaderoId) {
         return ApiResponse.ok(convenioService.findByParqueadero(parqueaderoId));
@@ -31,7 +32,7 @@ public class ConvenioController {
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<ConvenioDTO> crear(@RequestBody ConvenioDTO dto) {
+    public ApiResponse<ConvenioDTO> crear(@Valid @RequestBody ConvenioDTO dto) {
         return ApiResponse.ok(convenioService.save(dto));
     }
 

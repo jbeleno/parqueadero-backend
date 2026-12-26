@@ -1,13 +1,15 @@
 package com.usco.parqueaderos_api.convenio.dto;
 
-import jakarta.validation.constraints.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Data
 @NoArgsConstructor
@@ -15,7 +17,6 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 public class ConvenioDTO {
     private Long id;
 
-    @NotNull(message = "parqueaderoId es obligatorio")
     private Long parqueaderoId;
 
     @NotBlank(message = "nombreComercio es obligatorio")
@@ -25,20 +26,10 @@ public class ConvenioDTO {
     @Size(max = 30, message = "nitComercio max 30 caracteres")
     private String nitComercio;
 
-    @NotBlank(message = "tipoDescuento es obligatorio")
-    @Size(max = 30, message = "tipoDescuento max 30 caracteres")
-    @Pattern(regexp = "MONTO_FIJO|PORCENTAJE|MINUTOS_GRATIS",
-             message = "tipoDescuento debe ser MONTO_FIJO, PORCENTAJE o MINUTOS_GRATIS")
+    /** MONTO_FIJO, PORCENTAJE o MINUTOS_GRATIS. El valor que le toca a cada uno es obligatorio. */
     private String tipoDescuento;
-
-    @PositiveOrZero(message = "valorDescuento debe ser >= 0")
     private Double valorDescuento;
-
-    @DecimalMin(value = "0.0", message = "porcentajeDescuento >= 0")
-    @DecimalMax(value = "100.0", message = "porcentajeDescuento <= 100")
     private Double porcentajeDescuento;
-
-    @PositiveOrZero(message = "minutosGratis debe ser >= 0")
     private Integer minutosGratis;
 
     @PositiveOrZero(message = "montoMinimoCompra debe ser >= 0")
@@ -52,18 +43,6 @@ public class ConvenioDTO {
     private Long desactivadoPorUsuarioId;
     private String desactivadoPorUsuarioNombre;
     private LocalDateTime desactivadoEn;
-
-    @JsonIgnore
-    @AssertTrue(message = "Segun el tipoDescuento, el valor correspondiente es obligatorio y debe ser positivo")
-    public boolean isDescuentoConsistente() {
-        if (tipoDescuento == null) return true;
-        switch (tipoDescuento) {
-            case "MONTO_FIJO":     return valorDescuento != null && valorDescuento > 0;
-            case "PORCENTAJE":     return porcentajeDescuento != null && porcentajeDescuento > 0 && porcentajeDescuento <= 100;
-            case "MINUTOS_GRATIS": return minutosGratis != null && minutosGratis > 0;
-            default: return true;
-        }
-    }
 
     @JsonIgnore
     @AssertTrue(message = "fechaFinVigencia debe ser posterior a fechaInicioVigencia")

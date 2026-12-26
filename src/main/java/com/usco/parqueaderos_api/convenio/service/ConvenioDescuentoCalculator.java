@@ -13,11 +13,7 @@ import java.time.LocalDateTime;
 public class ConvenioDescuentoCalculator {
 
     public double aplicar(Convenio convenio, double montoBase, double montoCompra, long totalMinutos) {
-        if (convenio == null || convenio.getActivo() == null || !convenio.getActivo()) return 0.0;
-        if (!estaVigente(convenio, LocalDateTime.now())) return 0.0;
-        if (convenio.getMontoMinimoCompra() != null && montoCompra < convenio.getMontoMinimoCompra()) {
-            return 0.0;
-        }
+        if (!descuenta(convenio, montoCompra)) return 0.0;
         String tipo = convenio.getTipoDescuento() != null
                 ? convenio.getTipoDescuento().toUpperCase() : "";
         return switch (tipo) {
@@ -36,6 +32,11 @@ public class ConvenioDescuentoCalculator {
             }
             default -> 0.0;
         };
+    }
+
+    public boolean descuenta(Convenio convenio, double montoCompra) {
+        return convenio != null && Boolean.TRUE.equals(convenio.getActivo()) && estaVigente(convenio, LocalDateTime.now())
+                && (convenio.getMontoMinimoCompra() == null || montoCompra >= convenio.getMontoMinimoCompra());
     }
 
     private boolean estaVigente(Convenio c, LocalDateTime ahora) {
