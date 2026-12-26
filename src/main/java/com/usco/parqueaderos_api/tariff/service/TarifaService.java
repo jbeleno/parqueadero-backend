@@ -116,6 +116,9 @@ public class TarifaService {
         tarifa.setPrecioPaseDia(dto.getPrecioPaseDia());
         siViene(dto.getFechaInicioVigencia(), fecha -> tarifa.setFechaInicioVigencia(LocalDate.parse(fecha)));
         siViene(dto.getFechaFinVigencia(), fecha -> tarifa.setFechaFinVigencia(LocalDate.parse(fecha)));
+        if (!tarifa.vigenciaValida()) {
+            throw new BusinessException("La vigencia de la tarifa termina antes de empezar", "ERR_VIGENCIA_INVALIDA");
+        }
         siViene(dto.getMinutosGracia(), tarifa::setMinutosGracia);
         siViene(dto.getValorMinimo(), tarifa::setValorMinimo);
         siViene(dto.getMinutosCubiertosPorMinimo(), tarifa::setMinutosCubiertosPorMinimo);

@@ -123,6 +123,10 @@ public class Tarifa extends BaseEntity {
     @Column(name = "unidad_id")
     private Long unidadId;
 
+    public boolean vigenciaValida() {
+        return fechaInicioVigencia == null || fechaFinVigencia == null || !fechaFinVigencia.isBefore(fechaInicioVigencia);
+    }
+
     public boolean vigente(LocalDate dia) {
         return (fechaInicioVigencia == null || !dia.isBefore(fechaInicioVigencia))
                 && (fechaFinVigencia == null || !dia.isAfter(fechaFinVigencia));
