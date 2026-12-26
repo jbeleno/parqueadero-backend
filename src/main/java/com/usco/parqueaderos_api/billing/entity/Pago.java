@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -40,7 +41,7 @@ public class Pago extends BaseEntity {
     @Column(name = "fecha_hora", nullable = false)
     private LocalDateTime fechaHora;
 
-    /** Cuándo contó como cobrado un pago que después dejó de estarlo. Si se recupera, sigue en el cierre de ese día. */
+    /** El cobro que ya salió en el cierre de su día, si después el pago dejó de estar cobrado. */
     @Column(name = "cobrado_en")
     private LocalDateTime cobradoEn;
 
@@ -83,10 +84,11 @@ public class Pago extends BaseEntity {
         return "EFECTIVO".equals(metodo) && COMPLETADO.equals(estado);
     }
 
-    /** El dinero cuenta el día en que se confirma por primera vez: así entra en ese cierre, y en uno solo. */
+    /** El dinero cuenta el día en que se confirma, salvo que ya saliera en el cierre de otro: un pago está en uno solo. */
     public void pasarA(String nuevo) {
         if (nuevo.equals(estado)) return;
-        if (COMPLETADO.equals(estado) && cobradoEn == null) cobradoEn = fechaHora;
+        boolean suDiaSeCerro = fechaHora.toLocalDate().isBefore(LocalDate.now());
+        if (COMPLETADO.equals(estado) && cobradoEn == null && suDiaSeCerro) cobradoEn = fechaHora;
         if (COMPLETADO.equals(nuevo) && cobradoEn == null) fechaHora = LocalDateTime.now();
         estado = nuevo;
     }

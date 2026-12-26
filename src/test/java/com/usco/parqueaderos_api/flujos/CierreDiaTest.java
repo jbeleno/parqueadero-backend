@@ -51,6 +51,16 @@ class CierreDiaTest extends ApiTestBase {
     }
 
     @Test
+    void elQueSeCorrigioElMismoDiaCuentaCuandoLlega() throws Exception {
+        long pago = pagar(TOTAL, "NEQUI").data().path("id").asLong();
+        assertThat(conciliar(pago, "FALLIDO").status()).isEqualTo(200);
+        jdbc.update("UPDATE pago SET fecha_hora = fecha_hora - interval '1 day' WHERE id = ?", pago);
+        assertThat(conciliar(pago, "COMPLETADO").status()).isEqualTo(200);
+
+        assertThat(cierreDeHoy().path("totalCobrado").asDouble()).isEqualTo(TOTAL);
+    }
+
+    @Test
     void elQueSeAnuloSinHaberseCobradoCuentaCuandoLlega() throws Exception {
         long pago = porConfirmar();
         jdbc.update("UPDATE pago SET fecha_hora = fecha_hora - interval '1 day' WHERE id = ?", pago);
