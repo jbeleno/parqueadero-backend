@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -53,38 +54,42 @@ public class Vehiculo extends BaseEntity {
     @Column(name = "ultima_actividad")
     private LocalDateTime ultimaActividad;
 
-    @jakarta.persistence.Column(length = 100)
+    @Column(length = 100)
     private String marca;
-    @jakarta.persistence.Column(length = 100)
+    @Column(length = 100)
     private String modelo;
-    @jakarta.persistence.Column(name = "anio")
+    @Column(name = "anio")
     private Integer anio;
-    @jakarta.persistence.Column(name = "placa_pais", length = 2)
+    @Column(name = "placa_pais", length = 2)
     private String placaPais;
-    @jakarta.persistence.Column(name = "soat_vence")
-    private java.time.LocalDate soatVence;
-    @jakarta.persistence.Column(name = "tecnomecanica_vence")
-    private java.time.LocalDate tecnomecanicaVence;
-    @jakarta.persistence.Column(columnDefinition = "TEXT")
+    @Column(name = "soat_vence")
+    private LocalDate soatVence;
+    @Column(name = "tecnomecanica_vence")
+    private LocalDate tecnomecanicaVence;
+    @Column(columnDefinition = "TEXT")
     private String observaciones;
-    @jakarta.persistence.Column(name = "imagen_url", length = 300)
+    @Column(name = "imagen_url", length = 300)
     private String imagenUrl;
 
-    // v49 Fase 5 (completar): cols faltantes del plan
-    @jakarta.persistence.Column(length = 100)
+    @Column(length = 100)
     private String linea;
-    @jakarta.persistence.Column
+    @Column
     private Integer cilindraje;
-    @jakarta.persistence.Column(name = "kilometraje_ultimo")
+    @Column(name = "kilometraje_ultimo")
     private Integer kilometrajeUltimo;
-    @jakarta.persistence.Column(name = "numero_chasis", length = 50)
+    @Column(name = "numero_chasis", length = 50)
     private String numeroChasis;
-    @jakarta.persistence.Column(name = "numero_motor", length = 50)
+    @Column(name = "numero_motor", length = 50)
     private String numeroMotor;
-    @jakarta.persistence.Column(name = "placa_pais_id")
+    @Column(name = "placa_pais_id")
     private Long placaPaisId;
-    @jakarta.persistence.Column(name = "tipo_servicio_id")
+    @Column(name = "tipo_servicio_id")
     private Long tipoServicioId;
-    @jakarta.persistence.Column(name = "color_pintura", length = 50)
+    @Column(name = "color_pintura", length = 50)
     private String colorPintura;
+
+    /** Null si es un visitante sin persona registrada. */
+    public Long idPersona() {
+        return persona == null ? null : persona.getId();
+    }
 }

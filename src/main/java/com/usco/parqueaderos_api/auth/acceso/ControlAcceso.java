@@ -3,6 +3,7 @@ package com.usco.parqueaderos_api.auth.acceso;
 import com.usco.parqueaderos_api.auth.service.CurrentUserService;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.user.entity.Usuario;
+import com.usco.parqueaderos_api.vehicle.entity.Vehiculo;
 import jakarta.persistence.criteria.Path;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
@@ -84,6 +85,18 @@ public class ControlAcceso {
     public void exigirGestionODueno(Parqueadero parqueadero, Long personaDuena) {
         exigir(gestiona(parqueadero) || personaDuena != null && personaDuena.equals(miPersonaId()),
                 "El dato es de otra persona");
+    }
+
+    /** Como la gestión, y además la cuenta que hizo la reserva. */
+    public void exigirGestionOCuenta(Parqueadero parqueadero, Long usuarioDueno) {
+        exigir(gestiona(parqueadero) || miUsuarioId().equals(usuarioDueno), "La reserva es de otra persona");
+    }
+
+    /** Un cliente solo usa vehículos a su nombre. */
+    public void exigirVehiculoPropioSiEsCliente(Vehiculo vehiculo) {
+        exigir(alcance() != Alcance.PROPIO
+                || vehiculo.idPersona() != null && vehiculo.idPersona().equals(miPersonaId()),
+                "El vehículo es de otra persona");
     }
 
     /** Solo limita al personal: el resto ve la distribución de cualquier parqueadero para poder reservar. */

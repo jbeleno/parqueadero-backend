@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.convenio.service;
 
+import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import com.usco.parqueaderos_api.auth.service.CurrentUserService;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.convenio.dto.ConvenioDTO;
@@ -8,10 +9,10 @@ import com.usco.parqueaderos_api.convenio.repository.ConvenioRepository;
 import com.usco.parqueaderos_api.parking.entity.Empresa;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
+import com.usco.parqueaderos_api.user.service.UsuarioNombreResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.security.access.AccessDeniedException;
 
@@ -33,7 +34,7 @@ class ConvenioServiceTest {
         repo = Mockito.mock(ConvenioRepository.class);
         parqRepo = Mockito.mock(ParqueaderoRepository.class);
         user = Mockito.mock(CurrentUserService.class);
-        service = new ConvenioService(repo, parqRepo, user);
+        service = new ConvenioService(repo, parqRepo, Mockito.mock(UsuarioNombreResolver.class), new ControlAcceso(user));
     }
 
     private ConvenioDTO dtoValido() {
@@ -129,7 +130,7 @@ class ConvenioServiceTest {
         when(user.isAdmin()).thenReturn(true);
         when(user.isSuperAdmin()).thenReturn(false);
         mockParqueadero();
-        Mockito.doThrow(new AccessDeniedException("nope")).when(user).requireEmpresa(10L);
+        when(user.getCurrentEmpresaId()).thenReturn(Optional.of(11L));
         assertThrows(AccessDeniedException.class, () -> service.save(dtoValido()));
     }
 }

@@ -2,24 +2,24 @@ package com.usco.parqueaderos_api.common.exception;
 
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.HttpRequestMethodNotSupportedException;
-import org.springframework.web.servlet.NoHandlerFoundException;
-import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.format.DateTimeParseException;
 import java.util.HashMap;
@@ -180,7 +180,7 @@ public class GlobalExceptionHandler {
 
     private static HttpStatus mapBusinessToStatus(String code) {
         return switch (code) {
-            case "ERR_POINT_OCCUPIED", "ERR_TICKET_DUPLICADO", "ERR_INVOICE_DUPLICATE", "ERR_INVOICE_ALREADY_PAID",
+            case "ERR_POINT_OCCUPIED", "ERR_TICKET_DUPLICADO", "ERR_RESERVA_SOLAPADA", "ERR_INVOICE_DUPLICATE", "ERR_INVOICE_ALREADY_PAID",
                  "ERR_VEHICULO_CON_HISTORIAL" -> HttpStatus.CONFLICT;
             case "ERR_MISSING_FIELDS", "ERR_INVALID_AMOUNT", "ERR_INVALID_STATE", "ERR_INVALID_TRANSITION" ->
                     HttpStatus.BAD_REQUEST;
