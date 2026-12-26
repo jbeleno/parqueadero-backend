@@ -68,6 +68,32 @@ class ConfiguracionParqueaderoTest extends ApiTestBase {
     }
 
     @Test
+    void loQueSeMueveDePisoSigueActivoSinFechaDeArchivado() throws Exception {
+        JsonNode guardada = guardarNueva();
+        ObjectNode cambio = (ObjectNode) guardada.deepCopy();
+        ObjectNode primero = (ObjectNode) cambio.path("floors").path(0);
+        ObjectNode segundo = primero.deepCopy().put("id", "f2").put("name", "Piso 2");
+        for (String lista : List.of("sections", "subsections", "parkingSpots", "paths", "cameras")) {
+            ((ArrayNode) primero.path(lista)).removeAll();
+        }
+        ((ArrayNode) cambio.path("floors")).add(segundo);
+
+        assertThat(llamar("PUT", ruta(guardada), root, cambio).status()).isEqualTo(200);
+
+        assertThat(jdbc.queryForObject("SELECT archivado_en IS NULL AND estado_id = 1 FROM punto_parqueo WHERE id = ?", Boolean.class,
+                Long.valueOf(segundo.path("parkingSpots").path(0).path("id").asString()))).isTrue();
+        assertThat(get(ruta(guardada), root).data().path("floors").path(1).path("parkingSpots")).hasSize(2);
+    }
+
+    @Test
+    void unaCamaraNuevaApuntaALosPuntosQueLleganConElla() throws Exception {
+        JsonNode piso = guardarNueva().path("floors").path(0);
+
+        assertThat(piso.path("cameras").path(0).path("assignedSpots").path(0).path("spotId"))
+                .isEqualTo(piso.path("parkingSpots").path(0).path("id"));
+    }
+
+    @Test
     void borrarLaConfiguracionDejaElParqueaderoVacioYActivo() throws Exception {
         JsonNode guardada = guardarNueva();
 
@@ -131,7 +157,7 @@ class ConfiguracionParqueaderoTest extends ApiTestBase {
                 "parkingSpots", List.of(punto("p1"), punto("p2")),
                 "paths", List.of(Map.of("id", "c1", "type", "polyline", "coordinates", cuadro)),
                 "cameras", List.of(Map.of("id", "k1", "name", "Entrada", "parentSectionId", "s1", "tipo", "ENTRADA",
-                        "nx", 0.1, "ny", 0.1, "nw", 0.2, "nh", 0.2)));
+                        "nx", 0.1, "ny", 0.1, "nw", 0.2, "nh", 0.2, "assignedSpots", List.of(Map.of("spotId", "p1")))));
         Respuesta r = llamar("POST", "/api/parqueaderos/configuracion", root, Map.of(
                 "parkingLot", Map.of("name", "Config " + unico(), "empresaId", a.empresa(), "ciudadId", 1,
                         "tipoParqueaderoId", 1, "horaInicio", "06:00", "horaFin", "22:00"),

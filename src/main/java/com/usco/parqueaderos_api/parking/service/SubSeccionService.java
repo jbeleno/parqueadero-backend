@@ -51,7 +51,7 @@ public class SubSeccionService {
     /** Baja lógica: pasa a ARCHIVADO. */
     @Transactional
     public void archivar(Long id) {
-        gestionable(id).archivar(estadoRepository.archivado());
+        gestionable(id).pasarA(estadoRepository.archivado());
     }
 
     private SubSeccion gestionable(Long id) {
@@ -67,7 +67,7 @@ public class SubSeccionService {
         subSeccion.setAcronimo(dto.getAcronimo());
         subSeccion.setDescripcion(dto.getDescripcion());
         subSeccion.setSeccion(destino);
-        subSeccion.setEstado(porId(estadoRepository, "Estado", dto.getEstadoId()));
+        subSeccion.pasarA(porId(estadoRepository, "Estado", dto.getEstadoId()));
         return toDTO(subSeccionRepository.save(subSeccion));
     }
 

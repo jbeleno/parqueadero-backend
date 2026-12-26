@@ -53,7 +53,7 @@ class ParqueaderoConfigGuardador {
             parqueadero.setTipoParqueadero(porId(tipoParqueaderoRepo, "TipoParqueadero", info.getTipoParqueaderoId()));
         }
         if (info.getEstadoId() != null) {
-            parqueadero.setEstado(porId(estadoRepo, "Estado", info.getEstadoId()));
+            parqueadero.pasarA(porId(estadoRepo, "Estado", info.getEstadoId()));
         }
         return parqueaderoRepo.save(parqueadero);
     }

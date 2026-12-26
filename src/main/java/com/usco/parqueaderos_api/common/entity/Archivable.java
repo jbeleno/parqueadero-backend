@@ -9,10 +9,14 @@ public interface Archivable {
 
     void setEstado(Estado estado);
 
+    LocalDateTime getArchivadoEn();
+
     void setArchivadoEn(LocalDateTime cuando);
 
-    default void archivar(Estado archivado) {
-        setEstado(archivado);
-        setArchivadoEn(LocalDateTime.now());
+    /** La fecha acompaña al estado: se pone al archivar y se quita al volver. */
+    default void pasarA(Estado nuevo) {
+        setEstado(nuevo);
+        if (!Estado.ARCHIVADO.equals(nuevo.getNombre())) setArchivadoEn(null);
+        else if (getArchivadoEn() == null) setArchivadoEn(LocalDateTime.now());
     }
 }

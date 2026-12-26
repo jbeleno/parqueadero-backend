@@ -1,6 +1,7 @@
 package com.usco.parqueaderos_api.parking.service;
 
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
+import com.usco.parqueaderos_api.catalog.entity.Estado;
 import com.usco.parqueaderos_api.catalog.repository.EstadoRepository;
 import com.usco.parqueaderos_api.catalog.repository.TipoPuntoParqueoRepository;
 import com.usco.parqueaderos_api.parking.dto.PuntoParqueoDTO;
@@ -27,6 +28,7 @@ public class PuntoParqueoService {
     private final TipoPuntoParqueoRepository tipoPuntoParqueoRepository;
     private final EstadoRepository estadoRepository;
     private final OcupacionPuntos ocupacion;
+    private final ArchivadoSinCarros archivadoSinCarros;
     private final ControlAcceso acceso;
 
     @Transactional(readOnly = true)
@@ -62,7 +64,8 @@ public class PuntoParqueoService {
     /** Baja lógica: pasa a ARCHIVADO. */
     @Transactional
     public void archivar(Long id) {
-        gestionable(id).archivar(estadoRepository.archivado());
+        PuntoParqueo punto = gestionable(id);
+        archivadoSinCarros.exigir(punto.parqueadero().getId(), () -> punto.pasarA(estadoRepository.archivado()));
     }
 
     private PuntoParqueo gestionable(Long id) {
@@ -79,8 +82,11 @@ public class PuntoParqueoService {
         punto.setDescripcion(dto.getDescripcion());
         punto.setSubSeccion(destino);
         punto.setTipoPuntoParqueo(porId(tipoPuntoParqueoRepository, "TipoPuntoParqueo", dto.getTipoPuntoParqueoId()));
-        punto.setEstado(porId(estadoRepository, "Estado", dto.getEstadoId()));
-        return toDTO(puntoParqueoRepository.save(punto));
+        Estado estado = porId(estadoRepository, "Estado", dto.getEstadoId());
+        return archivadoSinCarros.exigir(destino.parqueadero().getId(), () -> {
+            punto.pasarA(estado);
+            return toDTO(puntoParqueoRepository.save(punto));
+        });
     }
 
     private PuntoParqueoDTO toDTO(PuntoParqueo punto) {

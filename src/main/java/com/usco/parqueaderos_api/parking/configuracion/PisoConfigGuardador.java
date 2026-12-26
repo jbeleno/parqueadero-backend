@@ -5,6 +5,7 @@ import com.usco.parqueaderos_api.catalog.entity.TipoPuntoParqueo;
 import com.usco.parqueaderos_api.catalog.repository.EstadoRepository;
 import com.usco.parqueaderos_api.catalog.repository.TipoPuntoParqueoRepository;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
+import com.usco.parqueaderos_api.parking.dto.config.CameraAssignedSpotDTO;
 import com.usco.parqueaderos_api.parking.dto.config.CameraConfigDTO;
 import com.usco.parqueaderos_api.parking.dto.config.FloorConfigDTO;
 import com.usco.parqueaderos_api.parking.dto.config.ParkingSpotConfigDTO;
@@ -74,6 +75,7 @@ class PisoConfigGuardador {
         final Estado activo;
         final Map<String, Seccion> secciones = new HashMap<>();
         final Map<String, SubSeccion> subSecciones = new HashMap<>();
+        final Map<String, PuntoParqueo> puntos = new HashMap<>();
 
         Piso(FloorConfigDTO dto, Nivel nivel, Estado activo) {
             this.dto = dto;
@@ -88,7 +90,7 @@ class PisoConfigGuardador {
                 .orElseGet(Nivel::new);
         nivel.setNombre(dto.getName());
         nivel.setParqueadero(parqueadero);
-        nivel.setEstado(activo());
+        nivel.pasarA(activo());
         return nivelRepo.save(nivel);
     }
 
@@ -103,7 +105,7 @@ class PisoConfigGuardador {
             seccion.setCoordenadas(codec.serializeJson(dto.getCoordinates()));
             seccion.setParqueadero(piso.parqueadero);
             seccion.setNivel(piso.nivel);
-            seccion.setEstado(piso.activo);
+            seccion.pasarA(piso.activo);
             piso.secciones.put(dto.getId(), seccionRepo.save(seccion));
             guardadas.add(mapper.toSectionConfig(seccion));
         }
@@ -123,7 +125,7 @@ class PisoConfigGuardador {
             subSeccion.setCoordenadas(codec.serializeJson(dto.getCoordinates()));
             subSeccion.setCantidadPuntos(dto.getParkingSpots());
             subSeccion.setSeccion(padre);
-            subSeccion.setEstado(piso.activo);
+            subSeccion.pasarA(piso.activo);
             piso.subSecciones.put(dto.getId(), subSeccionRepo.save(subSeccion));
             guardadas.add(mapper.toSubsectionConfig(subSeccion));
         }
@@ -144,12 +146,13 @@ class PisoConfigGuardador {
             punto.setDescripcion(dto.getDescription());
             punto.setCoordenadas(codec.serializeJson(dto.getCoordinates()));
             punto.setSubSeccion(padre);
-            punto.setEstado(piso.activo);
+            punto.pasarA(piso.activo);
             if (dto.getType() != null) {
                 tipoPuntoRepo.findByNombreIgnoreCase(dto.getType()).ifPresent(punto::setTipoPuntoParqueo);
             }
             if (punto.getTipoPuntoParqueo() == null) punto.setTipoPuntoParqueo(porDefecto);
-            guardados.add(mapper.toParkingSpotConfig(puntoRepo.save(punto)));
+            piso.puntos.put(dto.getId(), puntoRepo.save(punto));
+            guardados.add(mapper.toParkingSpotConfig(punto));
         }
         return guardados;
     }
@@ -176,14 +179,24 @@ class PisoConfigGuardador {
             camara.setNombre(dto.getName());
             camara.setColor(dto.getColor());
             camara.setCoordenadas(codec.serializeCameraCoords(dto));
-            camara.setAssignedSpots(codec.serializeJson(dto.getAssignedSpots()));
+            camara.setAssignedSpots(codec.serializeJson(conIdGuardado(dto.getAssignedSpots(), piso)));
             camara.setNivel(piso.nivel);
-            camara.setEstado(piso.activo);
+            camara.pasarA(piso.activo);
             camara.setTipo(TipoCamara.fromString(dto.getTipo()));
             seccionPadre(dto.getParentSectionId(), piso).ifPresent(camara::setSeccion);
             guardadas.add(mapper.toCameraConfig(camaraRepo.save(camara)));
         }
         return guardadas;
+    }
+
+    /** Un punto creado en esta misma petición ya no se llama como llegó. */
+    private static List<CameraAssignedSpotDTO> conIdGuardado(List<CameraAssignedSpotDTO> asignados, Piso piso) {
+        if (asignados == null) return null;
+        return asignados.stream().map(asignado -> {
+            PuntoParqueo punto = piso.puntos.get(asignado.getSpotId());
+            return punto == null ? asignado : new CameraAssignedSpotDTO(
+                    punto.getId().toString(), asignado.getImageBox(), asignado.getImagePolygon());
+        }).toList();
     }
 
     private Optional<Seccion> seccionPadre(String referencia, Piso piso) {

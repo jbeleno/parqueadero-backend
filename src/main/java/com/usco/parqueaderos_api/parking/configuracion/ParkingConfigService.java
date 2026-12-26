@@ -10,6 +10,7 @@ import com.usco.parqueaderos_api.parking.entity.Nivel;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.repository.NivelRepository;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
+import com.usco.parqueaderos_api.parking.service.ArchivadoSinCarros;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +36,7 @@ public class ParkingConfigService {
     private final PisoConfigLector pisoLector;
     private final PisoConfigGuardador pisoGuardador;
     private final PisoConfigArchivador archivador;
+    private final ArchivadoSinCarros archivadoSinCarros;
     private final ParkingConfigMapper mapper;
     private final ControlAcceso acceso;
 
@@ -53,6 +55,10 @@ public class ParkingConfigService {
         }
         Parqueadero parqueadero = parqueaderoGuardador.guardar(config.getParkingLot());
 
+        return archivadoSinCarros.exigir(parqueadero.getId(), () -> config(parqueadero, guardarPisos(config, parqueadero)));
+    }
+
+    private List<FloorConfigDTO> guardarPisos(ParkingLotConfigDTO config, Parqueadero parqueadero) {
         Set<Long> pedidos = IdsConfig.deBase(config.getFloors(), FloorConfigDTO::getId);
         for (Nivel nivel : pisosVigentes(parqueadero.getId())) {
             if (!pedidos.contains(nivel.getId())) archivador.archivar(nivel);
@@ -61,27 +67,27 @@ public class ParkingConfigService {
         for (FloorConfigDTO piso : IdsConfig.lista(config.getFloors())) {
             guardados.add(pisoGuardador.guardar(piso, parqueadero));
         }
-        return config(parqueadero, guardados);
+        return guardados;
     }
 
     @Transactional
     public void archivarParqueadero(Long parqueaderoId) {
         deleteConfig(parqueaderoId);
-        porId(parqueaderoRepo, "Parqueadero", parqueaderoId).archivar(estadoRepo.archivado());
+        porId(parqueaderoRepo, "Parqueadero", parqueaderoId).pasarA(estadoRepo.archivado());
     }
 
     @Transactional
     public void archivarNivel(Long nivelId) {
         Nivel nivel = porId(nivelRepo, "Nivel", nivelId);
         exigirAdministracion(nivel.getParqueadero());
-        archivador.archivar(nivel);
+        archivadoSinCarros.exigir(nivel.getParqueadero().getId(), () -> archivador.archivar(nivel));
     }
 
     /** Vacía el diseño; el parqueadero sigue activo y puede recibir otro. */
     @Transactional
     public void deleteConfig(Long parqueaderoId) {
         exigirAdministracion(porId(parqueaderoRepo, "Parqueadero", parqueaderoId));
-        nivelRepo.findByParqueaderoId(parqueaderoId).forEach(archivador::archivar);
+        archivadoSinCarros.exigir(parqueaderoId, () -> nivelRepo.findByParqueaderoId(parqueaderoId).forEach(archivador::archivar));
     }
 
     private void exigirAdministracion(Parqueadero parqueadero) {

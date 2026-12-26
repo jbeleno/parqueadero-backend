@@ -43,7 +43,7 @@ class PisoConfigArchivador {
     /** El piso con todo lo que cuelga de él. */
     void archivar(Nivel nivel) {
         Estado archivado = estadoRepo.archivado();
-        nivel.archivar(archivado);
+        nivel.pasarA(archivado);
         seccionRepo.archivarPorNivelId(nivel.getId(), archivado.getId());
         subSeccionRepo.archivarPorNivelId(nivel.getId(), archivado.getId());
         puntoRepo.archivarPorNivelId(nivel.getId(), archivado.getId());
@@ -55,15 +55,15 @@ class PisoConfigArchivador {
     void archivarFaltantes(Long nivelId, FloorConfigDTO piso) {
         Estado archivado = estadoRepo.archivado();
         PisoConfigLector.Contenido vigente = lector.vigente(nivelId);
-        faltantes(vigente.puntos(), PuntoParqueo::getId, PuntoParqueo::archivar, archivado,
+        faltantes(vigente.puntos(), PuntoParqueo::getId, PuntoParqueo::pasarA, archivado,
                 IdsConfig.deBase(piso.getParkingSpots(), ParkingSpotConfigDTO::getId));
-        faltantes(vigente.subSecciones(), SubSeccion::getId, SubSeccion::archivar, archivado,
+        faltantes(vigente.subSecciones(), SubSeccion::getId, SubSeccion::pasarA, archivado,
                 IdsConfig.deBase(piso.getSubsections(), SubsectionConfigDTO::getId));
-        faltantes(vigente.secciones(), Seccion::getId, Seccion::archivar, archivado,
+        faltantes(vigente.secciones(), Seccion::getId, Seccion::pasarA, archivado,
                 IdsConfig.deBase(piso.getSections(), SectionConfigDTO::getId));
         faltantes(vigente.caminos(), Camino::getId, Camino::setEstado, archivado,
                 IdsConfig.deBase(piso.getPaths(), PathConfigDTO::getId));
-        faltantes(vigente.camaras(), Camara::getId, Camara::archivar, archivado,
+        faltantes(vigente.camaras(), Camara::getId, Camara::pasarA, archivado,
                 IdsConfig.deBase(piso.getCameras(), CameraConfigDTO::getId));
     }
 

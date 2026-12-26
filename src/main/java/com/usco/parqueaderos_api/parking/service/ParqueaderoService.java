@@ -91,7 +91,7 @@ public class ParqueaderoService {
         parqueadero.setCiudad(porId(ciudadRepository, "Ciudad", dto.getCiudadId()));
         parqueadero.setEmpresa(porId(empresaRepository, "Empresa", dto.getEmpresaId()));
         parqueadero.setTipoParqueadero(porId(tipoParqueaderoRepository, "TipoParqueadero", dto.getTipoParqueaderoId()));
-        parqueadero.setEstado(porId(estadoRepository, "Estado", dto.getEstadoId()));
+        parqueadero.pasarA(porId(estadoRepository, "Estado", dto.getEstadoId()));
         return toDTO(parqueaderoRepository.save(parqueadero));
     }
 

@@ -58,7 +58,7 @@ public class NivelService {
     /** Baja lógica: pasa a ARCHIVADO. */
     @Transactional
     public void archivar(Long id) {
-        gestionable(id).archivar(estadoRepository.archivado());
+        gestionable(id).pasarA(estadoRepository.archivado());
     }
 
     private List<NivelDTO> listar(Specification<Nivel> filtro) {
@@ -76,7 +76,7 @@ public class NivelService {
         acceso.exigirGestion(destino);
         nivel.setNombre(dto.getNombre());
         nivel.setParqueadero(destino);
-        nivel.setEstado(porId(estadoRepository, "Estado", dto.getEstadoId()));
+        nivel.pasarA(porId(estadoRepository, "Estado", dto.getEstadoId()));
         return toDTO(nivelRepository.save(nivel));
     }
 
