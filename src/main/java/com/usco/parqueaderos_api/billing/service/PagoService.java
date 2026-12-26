@@ -12,6 +12,7 @@ import com.usco.parqueaderos_api.caja.service.MovimientosCajaService;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
 import com.usco.parqueaderos_api.common.validation.Motivo;
+import com.usco.parqueaderos_api.ticket.entity.Ticket;
 import com.usco.parqueaderos_api.user.service.UsuarioNombreResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -69,11 +70,7 @@ public class PagoService {
         if (dto.getMonto() == null || dto.getMonto() <= 0) {
             throw new BusinessException("El monto debe ser mayor a cero", "ERR_INVALID_AMOUNT");
         }
-        double pendiente = factura.getValorTotal() - pagoRepository.sumarCompletados(factura.getId());
-        if (dto.getMonto() > pendiente + Factura.TOLERANCIA) {
-            throw new BusinessException("El monto " + dto.getMonto() + " excede el saldo pendiente " + pendiente,
-                    "ERR_INSUFFICIENT_FUNDS");
-        }
+        exigirQueQuepa(dto.getMonto(), factura);
         if (!MetodoPago.esValido(dto.getMetodo())) {
             throw new BusinessException("Metodo de pago no valido: " + dto.getMetodo(), "ERR_INVALID_PAYMENT_METHOD");
         }
@@ -131,6 +128,7 @@ public class PagoService {
 
     private void cambiarEstado(Pago pago, String nuevo) {
         Factura factura = bloqueada(pago.getFactura().getId());
+        if (Pago.COMPLETADO.equals(nuevo) && !nuevo.equals(pago.getEstado())) exigirQueQuepa(pago.getMonto(), factura);
         boolean estabaEnCaja = pago.esEfectivoCobrado();
         pago.setEstado(nuevo);
         if (estabaEnCaja && !pago.esEfectivoCobrado()) caja.devolverPagoEfectivo(pago);
@@ -138,11 +136,20 @@ public class PagoService {
         recalcular(factura);
     }
 
-    /** PAGADA cuando lo cobrado cubre su valor y PENDIENTE en cuanto deja de cubrirlo. */
+    private void exigirQueQuepa(double monto, Factura factura) {
+        double pendiente = factura.getValorTotal() - pagoRepository.sumarCompletados(factura.getId());
+        if (monto > pendiente + Factura.TOLERANCIA) {
+            throw new BusinessException("El monto " + monto + " excede el saldo pendiente " + pendiente,
+                    "ERR_INSUFFICIENT_FUNDS");
+        }
+    }
+
+    /** PAGADA cuando lo cobrado cubre su valor. Si deja de cubrirlo se debe otra vez, salvo que su ticket esté anulado. */
     private void recalcular(Factura factura) {
         if (Factura.ANULADA.equals(factura.getEstado())) return;
         boolean cubierta = pagoRepository.sumarCompletados(factura.getId()) >= factura.getValorTotal() - Factura.TOLERANCIA;
-        factura.setEstado(cubierta ? Factura.PAGADA : Factura.PENDIENTE);
+        boolean seDebe = !Ticket.ANULADO.equals(factura.getTicket().getEstado());
+        factura.setEstado(cubierta ? Factura.PAGADA : seDebe ? Factura.PENDIENTE : Factura.ANULADA);
     }
 
     private Pago bloqueado(Long id) {

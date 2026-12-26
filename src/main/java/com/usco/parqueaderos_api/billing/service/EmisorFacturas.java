@@ -3,7 +3,9 @@ package com.usco.parqueaderos_api.billing.service;
 import com.usco.parqueaderos_api.billing.entity.Factura;
 import com.usco.parqueaderos_api.billing.entity.ResolucionDian;
 import com.usco.parqueaderos_api.billing.repository.FacturaRepository;
+import com.usco.parqueaderos_api.billing.repository.PagoRepository;
 import com.usco.parqueaderos_api.billing.repository.ResolucionDianRepository;
+import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.subscription.repository.MovimientoSaldoRepository;
 import com.usco.parqueaderos_api.tariff.entity.Tarifa;
 import com.usco.parqueaderos_api.tariff.service.TarifaCalculatorService;
@@ -28,6 +30,7 @@ public class EmisorFacturas {
     private final FacturaRepository facturaRepository;
     private final ResolucionDianRepository resolucionRepository;
     private final MovimientoSaldoRepository saldoRepository;
+    private final PagoRepository pagoRepository;
     private final TarifaCalculatorService tarifas;
     private final UsuarioNombreResolver nombres;
 
@@ -49,6 +52,18 @@ public class EmisorFacturas {
         double valor = porCobrar(ticket);
         if (valor <= Factura.TOLERANCIA || vigente(ticket).isPresent()) return Optional.empty();
         return Optional.of(emitir(ticket, valor, origen, emisorId, fecha));
+    }
+
+    /** La factura sin pagar cae con su ticket. A medio pagar no: ese dinero hay que devolverlo antes. */
+    @Transactional
+    public void anularPendiente(Ticket ticket) {
+        facturaRepository.findPendientePorTicketForUpdate(ticket.getId()).ifPresent(factura -> {
+            if (pagoRepository.sumarCompletados(factura.getId()) > 0) {
+                throw new BusinessException("La factura del ticket tiene pagos: anúlalos antes de anular el ticket",
+                        "ERR_FACTURA_CON_PAGOS");
+            }
+            factura.setEstado(Factura.ANULADA);
+        });
     }
 
     @Transactional

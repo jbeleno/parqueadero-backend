@@ -2,7 +2,6 @@ package com.usco.parqueaderos_api.ticket.service;
 
 import com.usco.parqueaderos_api.audit.aspect.Auditable;
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
-import com.usco.parqueaderos_api.billing.entity.Factura;
 import com.usco.parqueaderos_api.billing.service.EmisorFacturas;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
@@ -97,8 +96,7 @@ public class SalidaService {
         boolean ocupabaElPunto = ticket.enCurso();
         ticket.anular(motivo, acceso.miUsuarioId());
         saldos.reversarConsumo(ticket);
-        facturas.vigente(ticket).filter(factura -> Factura.PENDIENTE.equals(factura.getEstado()))
-                .ifPresent(factura -> factura.setEstado(Factura.ANULADA));
+        facturas.anularPendiente(ticket);
         if (ocupabaElPunto) {
             eventos.publishEvent(new TicketCerradoEvent(this, ticket.getId(), ticket.getParqueadero().getId(),
                     ticket.getPuntoParqueo().getId()));

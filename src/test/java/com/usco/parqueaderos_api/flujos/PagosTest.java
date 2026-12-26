@@ -92,6 +92,74 @@ class PagosTest extends ApiTestBase {
         assertThat(get("/api/vehiculos/morosos", cuenta(a.empresa())).status()).isEqualTo(403);
     }
 
+    @Test
+    void unaFacturaAMedioPagarNoCaeConSuTicket() throws Exception {
+        long pago = pagar(root, 6_000, "NEQUI").data().path("id").asLong();
+        String ruta = "/api/tickets/" + ticket() + "/anular";
+        Map<String, Object> motivo = Map.of("motivo", "se cobró al vehículo equivocado");
+
+        assertThat(llamar("PATCH", ruta, root, motivo).error()).isEqualTo("ERR_FACTURA_CON_PAGOS");
+        assertThat(estado()).isEqualTo("PENDIENTE");
+
+        llamar("PATCH", "/api/pagos/" + pago + "/anular", root, motivo);
+        assertThat(llamar("PATCH", ruta, root, motivo).status()).isEqualTo(200);
+        assertThat(estado()).isEqualTo("ANULADA");
+    }
+
+    @Test
+    void devolverElDineroDeUnTicketAnuladoNoDejaDeuda() throws Exception {
+        long pago = pagar(root, TOTAL, "NEQUI").data().path("id").asLong();
+        Map<String, Object> motivo = Map.of("motivo", "se cobró al vehículo equivocado");
+        assertThat(llamar("PATCH", "/api/tickets/" + ticket() + "/anular", root, motivo).status()).isEqualTo(200);
+        assertThat(estado()).as("el dinero sigue dentro").isEqualTo("PAGADA");
+
+        llamar("PATCH", "/api/pagos/" + pago + "/anular", root, motivo);
+
+        assertThat(estado()).isEqualTo("ANULADA");
+        assertThat(get("/api/vehiculos/" + vehiculo + "/deuda", root).data().path("totalAdeudado").asDouble()).isZero();
+    }
+
+    @Test
+    void loYaPagadoNoCuentaComoDeuda() throws Exception {
+        pagar(root, 6_000, "NEQUI");
+
+        assertThat(get("/api/vehiculos/" + vehiculo + "/deuda", root).data().path("totalAdeudado").asDouble()).isEqualTo(4_000);
+        assertThat(get("/api/vehiculos/morosos", cuenta(a.empresa(), ADMIN)).data().path(0).path("totalAdeudado").asDouble())
+                .isEqualTo(4_000);
+        assertThat(link(TOTAL).error()).isEqualTo("ERR_INVALID_AMOUNT");
+        assertThat(link(4_000).status()).isEqualTo(200);
+        Respuesta cierre = llamar("POST", "/api/reportes/cierre-dia/generar?parqueaderoId=" + a.parqueadero()
+                + "&fecha=" + LocalDate.now(), root, null);
+        assertThat(cierre.data().path("totalPendiente").asDouble()).isEqualTo(4_000);
+    }
+
+    @Test
+    void confirmarDosTransferenciasNoCobraDeMas() throws Exception {
+        long una = porConfirmar();
+        long otra = porConfirmar();
+        assertThat(conciliar(una, "completado").status()).isEqualTo(200);
+        assertThat(conciliar(otra, "COMPLETADO").error()).isEqualTo("ERR_INSUFFICIENT_FUNDS");
+        assertThat(conciliar(otra, "FALLIDO").status()).isEqualTo(200);
+        assertThat(estado()).isEqualTo("PAGADA");
+    }
+
+    private long porConfirmar() throws Exception {
+        return crear("/api/pagos", root, Map.of("facturaId", factura, "monto", TOTAL, "metodo", "TRANSFERENCIA", "estado", "PENDIENTE"));
+    }
+
+    private Respuesta conciliar(long pago, String estado) throws Exception {
+        return llamar("PUT", "/api/pagos/" + pago, root, Map.of("facturaId", factura, "monto", TOTAL,
+                "metodo", "TRANSFERENCIA", "estado", estado));
+    }
+
+    private Respuesta link(double monto) throws Exception {
+        return llamar("POST", "/api/pagos/link-pago", root, Map.of("facturaId", factura, "monto", monto));
+    }
+
+    private long ticket() {
+        return jdbc.queryForObject("SELECT ticket_id FROM factura WHERE id = ?", Long.class, factura);
+    }
+
     private long factura(long vehiculo, double total) throws Exception {
         long ticket = ticketDeHaceDosHoras(vehiculo);
         assertThat(salida(ticket).status()).isEqualTo(200);

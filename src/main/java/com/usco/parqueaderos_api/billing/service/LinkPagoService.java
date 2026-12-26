@@ -1,6 +1,7 @@
 package com.usco.parqueaderos_api.billing.service;
 
 import com.usco.parqueaderos_api.billing.entity.Factura;
+import com.usco.parqueaderos_api.billing.repository.PagoRepository;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -18,6 +19,7 @@ import java.util.UUID;
 public class LinkPagoService {
 
     private final FacturaService facturas;
+    private final PagoRepository pagos;
 
     @Value("${app.pago.base-url:https://stub.pagos.local/checkout}")
     private String baseUrlStub;
@@ -30,9 +32,9 @@ public class LinkPagoService {
                     "ERR_INVOICE_NOT_PAYABLE");
         }
         if (monto <= 0) throw new BusinessException("monto > 0 obligatorio", "ERR_INVALID_AMOUNT");
-        if (monto > factura.getValorTotal() + Factura.TOLERANCIA) {
-            throw new BusinessException("monto " + monto + " excede el valor de la factura " + factura.getValorTotal(),
-                    "ERR_INVALID_AMOUNT");
+        double pendiente = factura.getValorTotal() - pagos.sumarCompletados(facturaId);
+        if (monto > pendiente + Factura.TOLERANCIA) {
+            throw new BusinessException("monto " + monto + " excede lo que falta por pagar " + pendiente, "ERR_INVALID_AMOUNT");
         }
         String referencia = "PARQ-" + facturaId + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
         return new LinkPagoResponse(referencia, baseUrlStub + "?ref=" + referencia + "&monto=" + monto,

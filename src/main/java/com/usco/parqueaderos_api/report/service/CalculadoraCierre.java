@@ -25,7 +25,9 @@ class CalculadoraCierre {
                    facturas.emitidas, facturas.pendiente,
                    cobros.total, cobros.efectivo, cobros.tarjeta
               FROM (SELECT COUNT(*) FILTER (WHERE estado <> 'ANULADA') AS emitidas,
-                           SUM(valor_total) FILTER (WHERE estado = 'PENDIENTE') AS pendiente
+                           SUM(valor_total - COALESCE((SELECT SUM(p.monto) FROM pago p
+                                                        WHERE p.factura_id = factura.id AND p.estado = 'COMPLETADO'), 0))
+                               FILTER (WHERE estado = 'PENDIENTE') AS pendiente
                       FROM factura
                      WHERE parqueadero_id = :parqueadero AND fecha_hora >= :desde AND fecha_hora < :hasta) facturas,
                    (SELECT SUM(pa.monto) AS total,

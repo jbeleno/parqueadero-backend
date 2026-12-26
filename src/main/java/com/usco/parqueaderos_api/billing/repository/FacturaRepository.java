@@ -39,5 +39,9 @@ public interface FacturaRepository extends JpaRepository<Factura, Long>, JpaSpec
     @Query("SELECT f FROM Factura f WHERE f.ticket.id = :ticketId AND f.estado <> 'ANULADA'")
     Optional<Factura> findVigentePorTicket(@Param("ticketId") Long ticketId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT f FROM Factura f WHERE f.ticket.id = :ticketId AND f.estado = 'PENDIENTE'")
+    Optional<Factura> findPendientePorTicketForUpdate(@Param("ticketId") Long ticketId);
+
     long countByVehiculoId(Long vehiculoId);
 }
