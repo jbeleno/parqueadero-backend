@@ -101,6 +101,14 @@ public class CurrentUserService {
         return hasRole("OPERARIO_CAJA");
     }
 
+    public boolean isPersonalParqueadero() {
+        return !isSuperAdmin() && !isAdmin() && (isAdminParqueadero() || isOperarioCaja());
+    }
+
+    public boolean isSoloUsuario() {
+        return !isSuperAdmin() && !isAdmin() && !isAdminParqueadero() && !isOperarioCaja();
+    }
+
     /**
      * Lista de parqueaderoIds permitidos al usuario (desde JWT).
      * - SUPER_ADMIN / ADMIN: lista vacia (acceso global)

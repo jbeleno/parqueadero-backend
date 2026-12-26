@@ -1,0 +1,172 @@
+package com.usco.parqueaderos_api.permisos;
+
+import com.usco.parqueaderos_api.common.service.EmailService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.lang.annotation.Inherited;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+
+/** Dos empresas con su parqueadero y usuarios de cada rol, contra un PostGIS real. */
+@SpringBootTest(properties = {
+        "app.jwt.secret=c2VjcmV0by1kZS1wcnVlYmFzLXNvbG8tcGFyYS1sb3MtdGVzdHMtZGUtaW50ZWdyYWNpb24=",
+        "spring.mail.username=tests@localhost",
+        "app.images.dir=target/test-images",
+        "app.ocr.enabled=false"
+})
+@AutoConfigureMockMvc
+@PermisosTestBase.ConPostgis
+abstract class PermisosTestBase {
+
+    // @Inherited: la condición de JUnit no pasa sola a las subclases
+    @Inherited
+    @Retention(RetentionPolicy.RUNTIME)
+    @EnabledIfEnvironmentVariable(named = "DB_URL", matches = ".+")
+    @interface ConPostgis {}
+
+    static final long USER = 1, ADMIN = 2, SUPER_ADMIN = 3, ADMIN_PARQUEADERO = 4, OPERARIO_CAJA = 5;
+    private static final String CLAVE = "clave-de-prueba";
+
+    @Autowired MockMvc mvc;
+    @Autowired JsonMapper json;
+    @Autowired JdbcTemplate jdbc;
+    @MockitoBean EmailService emailService;
+
+    record Cuenta(long id, long personaId, String correo, String token) {}
+
+    record Sede(long empresa, long parqueadero, long nivel, long seccion, long subSeccion, long punto, long tarifa) {}
+
+    record Respuesta(int status, JsonNode body) {
+        JsonNode data() { return body.path("data"); }
+        List<Long> ids() {
+            List<Long> ids = new ArrayList<>();
+            data().forEach(n -> ids.add(n.path("id").asLong()));
+            return ids;
+        }
+    }
+
+    Cuenta root;
+    Sede a, b;
+
+    @BeforeEach
+    void dosEmpresas() throws Exception {
+        root = cuenta(1, SUPER_ADMIN);
+        a = sede("A");
+        b = sede("B");
+    }
+
+    static String unico() {
+        return UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+    }
+
+    Respuesta llamar(String metodo, String ruta, Cuenta quien, Object cuerpo) throws Exception {
+        var req = request(HttpMethod.valueOf(metodo), ruta)
+                .header("X-Motivo-Operacion", "prueba automatizada de permisos");
+        if (quien != null) req.header("Authorization", "Bearer " + quien.token());
+        if (cuerpo != null) req.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(cuerpo));
+        var res = mvc.perform(req).andReturn().getResponse();
+        String texto = res.getContentAsString();
+        boolean esJson = texto.startsWith("{") || texto.startsWith("[");
+        return new Respuesta(res.getStatus(), json.readTree(esJson ? texto : "{}"));
+    }
+
+    Respuesta get(String ruta, Cuenta quien) throws Exception {
+        return llamar("GET", ruta, quien, null);
+    }
+
+    long crear(String ruta, Cuenta quien, Object cuerpo) throws Exception {
+        Respuesta r = llamar("POST", ruta, quien, cuerpo);
+        assertThat(r.status()).as("POST %s -> %s", ruta, r.body()).isIn(200, 201);
+        return r.data().path("id").asLong();
+    }
+
+    Cuenta cuenta(long empresa, long... roles) throws Exception {
+        return cuentaDe(empresa, List.of(), roles);
+    }
+
+    /** Personal de una sede: con su rol y asignado al parqueadero. */
+    Cuenta personal(Sede sede, long rol) throws Exception {
+        return cuentaDe(sede.empresa(), List.of(new long[]{sede.parqueadero(), rol}), rol);
+    }
+
+    /** abrir caja rechaza a quien conserve el rol USER que da el registro. */
+    Cuenta sinRolUsuario(Cuenta cuenta) {
+        jdbc.update("DELETE FROM usuario_rol WHERE usuario_id = ? AND rol_id = ?", cuenta.id(), USER);
+        return cuenta;
+    }
+
+    private Cuenta cuentaDe(long empresa, List<long[]> asignaciones, long... roles) throws Exception {
+        String id = unico();
+        String correo = id.toLowerCase() + "@local.test";
+        assertThat(llamar("POST", "/api/auth/registro", null, Map.of(
+                "nombre", "Prueba", "apellido", id, "tipoDocumento", "CC", "numeroDocumento", id,
+                "correo", correo, "password", CLAVE, "empresaId", empresa)).status()).isEqualTo(201);
+        jdbc.update("UPDATE usuario SET confirmado = true WHERE correo = ?", correo);
+        Long usuarioId = jdbc.queryForObject("SELECT id FROM usuario WHERE correo = ?", Long.class, correo);
+        Long personaId = jdbc.queryForObject("SELECT persona_id FROM usuario WHERE id = ?", Long.class, usuarioId);
+        for (long rol : roles) {
+            jdbc.update("INSERT INTO usuario_rol (usuario_id, rol_id) SELECT ?, ? WHERE NOT EXISTS "
+                    + "(SELECT 1 FROM usuario_rol WHERE usuario_id = ? AND rol_id = ?)", usuarioId, rol, usuarioId, rol);
+        }
+        for (long[] asignacion : asignaciones) {
+            jdbc.update("INSERT INTO usuario_parqueadero (usuario_id, parqueadero_id, rol_id, asignado_en, activo) "
+                    + "VALUES (?, ?, ?, now(), true)", usuarioId, asignacion[0], asignacion[1]);
+        }
+        Respuesta login = llamar("POST", "/api/auth/login", null, Map.of("correo", correo, "password", CLAVE));
+        return new Cuenta(usuarioId, personaId, correo, login.data().path("accessToken").asString());
+    }
+
+    private Sede sede(String letra) throws Exception {
+        String n = letra + "-" + unico();
+        long empresa = crear("/api/empresas", root, Map.of("nombre", "Empresa " + n, "estadoId", 1));
+        long parqueadero = crear("/api/parqueaderos", root, parqueaderoNuevo(empresa, "Parqueadero " + n));
+        long nivel = crear("/api/niveles", root, Map.of("nombre", "N " + n, "parqueaderoId", parqueadero, "estadoId", 1));
+        long seccion = crear("/api/secciones", root, Map.of(
+                "nombre", "S " + n, "parqueaderoId", parqueadero, "nivelId", nivel, "estadoId", 1));
+        long subSeccion = crear("/api/sub-secciones", root, Map.of("nombre", "SS " + n, "seccionId", seccion, "estadoId", 1));
+        long punto = punto(subSeccion);
+        long tarifa = crear("/api/tarifas", root, Map.of(
+                "nombre", "T " + n, "valor", 1000, "unidad", "HORA", "parqueaderoId", parqueadero, "tipoVehiculoId", 1));
+        return new Sede(empresa, parqueadero, nivel, seccion, subSeccion, punto, tarifa);
+    }
+
+    Map<String, Object> parqueaderoNuevo(long empresa, String nombre) {
+        return new HashMap<>(Map.of("nombre", nombre, "ciudadId", 1, "empresaId", empresa,
+                "tipoParqueaderoId", 1, "estadoId", 1));
+    }
+
+    long punto(long subSeccion) throws Exception {
+        return crear("/api/puntos-parqueo", root, Map.of(
+                "nombre", "P " + unico(), "subSeccionId", subSeccion, "tipoPuntoParqueoId", 1, "estadoId", 1));
+    }
+
+    long vehiculo(Long personaId) throws Exception {
+        Map<String, Object> dto = new HashMap<>(Map.of("placa", unico(), "tipoVehiculoId", 1));
+        if (personaId != null) dto.put("personaId", personaId);
+        return crear("/api/vehiculos", root, dto);
+    }
+
+    long ticket(Sede sede, long vehiculo) throws Exception {
+        return crear("/api/tickets", root, Map.of("vehiculoId", vehiculo, "puntoParqueoId", sede.punto(),
+                "tarifaId", sede.tarifa(), "parqueaderoId", sede.parqueadero()));
+    }
+}
