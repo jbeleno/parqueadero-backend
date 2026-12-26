@@ -109,6 +109,26 @@ class ReportesTest extends ApiTestBase {
         assertThat(cierres(a.parqueadero())).isZero();
     }
 
+    @Test
+    void elJobRehaceElCierreQueAlguienSacoAntesDeTerminarElDia() throws Exception {
+        String ayer = LocalDate.now().minusDays(1).toString();
+        crear("/api/reportes/cierre-dia/generar?parqueaderoId=" + b.parqueadero() + "&fecha=" + ayer, root, null);
+        jdbc.update("UPDATE cierre_dia SET tickets_cerrados = 77 WHERE parqueadero_id = ?", b.parqueadero());
+
+        cierreDiaJob.cerrarElDia();
+        assertThat(cerrados()).as("se sacó con el día terminado").isEqualTo(77);
+
+        jdbc.update("UPDATE cierre_dia SET generado_en = fecha + time '18:00' WHERE parqueadero_id = ?", b.parqueadero());
+        cierreDiaJob.cerrarElDia();
+        assertThat(cerrados()).isZero();
+        assertThat(cierres(b.parqueadero())).isEqualTo(1);
+    }
+
+    private int cerrados() {
+        return jdbc.queryForObject("SELECT tickets_cerrados FROM cierre_dia WHERE parqueadero_id = ?", Integer.class,
+                b.parqueadero());
+    }
+
     private int cierres(long parqueadero) {
         return jdbc.queryForObject("SELECT COUNT(*) FROM cierre_dia WHERE parqueadero_id = ?", Integer.class, parqueadero);
     }

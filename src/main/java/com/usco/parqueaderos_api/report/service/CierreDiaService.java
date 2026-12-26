@@ -39,17 +39,20 @@ public class CierreDiaService {
     @Transactional
     public CierreDiaDTO generarCierre(Long parqueaderoId, LocalDate fecha, boolean forzar) {
         Parqueadero parqueadero = acceso.exigir(parqueaderoId);
-        if (forzar) {
-            repository.findByParqueaderoIdAndFecha(parqueaderoId, fecha).ifPresent(repository::delete);
-            repository.flush();
-        }
+        if (forzar) repository.findByParqueaderoIdAndFecha(parqueaderoId, fecha).ifPresent(this::borrar);
         return toDTO(cerrar(parqueadero, fecha));
     }
 
-    /** Sin nadie conectado: lo llama el job. */
+    /** Sin nadie conectado: lo llama el job. Si alguien cerró ese día antes de que acabara, lo rehace entero. */
     @Transactional
     public void cerrarAutomatico(Long parqueaderoId, LocalDate fecha) {
+        repository.findByParqueaderoIdAndFecha(parqueaderoId, fecha).filter(CierreDia::esParcial).ifPresent(this::borrar);
         cerrar(Buscar.porId(parqueaderos, "Parqueadero", parqueaderoId), fecha);
+    }
+
+    private void borrar(CierreDia anterior) {
+        repository.delete(anterior);
+        repository.flush();
     }
 
     private CierreDia cerrar(Parqueadero parqueadero, LocalDate fecha) {

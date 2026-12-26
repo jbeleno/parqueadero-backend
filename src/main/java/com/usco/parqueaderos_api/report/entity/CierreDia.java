@@ -58,4 +58,9 @@ public class CierreDia extends BaseEntity {
 
     @Column(name = "generado_en")
     private LocalDateTime generadoEn = LocalDateTime.now();
+
+    /** Se hizo antes de que acabara el día: le falta lo que se cobró después. */
+    public boolean esParcial() {
+        return generadoEn != null && generadoEn.isBefore(fecha.plusDays(1).atStartOfDay());
+    }
 }
