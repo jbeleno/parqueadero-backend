@@ -40,6 +40,10 @@ public class Pago extends BaseEntity {
     @Column(name = "fecha_hora", nullable = false)
     private LocalDateTime fechaHora;
 
+    /** Cuándo contó como cobrado un pago que después dejó de estarlo. Si se recupera, sigue en el cierre de ese día. */
+    @Column(name = "cobrado_en")
+    private LocalDateTime cobradoEn;
+
     @Column(length = 50)
     private String estado; // PENDIENTE, COMPLETADO, FALLIDO, ANULADO
 
@@ -77,5 +81,13 @@ public class Pago extends BaseEntity {
 
     public boolean esEfectivoCobrado() {
         return "EFECTIVO".equals(metodo) && COMPLETADO.equals(estado);
+    }
+
+    /** El dinero cuenta el día en que se confirma por primera vez: así entra en ese cierre, y en uno solo. */
+    public void pasarA(String nuevo) {
+        if (nuevo.equals(estado)) return;
+        if (COMPLETADO.equals(estado) && cobradoEn == null) cobradoEn = fechaHora;
+        if (COMPLETADO.equals(nuevo) && cobradoEn == null) fechaHora = LocalDateTime.now();
+        estado = nuevo;
     }
 }
