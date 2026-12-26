@@ -23,7 +23,9 @@ public class ReporteSuscripcionesService {
                    COUNT(*) FILTER (WHERE estado = 'ACTIVA' AND tipo = 'PASE_DIA'),
                    COUNT(*) FILTER (WHERE estado = 'ACTIVA' AND tipo = 'ABONO_PREPAGO'),
                    SUM(saldo_restante) FILTER (WHERE estado = 'ACTIVA' AND tipo = 'ABONO_PREPAGO'),
-                   SUM(monto_pagado) FILTER (WHERE fecha_creacion >= :haceUnMes)
+                   COALESCE(SUM(monto_pagado) FILTER (WHERE fecha_creacion >= :haceUnMes), 0)
+                   + (SELECT COALESCE(SUM(m.monto), 0) FROM movimiento_saldo m JOIN suscripcion s ON s.id = m.suscripcion_id
+                       WHERE s.parqueadero_id = :parqueadero AND m.tipo = 'ABONO' AND m.fecha >= :haceUnMes)
               FROM suscripcion
              WHERE parqueadero_id = :parqueadero
             """;

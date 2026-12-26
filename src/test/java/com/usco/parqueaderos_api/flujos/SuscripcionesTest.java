@@ -24,6 +24,22 @@ class SuscripcionesTest extends ApiTestBase {
     }
 
     @Test
+    void losIngresosDelMesCuentanVentasYRecargas() throws Exception {
+        Map<String, Object> recarga = Map.of("vehiculoId", vehiculo(null), "parqueaderoId", a.parqueadero(),
+                "tarifaId", a.tarifa(), "monto", 1000);
+        for (int i = 0; i < 3; i++) llamar("POST", "/api/saldos/abonar", root, recarga);
+        assertThat(ingresosDelMes()).isEqualTo(3000);
+
+        jdbc.update("UPDATE suscripcion SET fecha_creacion = fecha_creacion - interval '2 months' WHERE parqueadero_id = ?",
+                a.parqueadero());
+        assertThat(ingresosDelMes()).as("la venta fue hace dos meses y las recargas ahora").isEqualTo(2000);
+    }
+
+    private double ingresosDelMes() throws Exception {
+        return get("/api/reportes/suscripciones/resumen?parqueaderoId=" + a.parqueadero(), root).data().path("ingresosUltimoMes").asDouble();
+    }
+
+    @Test
     void laTarifaEsDelMismoParqueadero() throws Exception {
         Map<String, Object> abono = Map.of("vehiculoId", vehiculo(null), "parqueaderoId", a.parqueadero(),
                 "tarifaId", b.tarifa(), "monto", 1000);
