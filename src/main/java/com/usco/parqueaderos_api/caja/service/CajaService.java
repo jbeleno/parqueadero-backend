@@ -118,6 +118,7 @@ public class CajaService {
                 && !currentUser.isAdminParqueadero()) {
             throw new AccessDeniedException("Solo el cajero o admin pueden cerrar la caja");
         }
+        requireCajaDelPersonal(c);
         if (saldoContado == null || saldoContado < 0) {
             throw new BusinessException("saldoContado >= 0 obligatorio", "ERR_INVALID_AMOUNT");
         }
@@ -165,6 +166,7 @@ public class CajaService {
         }
         Caja c = cajaRepository.findById(cajaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Caja", cajaId));
+        requireCajaDelPersonal(c);
         if (!"ABIERTA".equals(c.getEstado())) {
             throw new BusinessException("Caja no esta ABIERTA", "ERR_CAJA_NO_ABIERTA");
         }
@@ -242,13 +244,16 @@ public class CajaService {
 
     @Transactional(readOnly = true)
     public List<MovimientoCaja> movimientos(Long cajaId) {
+        if (currentUser.isPersonalParqueadero()) findById(cajaId);
         return movimientoRepository.findByCajaIdOrderByFechaHoraAsc(cajaId);
     }
 
     @Transactional(readOnly = true)
     public Caja findById(Long id) {
-        return cajaRepository.findById(id)
+        Caja c = cajaRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Caja", id));
+        requireCajaDelPersonal(c);
+        return c;
     }
 
     @Transactional(readOnly = true)
@@ -258,6 +263,13 @@ public class CajaService {
     }
 
     // ── Helper interno ───────────────────────────────────────────────────
+
+    /** El cajero ve su caja; el resto del personal, las de sus parqueaderos. */
+    private void requireCajaDelPersonal(Caja c) {
+        if (!currentUser.isPersonalParqueadero()) return;
+        if (c.getUsuario() != null && c.getUsuario().getId().equals(currentUser.getCurrentUserId())) return;
+        currentUser.requireParqueadero(c.getParqueadero() != null ? c.getParqueadero().getId() : null);
+    }
 
     private MovimientoCaja registrarMovimiento(Caja caja, TipoMovimientoCaja tipo, Double monto,
                                                 String motivo, Pago pago, Usuario usuario,
