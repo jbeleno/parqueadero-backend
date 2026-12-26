@@ -24,6 +24,22 @@ public class HojaTermica {
         return true;
     }
 
+    /** Texto corrido, partido por palabras para que no se corte en el borde del papel. */
+    public HojaTermica texto(String contenido) {
+        for (String renglon : contenido.split("\n")) {
+            StringBuilder linea = new StringBuilder();
+            for (String palabra : renglon.trim().split("\\s+")) {
+                if (!linea.isEmpty() && linea.length() + 1 + palabra.length() > COLUMNAS) {
+                    linea(linea.toString());
+                    linea.setLength(0);
+                }
+                linea.append(linea.isEmpty() ? "" : " ").append(palabra);
+            }
+            linea(linea.toString());
+        }
+        return this;
+    }
+
     public HojaTermica separador() {
         return linea("-".repeat(COLUMNAS));
     }

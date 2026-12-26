@@ -31,8 +31,12 @@ public class TicketConsultaService {
 
     @Transactional(readOnly = true)
     public TicketDTO findById(Long id) {
+        return mapper.toDTO(legible(id));
+    }
+
+    Ticket legible(Long id) {
         Ticket ticket = porId(ticketRepository, "Ticket", id);
         acceso.exigirGestionODueno(ticket.getParqueadero(), ticket.getVehiculo().idPersona());
-        return mapper.toDTO(ticket);
+        return ticket;
     }
 }

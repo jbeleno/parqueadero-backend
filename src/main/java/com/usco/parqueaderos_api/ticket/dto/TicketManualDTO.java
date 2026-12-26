@@ -60,4 +60,8 @@ public class TicketManualDTO {
     /** Observacion del operario para auditoria (ej: "OCR no lectura, vidrio sucio"). */
     @Size(max = 500, message = "observacion max 500 caracteres")
     private String observacion;
+
+    /** Lo que el cliente dice que deja dentro del vehículo. Sale en el recibo de ingreso. */
+    @Size(max = 500, message = "bienesDeclarados max 500 caracteres")
+    private String bienesDeclarados;
 }

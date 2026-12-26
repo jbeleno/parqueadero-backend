@@ -5,8 +5,7 @@ import com.usco.parqueaderos_api.billing.entity.Pago;
 import com.usco.parqueaderos_api.billing.entity.ResolucionDian;
 import com.usco.parqueaderos_api.billing.repository.PagoRepository;
 import com.usco.parqueaderos_api.common.util.HojaTermica;
-import com.usco.parqueaderos_api.parking.entity.Empresa;
-import com.usco.parqueaderos_api.parking.entity.Parqueadero;
+import com.usco.parqueaderos_api.parking.service.MembreteRecibo;
 import com.usco.parqueaderos_api.ticket.entity.Ticket;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,7 +29,7 @@ public class ReciboService {
     public String generarTxt(Long facturaId) {
         Factura factura = facturas.legible(facturaId);
         HojaTermica hoja = new HojaTermica().linea("");
-        encabezado(hoja, factura.getParqueadero());
+        MembreteRecibo.imprimir(hoja, factura.getParqueadero());
         hoja.separador().centrado("RECIBO DE PARQUEO").linea("Factura #" + factura.getId());
         if (factura.numero() != null) hoja.linea("Numero: " + factura.numero());
         hoja.linea("Fecha:  " + factura.getFechaHora().format(FECHA)).separador();
@@ -41,18 +40,6 @@ public class ReciboService {
         if (resolucion(hoja, factura)) hoja.linea("");
         if (hoja.parrafo(factura.getParqueadero().getPieRecibo())) hoja.linea("");
         return hoja.centrado("Gracias por su preferencia").linea("").toString();
-    }
-
-    private static void encabezado(HojaTermica hoja, Parqueadero parqueadero) {
-        Empresa empresa = parqueadero.getEmpresa();
-        hoja.centrado(empresa.getNombre());
-        if (empresa.getNit() != null) hoja.centrado("NIT " + empresa.getNit());
-        hoja.centrado(parqueadero.getNombre());
-        if (parqueadero.getDireccion() != null) hoja.centrado(parqueadero.getDireccion());
-        if (parqueadero.getTelefono() != null) hoja.centrado("Tel: " + parqueadero.getTelefono());
-        hoja.parrafo(parqueadero.getRegimenTributario());
-        String propio = parqueadero.getEncabezadoRecibo();
-        if (propio != null && !propio.isBlank()) hoja.separador().parrafo(propio);
     }
 
     private static void estadia(HojaTermica hoja, Ticket ticket) {

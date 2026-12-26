@@ -6,25 +6,13 @@ import com.usco.parqueaderos_api.parking.dto.ConfiguracionReciboDTO;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
-import java.util.Map;
 
 import static com.usco.parqueaderos_api.common.util.Buscar.porId;
 
-/**
- * Lectura y edicion auditada de la configuracion de RECIBO de un parqueadero.
- *
- * Reglas:
- *  - GET: cualquier rol con acceso al parqueadero.
- *  - PATCH: ADMIN (empresa), ADMIN_PARQUEADERO (parq asignado), SUPER_ADMIN.
- *  - Motivo obligatorio (>=10 chars) en PATCH — capturado por interceptor global,
- *    pero ademas auditamos snapshot antes/despues con detalle.
- */
-@Slf4j
+/** Lo que cada parqueadero escribe en sus recibos. Al cambiarlo, lo que no viene se queda como estaba. */
 @Service
 @RequiredArgsConstructor
 public class ConfiguracionReciboService {
@@ -46,42 +34,24 @@ public class ConfiguracionReciboService {
         acceso.exigirEncargado();
         acceso.exigirGestion(p);
 
-        Map<String, Object> antes = snapshot(p);
+        ConfiguracionReciboDTO antes = toDTO(p);
 
         if (dto.getResolucionDian() != null) p.setResolucionDian(dto.getResolucionDian());
         if (dto.getPieRecibo() != null) p.setPieRecibo(dto.getPieRecibo());
         if (dto.getEncabezadoRecibo() != null) p.setEncabezadoRecibo(dto.getEncabezadoRecibo());
         if (dto.getRegimenTributario() != null) p.setRegimenTributario(dto.getRegimenTributario());
         if (dto.getLogoUrl() != null) p.setLogoUrl(dto.getLogoUrl());
+        if (dto.getPolizaNumero() != null) p.setPolizaNumero(dto.getPolizaNumero());
+        if (dto.getPolizaAseguradora() != null) p.setPolizaAseguradora(dto.getPolizaAseguradora());
+        if (dto.getReclamaciones() != null) p.setReclamaciones(dto.getReclamaciones());
 
-        Parqueadero saved = parqueaderoRepository.save(p);
-        Map<String, Object> despues = snapshot(saved);
-
-        audit.log("parqueadero", parqueaderoId, "UPDATE_RECIBO_CONFIG", antes, despues,
-                p.getEmpresa() != null ? p.getEmpresa().getId() : null);
-
-        log.info("ConfiguracionRecibo parq={} actualizada por usr={}",
-                parqueaderoId, acceso.miUsuarioId());
-        return toDTO(saved);
+        ConfiguracionReciboDTO despues = toDTO(parqueaderoRepository.save(p));
+        audit.log("parqueadero", parqueaderoId, "UPDATE_RECIBO_CONFIG", antes, despues, p.getEmpresa().getId());
+        return despues;
     }
 
-    private Map<String, Object> snapshot(Parqueadero p) {
-        Map<String, Object> m = new HashMap<>();
-        m.put("resolucionDian", p.getResolucionDian());
-        m.put("pieRecibo", p.getPieRecibo());
-        m.put("encabezadoRecibo", p.getEncabezadoRecibo());
-        m.put("regimenTributario", p.getRegimenTributario());
-        m.put("logoUrl", p.getLogoUrl());
-        return m;
-    }
-
-    private ConfiguracionReciboDTO toDTO(Parqueadero p) {
-        return new ConfiguracionReciboDTO(
-                p.getResolucionDian(),
-                p.getPieRecibo(),
-                p.getEncabezadoRecibo(),
-                p.getRegimenTributario(),
-                p.getLogoUrl()
-        );
+    private static ConfiguracionReciboDTO toDTO(Parqueadero p) {
+        return new ConfiguracionReciboDTO(p.getResolucionDian(), p.getPieRecibo(), p.getEncabezadoRecibo(),
+                p.getRegimenTributario(), p.getLogoUrl(), p.getPolizaNumero(), p.getPolizaAseguradora(), p.getReclamaciones());
     }
 }

@@ -19,6 +19,7 @@ public class TicketMapper {
         dto.setFechaHoraSalida(ticket.getFechaHoraSalida());
         dto.setFechaHoraSalidaFisica(ticket.getFechaHoraSalidaFisica());
         dto.setEstado(ticket.getEstado());
+        dto.setBienesDeclarados(ticket.getBienesDeclarados());
         dto.setMontoCalculado(ticket.getMontoCalculado());
         dto.setSuscripcionId(ticket.getSuscripcionId());
         dto.setParqueaderoId(ticket.getParqueadero().getId());

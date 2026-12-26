@@ -115,6 +115,16 @@ public class Parqueadero extends BaseEntity implements Archivable {
     @Column(name = "logo_url", length = 300)
     private String logoUrl;
 
+    /** Póliza de responsabilidad civil, su aseguradora y cómo reclamar: van en el recibo de ingreso. */
+    @Column(name = "poliza_numero", length = 100)
+    private String polizaNumero;
+
+    @Column(name = "poliza_aseguradora", length = 200)
+    private String polizaAseguradora;
+
+    @Column(columnDefinition = "TEXT")
+    private String reclamaciones;
+
     @Column(name = "archivado_en")
     private LocalDateTime archivadoEn;
 

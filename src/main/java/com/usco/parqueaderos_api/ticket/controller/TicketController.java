@@ -6,6 +6,7 @@ import com.usco.parqueaderos_api.ticket.dto.TicketDTO;
 import com.usco.parqueaderos_api.ticket.dto.TicketManualDTO;
 import com.usco.parqueaderos_api.ticket.service.CambioPuntoService;
 import com.usco.parqueaderos_api.ticket.service.EntradaService;
+import com.usco.parqueaderos_api.ticket.service.ReciboIngresoService;
 import com.usco.parqueaderos_api.ticket.service.SalidaService;
 import com.usco.parqueaderos_api.ticket.service.TicketConsultaService;
 import jakarta.validation.Valid;
@@ -26,6 +27,7 @@ public class TicketController {
     private final EntradaService entradas;
     private final SalidaService salidas;
     private final CambioPuntoService cambiosDePunto;
+    private final ReciboIngresoService reciboIngreso;
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<TicketDTO>>> getAll(@ParameterObject Pagina pagina,
@@ -36,6 +38,14 @@ public class TicketController {
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<TicketDTO>> getById(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.ok(consultas.findById(id)));
+    }
+
+    /** El recibo que se entrega al entrar, en texto plano para impresora térmica. */
+    @GetMapping(value = "/{id}/recibo-ingreso.txt", produces = "text/plain")
+    public ResponseEntity<String> reciboIngreso(@PathVariable Long id) {
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "inline; filename=ingreso-" + id + ".txt")
+                .body(reciboIngreso.generarTxt(id));
     }
 
     @PostMapping

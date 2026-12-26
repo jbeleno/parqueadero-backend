@@ -3,6 +3,7 @@ package com.usco.parqueaderos_api.parking.controller;
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
 import com.usco.parqueaderos_api.parking.dto.ConfiguracionReciboDTO;
 import com.usco.parqueaderos_api.parking.service.ConfiguracionReciboService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -29,7 +30,7 @@ public class ConfiguracionReciboController {
     @PreAuthorize("hasAnyRole('ADMIN','ADMIN_PARQUEADERO','SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<ConfiguracionReciboDTO>> actualizar(
             @PathVariable Long id,
-            @RequestBody ConfiguracionReciboDTO dto) {
+            @Valid @RequestBody ConfiguracionReciboDTO dto) {
         return ResponseEntity.ok(ApiResponse.ok(service.actualizar(id, dto)));
     }
 }

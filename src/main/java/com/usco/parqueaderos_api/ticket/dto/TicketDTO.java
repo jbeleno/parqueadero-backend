@@ -40,6 +40,10 @@ public class TicketDTO {
     @PositiveOrZero(message = "montoCalculado debe ser >= 0")
     private Double montoCalculado;
 
+    /** Lo que el cliente dice que deja dentro del vehículo. Sale en el recibo de ingreso. */
+    @Size(max = 500, message = "bienesDeclarados max 500 caracteres")
+    private String bienesDeclarados;
+
     /** Cuando la camara de salida confirmo el cruce fisico. Null si aun no. */
     private LocalDateTime fechaHoraSalidaFisica;
 

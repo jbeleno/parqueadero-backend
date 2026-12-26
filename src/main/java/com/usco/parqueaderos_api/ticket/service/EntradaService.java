@@ -13,6 +13,7 @@ import com.usco.parqueaderos_api.tariff.entity.Tarifa;
 import com.usco.parqueaderos_api.tariff.repository.TarifaRepository;
 import com.usco.parqueaderos_api.ticket.dto.TicketDTO;
 import com.usco.parqueaderos_api.ticket.dto.TicketManualDTO;
+import com.usco.parqueaderos_api.ticket.entity.Ticket;
 import com.usco.parqueaderos_api.user.repository.PersonaRepository;
 import com.usco.parqueaderos_api.user.service.UsuarioNombreResolver;
 import com.usco.parqueaderos_api.vehicle.entity.Placa;
@@ -58,8 +59,10 @@ public class EntradaService {
         exigirCampos("parqueaderoId, puntoParqueoId, vehiculoId y tarifaId son obligatorios",
                 dto.getParqueaderoId(), dto.getPuntoParqueoId(), dto.getVehiculoId(), dto.getTarifaId());
         Parqueadero parqueadero = gestionable(dto.getParqueaderoId());
-        return abrir(parqueadero, dto.getPuntoParqueoId(), dto.getTarifaId(),
+        Ticket ticket = abrir(parqueadero, dto.getPuntoParqueoId(), dto.getTarifaId(),
                 () -> porId(vehiculoRepository, "Vehiculo", dto.getVehiculoId()));
+        ticket.setBienesDeclarados(dto.getBienesDeclarados());
+        return mapper.toDTO(ticket);
     }
 
     /** Entrada por placa, o sin ella: si el vehículo no existe se crea como visitante en la misma operación. */
@@ -70,7 +73,10 @@ public class EntradaService {
         exigirCampos("parqueaderoId, puntoParqueoId, tarifaId y tipoVehiculoId son obligatorios",
                 dto.getParqueaderoId(), dto.getPuntoParqueoId(), dto.getTarifaId(), dto.getTipoVehiculoId());
         Parqueadero parqueadero = gestionable(dto.getParqueaderoId());
-        return abrir(parqueadero, dto.getPuntoParqueoId(), dto.getTarifaId(), () -> vehiculoPorPlaca(dto));
+        Ticket ticket = abrir(parqueadero, dto.getPuntoParqueoId(), dto.getTarifaId(), () -> vehiculoPorPlaca(dto));
+        ticket.setBienesDeclarados(dto.getBienesDeclarados());
+        ticket.setObservaciones(dto.getObservacion());
+        return mapper.toDTO(ticket);
     }
 
     private Parqueadero gestionable(Long id) {
@@ -79,7 +85,7 @@ public class EntradaService {
         return parqueadero;
     }
 
-    private TicketDTO abrir(Parqueadero parqueadero, Long puntoId, Long tarifaId, Supplier<Vehiculo> vehiculo) {
+    private Ticket abrir(Parqueadero parqueadero, Long puntoId, Long tarifaId, Supplier<Vehiculo> vehiculo) {
         PuntoParqueo punto = puntoParqueoRepository.findByIdForUpdate(puntoId)
                 .orElseThrow(() -> new ResourceNotFoundException("PuntoParqueo", puntoId));
         acceso.exigirGestion(punto.parqueadero());
@@ -87,7 +93,7 @@ public class EntradaService {
         Tarifa tarifa = porId(tarifaRepository, "Tarifa", tarifaId);
         exigirMismo(parqueadero, tarifa.getParqueadero(), "La tarifa no es de este parqueadero", "ERR_TARIFA_OTRO_PARQUEADERO");
         Long operador = acceso.miUsuarioId();
-        return mapper.toDTO(apertura.abrir(punto, vehiculo.get(), tarifa, operador, nombres.nombreOf(operador)));
+        return apertura.abrir(punto, vehiculo.get(), tarifa, operador, nombres.nombreOf(operador));
     }
 
     private Vehiculo vehiculoPorPlaca(TicketManualDTO dto) {

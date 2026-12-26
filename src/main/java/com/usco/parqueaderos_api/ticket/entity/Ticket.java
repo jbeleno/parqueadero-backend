@@ -129,6 +129,9 @@ public class Ticket extends BaseEntity {
 
     @Column(columnDefinition = "TEXT")
     private String observaciones;
+    /** Lo que el cliente dice que deja dentro del vehículo. Sale en el recibo de ingreso. */
+    @Column(name = "bienes_declarados", length = 500)
+    private String bienesDeclarados;
     @Column(name = "estado_ticket_id")
     private Long estadoTicketId;
 
