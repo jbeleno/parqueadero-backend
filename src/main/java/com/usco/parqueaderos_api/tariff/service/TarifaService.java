@@ -108,6 +108,7 @@ public class TarifaService {
         }
         tarifa.setNombre(dto.getNombre());
         tarifa.setValor(dto.getValor());
+        if (dto.getUnidad() != null) UnidadTarifa.de(dto.getUnidad());
         tarifa.setUnidad(dto.getUnidad());
         tarifa.setMinutosFraccion(dto.getMinutosFraccion());
         tarifa.setPrecioMensualidad(dto.getPrecioMensualidad());

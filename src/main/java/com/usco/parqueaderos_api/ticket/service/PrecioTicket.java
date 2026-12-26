@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
-/** Lo que cuesta una estadía: la tarifa menos el descuento del convenio, si se validó una compra. */
+/** Lo que cuesta una estadía, en pesos enteros: la tarifa menos el descuento del convenio, si se validó una compra. */
 @Component
 @RequiredArgsConstructor
 public class PrecioTicket {
@@ -32,7 +32,7 @@ public class PrecioTicket {
         if (tarifa <= 0) return new Precio(0.0, 0.0);
         double descuento = validaciones.findFirstByTicketIdOrderByFechaAplicacionDesc(ticket.getId())
                 .map(validacion -> descontar(validacion, tarifa, ticket, salida)).orElse(0.0);
-        return new Precio(Math.max(0.0, tarifa - descuento), descuento);
+        return new Precio(Math.round(Math.max(0.0, tarifa - descuento)), descuento);
     }
 
     private double descontar(ValidacionCompra validacion, double tarifa, Ticket ticket, LocalDateTime salida) {

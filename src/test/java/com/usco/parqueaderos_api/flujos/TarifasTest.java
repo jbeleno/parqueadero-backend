@@ -28,6 +28,20 @@ class TarifasTest extends ApiTestBase {
         assertThat(llamar("POST", "/api/tarifas/franjas", root, franja("08:00", "10:00", 0)).error()).isEqualTo("ERR_INVALID_VALUE");
     }
 
+    @Test
+    void unaUnidadDesconocidaNoSeGuarda() throws Exception {
+        Map<String, Object> tarifa = Map.of("nombre", "Rara", "valor", 1000, "unidad", "Semana",
+                "parqueaderoId", a.parqueadero(), "tipoVehiculoId", 1);
+        assertThat(llamar("POST", "/api/tarifas", root, tarifa).error()).isEqualTo("ERR_TARIFA_UNIDAD_DESCONOCIDA");
+        assertThat(llamar("PUT", "/api/tarifas/" + a.tarifa(), root, tarifa).error()).isEqualTo("ERR_TARIFA_UNIDAD_DESCONOCIDA");
+    }
+
+    @Test
+    void loQueSeCobraNoLlevaCentavos() throws Exception {
+        jdbc.update("UPDATE tarifa SET valor = 33.33 WHERE id = ?", a.tarifa());
+        assertThat(cobrado()).isEqualTo(67);
+    }
+
     private double cobrado() throws Exception {
         long ticket = ticketDeHaceDosHoras(vehiculo(null));
         jdbc.update("UPDATE ticket SET fecha_hora_entrada = fecha_hora_entrada + interval '5 minutes' WHERE id = ?", ticket);
