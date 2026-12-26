@@ -5,6 +5,7 @@ import com.usco.parqueaderos_api.notification.service.NotificationService;
 import com.usco.parqueaderos_api.notification.service.OcupacionNotificador;
 import com.usco.parqueaderos_api.ocr.event.PlacaDetectadaEvent;
 import com.usco.parqueaderos_api.parking.event.CamaraImagenActualizadaEvent;
+import com.usco.parqueaderos_api.parking.service.OcupacionPuntos;
 import com.usco.parqueaderos_api.reservation.entity.Reserva;
 import com.usco.parqueaderos_api.reservation.event.ReservaCanceladaEvent;
 import com.usco.parqueaderos_api.reservation.event.ReservaCreadaEvent;
@@ -19,10 +20,6 @@ import org.springframework.stereotype.Component;
 import java.util.HashMap;
 import java.util.Map;
 
-import static com.usco.parqueaderos_api.notification.service.OcupacionNotificador.LIBRE;
-import static com.usco.parqueaderos_api.notification.service.OcupacionNotificador.OCUPADO;
-import static com.usco.parqueaderos_api.notification.service.OcupacionNotificador.RESERVADO;
-
 /** Convierte lo que pasa en tickets, reservas, cámaras y suscripciones en avisos por WebSocket. */
 @Component
 @RequiredArgsConstructor
@@ -35,7 +32,7 @@ public class NotificationEventListener {
     @AlConfirmar
     public void onTicketCreado(TicketCreadoEvent event) {
         avisar(event.getParqueaderoId(), "TICKET_CREADO", "Nuevo ticket creado en el parqueadero", event.getTicketId(), null);
-        ocupacion.puntoCambia(event.getParqueaderoId(), event.getPuntoParqueoId(), OCUPADO, event.getTicketId());
+        ocupacion.puntoCambia(event.getParqueaderoId(), event.getPuntoParqueoId(), event.getTicketId());
         ocupacion.cupoCambia(event.getParqueaderoId());
     }
 
@@ -43,14 +40,14 @@ public class NotificationEventListener {
     public void onTicketCerrado(TicketCerradoEvent event) {
         avisar(event.getParqueaderoId(), "TICKET_CERRADO", "Ticket cerrado — punto de parqueo liberado",
                 event.getTicketId(), null);
-        ocupacion.puntoCambia(event.getParqueaderoId(), event.getPuntoParqueoId(), LIBRE, event.getTicketId());
+        ocupacion.puntoCambia(event.getParqueaderoId(), event.getPuntoParqueoId(), event.getTicketId());
         ocupacion.cupoCambia(event.getParqueaderoId());
     }
 
     @AlConfirmar
     public void onTicketPuntoCambiado(TicketPuntoCambiadoEvent event) {
-        ocupacion.puntoCambia(event.getParqueaderoId(), event.getPuntoParqueoAnteriorId(), LIBRE, event.getTicketId());
-        ocupacion.puntoCambia(event.getParqueaderoId(), event.getPuntoParqueoNuevoId(), OCUPADO, event.getTicketId());
+        ocupacion.puntoCambia(event.getParqueaderoId(), event.getPuntoParqueoAnteriorId(), event.getTicketId());
+        ocupacion.puntoCambia(event.getParqueaderoId(), event.getPuntoParqueoNuevoId(), event.getTicketId());
         Map<String, Object> data = new HashMap<>();
         data.put("ticketId", event.getTicketId());
         data.put("puntoParqueoAnteriorId", texto(event.getPuntoParqueoAnteriorId()));
@@ -68,22 +65,23 @@ public class NotificationEventListener {
                 .parqueaderoId(event.getParqueaderoId())
                 .build());
         reservaRepository.findById(event.getReservaId()).map(Reserva::getPuntoParqueo).ifPresent(punto ->
-                ocupacion.puntoCambia(event.getParqueaderoId(), punto.getId(), RESERVADO, null));
+                ocupacion.puntoCambia(event.getParqueaderoId(), punto.getId(), null));
         ocupacion.cupoCambia(event.getParqueaderoId());
     }
 
     @AlConfirmar
     public void onReservaCancelada(ReservaCanceladaEvent event) {
-        ocupacion.puntoCambia(event.getParqueaderoId(), event.getPuntoParqueoId(), LIBRE, null);
+        ocupacion.puntoCambia(event.getParqueaderoId(), event.getPuntoParqueoId(), null);
         ocupacion.cupoCambia(event.getParqueaderoId());
     }
 
     @AlConfirmar
     public void onSuscripcionCancelada(SuscripcionCanceladaEvent event) {
+        OcupacionPuntos.Estado estado = ocupacion.estado(event.puntoParqueoId());
         avisar(event.parqueaderoId(), "SPOT_STATUS_CHANGE",
                 "Punto liberado: suscripcion #" + event.suscripcionId() + " cancelada", event.puntoParqueoId(),
                 Map.of("puntoParqueoId", event.puntoParqueoId(), "suscripcionId", event.suscripcionId(),
-                        "nuevoEstado", "DISPONIBLE", "nuevoEstadoLower", LIBRE));
+                        "nuevoEstado", estado.name(), "nuevoEstadoLower", estado.paraElCliente()));
     }
 
     @AlConfirmar
