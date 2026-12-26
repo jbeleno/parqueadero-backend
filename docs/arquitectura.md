@@ -19,7 +19,7 @@ Los paquetes de `com.usco.parqueaderos_api` van por funcionalidad; dentro, `cont
 ## Convenciones
 
 - Los controladores devuelven DTO mapeados dentro de la transacción del servicio, nunca entidades con relaciones `LAZY`.
-- La mayoría de las escrituras exigen la cabecera `X-Motivo-Operacion` (mínimo 10 caracteres); las excepciones están en
+- La mayoría de las escrituras exigen la cabecera `X-Motivo-Operacion` (mínimo 10 caracteres; sin ella, 400 `ERR_MOTIVO_OBLIGATORIO`); las excepciones están en
   `MotivoObligatorioInterceptor`.
 - `src/main/resources/data.sql` se ejecuta en cada arranque, así que tiene que ser idempotente. El lector de scripts
   de Spring no entiende bloques `DO $$ ... $$`.

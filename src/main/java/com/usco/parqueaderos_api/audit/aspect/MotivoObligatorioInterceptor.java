@@ -2,13 +2,14 @@ package com.usco.parqueaderos_api.audit.aspect;
 
 import com.usco.parqueaderos_api.audit.context.AuditContextFilter;
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Interceptor que exige el header X-Motivo-Operacion en TODA peticion no-GET
@@ -26,11 +27,12 @@ import org.springframework.web.servlet.HandlerInterceptor;
 public class MotivoObligatorioInterceptor implements HandlerInterceptor {
 
     private static final int MIN_LEN = 10;
-    // Sigue en Jackson 2 sin módulo java.time: cambiarlo altera la respuesta cuando falta el header
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final JsonMapper jsonMapper;
 
     @Override
     public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) throws Exception {
+        if (!(handler instanceof HandlerMethod)) return true;
+
         String method = req.getMethod();
         if ("GET".equals(method) || "HEAD".equals(method) || "OPTIONS".equals(method)) return true;
 
@@ -60,11 +62,11 @@ public class MotivoObligatorioInterceptor implements HandlerInterceptor {
 
         res.setStatus(HttpStatus.BAD_REQUEST.value());
         res.setContentType("application/json");
-        res.getWriter().write(objectMapper.writeValueAsString(
+        jsonMapper.writeValue(res.getOutputStream(),
                 ApiResponse.error(
                         "Header X-Motivo-Operacion es obligatorio (min " + MIN_LEN + " caracteres) " +
                         "para toda operacion modificadora",
-                        "ERR_MOTIVO_OBLIGATORIO")));
+                        "ERR_MOTIVO_OBLIGATORIO"));
         return false;
     }
 }
