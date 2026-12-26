@@ -18,16 +18,23 @@ public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
 
     String NO_ARCHIVADO = " AND (:incluirArchivados = TRUE OR v.activo IS NULL OR v.activo = TRUE)";
 
-    @Query(value = """
-            SELECT * FROM vehiculo
-             WHERE UPPER(REGEXP_REPLACE(placa, '[\\s.·-]', '', 'g')) = :normal
-             ORDER BY UPPER(placa) <> UPPER(:escrita), placa <> :normal, id LIMIT 1""", nativeQuery = true)
+    String CON_LA_PLACA = " FROM vehiculo v WHERE UPPER(REGEXP_REPLACE(v.placa, '[\\s.·-]', '', 'g')) = :normal ";
+
+    @Query(value = "SELECT v.*" + CON_LA_PLACA + """
+             ORDER BY EXISTS (SELECT 1 FROM ticket t WHERE t.vehiculo_id = v.id AND t.estado = 'EN_CURSO') DESC,
+                      UPPER(v.placa) <> UPPER(:escrita), v.placa <> :normal, v.id LIMIT 1""", nativeQuery = true)
     Optional<Vehiculo> findByPlacaNormalizada(@Param("normal") String normal, @Param("escrita") String escrita);
 
-    /** Encuentra también las que se guardaron con guiones o en minúsculas; si hay dos, la que está escrita igual. */
+    /**
+     * Encuentra también las que se guardaron con guiones o en minúsculas. Si hay dos, la que está dentro ahora: la cámara
+     * y la caja tienen que hablar del mismo ticket. Si no hay ninguna dentro, la que está escrita igual.
+     */
     default Optional<Vehiculo> findPorPlaca(String escrita) {
         return findByPlacaNormalizada(Placa.normalizar(escrita), escrita.trim());
     }
+
+    @Query(value = "SELECT EXISTS (SELECT 1" + CON_LA_PLACA + "AND v.id <> :id)", nativeQuery = true)
+    boolean otraTieneLaPlaca(@Param("normal") String normal, @Param("id") long id);
 
     @EntityGraph(attributePaths = {"persona", "tipoVehiculo"})
     @Query("SELECT v FROM Vehiculo v WHERE 1 = 1" + NO_ARCHIVADO)

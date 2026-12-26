@@ -133,9 +133,7 @@ public class VehiculoService {
     private void ponerPlaca(Vehiculo vehiculo, String texto) {
         String placa = Placa.normalizar(texto);
         if (placa.isEmpty()) throw new BusinessException("La placa necesita letras o números", "ERR_MISSING_FIELDS");
-        boolean deOtro = vehiculoRepository.findPorPlaca(placa)
-                .filter(encontrado -> !encontrado.getId().equals(vehiculo.getId())).isPresent();
-        if (!deOtro) {
+        if (!vehiculoRepository.otraTieneLaPlaca(placa, vehiculo.getId() == null ? 0 : vehiculo.getId())) {
             vehiculo.setPlaca(placa);
         } else if (!placa.equals(Placa.normalizar(vehiculo.getPlaca()))) {
             throw new DuplicateResourceException("Ya existe un vehículo con la placa: " + texto);
