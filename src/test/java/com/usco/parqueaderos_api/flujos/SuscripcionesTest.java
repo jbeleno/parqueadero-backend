@@ -36,7 +36,8 @@ class SuscripcionesTest extends ApiTestBase {
     }
 
     private double ingresosDelMes() throws Exception {
-        return get("/api/reportes/suscripciones/resumen?parqueaderoId=" + a.parqueadero(), root).data().path("ingresosUltimoMes").asDouble();
+        return get("/api/reportes/suscripciones/resumen?parqueaderoId=" + a.parqueadero(), root).data()
+                .path("ingresosUltimoMes").asDouble();
     }
 
     @Test
