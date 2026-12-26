@@ -1,12 +1,15 @@
 package com.usco.parqueaderos_api.auth.service;
 
 import com.usco.parqueaderos_api.audit.service.AuditService;
+import com.usco.parqueaderos_api.auth.acceso.Alcance;
+import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import com.usco.parqueaderos_api.auth.entity.UsuarioParqueadero;
 import com.usco.parqueaderos_api.auth.repository.UsuarioParqueaderoRepository;
 import com.usco.parqueaderos_api.catalog.entity.Rol;
 import com.usco.parqueaderos_api.catalog.repository.RolRepository;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
+import com.usco.parqueaderos_api.common.validation.MotivoValidator;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
 import com.usco.parqueaderos_api.user.entity.Usuario;
@@ -19,20 +22,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
-/**
- * Gestion de asignaciones usuario <-> parqueadero <-> rol.
- *
- * Reglas:
- * - SUPER_ADMIN puede asignar/desasignar a cualquier usuario en cualquier parqueadero.
- * - ADMIN puede asignar/desasignar dentro de los parqueaderos de su empresa.
- * - ADMIN_PARQUEADERO puede asignar/desasignar SOLO OPERARIO_CAJA en sus parqueaderos.
- * - OPERARIO_CAJA / USER: no pueden asignar a nadie.
- *
- * Roles asignables aqui: ADMIN_PARQUEADERO, OPERARIO_CAJA.
- * Los roles ADMIN, SUPER_ADMIN, USER se gestionan por usuario_rol y son globales.
- */
+import static com.usco.parqueaderos_api.common.util.Buscar.porId;
+
+/** Quién trabaja en qué parqueadero y con qué rol. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -44,125 +39,81 @@ public class UsuarioParqueaderoService {
     private final UsuarioRepository usuarioRepository;
     private final ParqueaderoRepository parqueaderoRepository;
     private final RolRepository rolRepository;
-    private final CurrentUserService currentUser;
+    private final ControlAcceso acceso;
     private final AuditService audit;
 
+    /** Repetirla reactiva la asignación que estuviera quitada. */
     @Transactional
     public UsuarioParqueadero asignar(Long usuarioId, Long parqueaderoId, Long rolId) {
-        Usuario u = usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario", usuarioId));
-        Parqueadero p = parqueaderoRepository.findById(parqueaderoId)
-                .orElseThrow(() -> new ResourceNotFoundException("Parqueadero", parqueaderoId));
-        Rol r = rolRepository.findById(rolId)
-                .orElseThrow(() -> new ResourceNotFoundException("Rol", rolId));
-
-        if (!ROLES_ASIGNABLES.contains(r.getNombre())) {
-            throw new BusinessException(
-                    "Rol no asignable a parqueadero: " + r.getNombre(),
-                    "ERR_ROL_NO_ASIGNABLE");
+        Usuario usuario = porId(usuarioRepository, "Usuario", usuarioId);
+        Parqueadero parqueadero = porId(parqueaderoRepository, "Parqueadero", parqueaderoId);
+        Rol rol = porId(rolRepository, "Rol", rolId);
+        if (!ROLES_ASIGNABLES.contains(rol.getNombre())) {
+            throw new BusinessException("Rol no asignable a parqueadero: " + rol.getNombre(), "ERR_ROL_NO_ASIGNABLE");
         }
+        exigirPuedeAsignar(parqueadero, rol);
 
-        // RBAC: quien puede asignar?
-        validarPuedeGestionar(parqueaderoId, r.getNombre());
+        UsuarioParqueadero asignacion = repository
+                .findById(new UsuarioParqueadero.PK(usuarioId, parqueaderoId, rolId))
+                .orElseGet(() -> nueva(usuario, parqueadero, rol));
+        asignacion.setActivo(true);
+        asignacion.setMotivoDesasignacion(null);
+        asignacion.setDesasignadoEn(null);
+        repository.save(asignacion);
 
-        // Idempotencia: si ya existe, reactiva si estaba desactivada
-        UsuarioParqueadero.PK pk = new UsuarioParqueadero.PK(usuarioId, parqueaderoId, rolId);
-        UsuarioParqueadero existente = repository.findById(pk).orElse(null);
-        UsuarioParqueadero saved;
-        if (existente != null) {
-            existente.setActivo(true);
-            existente.setMotivoDesasignacion(null);
-            existente.setDesasignadoEn(null);
-            saved = repository.save(existente);
-        } else {
-            UsuarioParqueadero up = new UsuarioParqueadero();
-            up.setUsuario(u);
-            up.setParqueadero(p);
-            up.setRol(r);
-            up.setActivo(true);
-            up.setAsignadoEn(LocalDateTime.now());
-            up.setAsignadoPorUsuarioId(currentUser.getCurrentUserId());
-            saved = repository.save(up);
-        }
-
-        audit.log("usuario_parqueadero", null, "ASIGNAR",
-                null,
-                java.util.Map.of(
-                        "usuarioId", usuarioId,
-                        "parqueaderoId", parqueaderoId,
-                        "rol", r.getNombre()),
-                p.getEmpresa() != null ? p.getEmpresa().getId() : null);
+        audit.log("usuario_parqueadero", null, "ASIGNAR", null, datos(usuarioId, parqueadero, rol),
+                parqueadero.getEmpresa().getId());
         log.info("Asignacion: usuario={} parqueadero={} rol={} por={}",
-                usuarioId, parqueaderoId, r.getNombre(), currentUser.getCurrentUserId());
-        return saved;
+                usuarioId, parqueaderoId, rol.getNombre(), acceso.miUsuarioId());
+        return asignacion;
     }
 
     @Transactional
     public void desasignar(Long usuarioId, Long parqueaderoId, Long rolId, String motivo) {
-        Parqueadero p = parqueaderoRepository.findById(parqueaderoId)
-                .orElseThrow(() -> new ResourceNotFoundException("Parqueadero", parqueaderoId));
-        Rol r = rolRepository.findById(rolId)
-                .orElseThrow(() -> new ResourceNotFoundException("Rol", rolId));
-        validarPuedeGestionar(parqueaderoId, r.getNombre());
-
-        if (motivo == null || motivo.trim().length() < com.usco.parqueaderos_api.common.validation.MotivoValidator.DEFAULT_MIN_CHARS) {
-            throw new BusinessException(
-                    "motivo de desasignacion obligatorio (min 10 chars)",
-                    "ERR_MISSING_FIELDS");
+        Parqueadero parqueadero = porId(parqueaderoRepository, "Parqueadero", parqueaderoId);
+        Rol rol = porId(rolRepository, "Rol", rolId);
+        exigirPuedeAsignar(parqueadero, rol);
+        if (motivo == null || motivo.trim().length() < MotivoValidator.DEFAULT_MIN_CHARS) {
+            throw new BusinessException("motivo de desasignacion obligatorio (min 10 chars)", "ERR_MISSING_FIELDS");
         }
-
-        UsuarioParqueadero.PK pk = new UsuarioParqueadero.PK(usuarioId, parqueaderoId, rolId);
-        UsuarioParqueadero up = repository.findById(pk)
+        UsuarioParqueadero asignacion = repository
+                .findById(new UsuarioParqueadero.PK(usuarioId, parqueaderoId, rolId))
                 .orElseThrow(() -> new ResourceNotFoundException("Asignacion", null));
-        up.setActivo(false);
-        up.setMotivoDesasignacion(motivo);
-        up.setDesasignadoEn(LocalDateTime.now());
-        repository.save(up);
+        asignacion.setActivo(false);
+        asignacion.setMotivoDesasignacion(motivo);
+        asignacion.setDesasignadoEn(LocalDateTime.now());
 
-        audit.log("usuario_parqueadero", null, "DESASIGNAR",
-                java.util.Map.of(
-                        "usuarioId", usuarioId,
-                        "parqueaderoId", parqueaderoId,
-                        "rol", r.getNombre()),
-                null,
-                p.getEmpresa() != null ? p.getEmpresa().getId() : null,
-                motivo);
+        audit.log("usuario_parqueadero", null, "DESASIGNAR", datos(usuarioId, parqueadero, rol), null,
+                parqueadero.getEmpresa().getId(), motivo);
     }
 
+    /** Solo las de los parqueaderos que alcanza quien pregunta. */
     @Transactional(readOnly = true)
     public List<UsuarioParqueadero> asignacionesDeUsuario(Long usuarioId) {
-        List<UsuarioParqueadero> todas = repository.findByUsuarioId(usuarioId);
-        if (!currentUser.isPersonalParqueadero()) return todas;
-        Long empresaId = currentUser.getCurrentEmpresaId().orElse(null);
-        return todas.stream()
-                .filter(up -> up.getParqueadero() != null && up.getParqueadero().getEmpresa() != null
-                        && up.getParqueadero().getEmpresa().getId().equals(empresaId))
-                .toList();
+        return repository.findByUsuarioId(usuarioId).stream()
+                .filter(asignacion -> acceso.gestiona(asignacion.getParqueadero())).toList();
     }
 
-    private void validarPuedeGestionar(Long parqueaderoId, String rolDestino) {
-        if (currentUser.isSuperAdmin()) return;
-        if (currentUser.isAdmin()) {
-            // ADMIN puede asignar cualquier rol en sus parqueaderos
-            Parqueadero p = parqueaderoRepository.findById(parqueaderoId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Parqueadero", parqueaderoId));
-            if (p.getEmpresa() != null) {
-                currentUser.requireEmpresa(p.getEmpresa().getId());
-            }
-            return;
+    /** Quien administra un solo parqueadero nombra cajeros, pero no a otro como él. */
+    private void exigirPuedeAsignar(Parqueadero parqueadero, Rol rol) {
+        acceso.exigirEncargado();
+        acceso.exigirGestion(parqueadero);
+        if (acceso.alcance() == Alcance.PARQUEADEROS && !"OPERARIO_CAJA".equals(rol.getNombre())) {
+            throw new AccessDeniedException("ADMIN_PARQUEADERO solo puede asignar OPERARIO_CAJA");
         }
-        if (currentUser.isAdminParqueadero()) {
-            // ADMIN_PARQUEADERO SOLO puede asignar OPERARIO_CAJA en sus parqueaderos
-            if (!"OPERARIO_CAJA".equals(rolDestino)) {
-                throw new AccessDeniedException(
-                        "ADMIN_PARQUEADERO solo puede asignar OPERARIO_CAJA");
-            }
-            if (!currentUser.getParqueaderoIds().contains(parqueaderoId)) {
-                throw new AccessDeniedException(
-                        "Parqueadero no esta en tu asignacion");
-            }
-            return;
-        }
-        throw new AccessDeniedException("Sin permisos para gestionar asignaciones");
+    }
+
+    private UsuarioParqueadero nueva(Usuario usuario, Parqueadero parqueadero, Rol rol) {
+        UsuarioParqueadero asignacion = new UsuarioParqueadero();
+        asignacion.setUsuario(usuario);
+        asignacion.setParqueadero(parqueadero);
+        asignacion.setRol(rol);
+        asignacion.setAsignadoEn(LocalDateTime.now());
+        asignacion.setAsignadoPorUsuarioId(acceso.miUsuarioId());
+        return asignacion;
+    }
+
+    private static Map<String, Object> datos(Long usuarioId, Parqueadero parqueadero, Rol rol) {
+        return Map.of("usuarioId", usuarioId, "parqueaderoId", parqueadero.getId(), "rol", rol.getNombre());
     }
 }

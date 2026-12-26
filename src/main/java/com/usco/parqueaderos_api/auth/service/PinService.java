@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.auth.service;
 
+import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.user.entity.Usuario;
 import com.usco.parqueaderos_api.user.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
@@ -42,8 +43,16 @@ public class PinService {
     }
 
     /** Al llegar al máximo de fallos el PIN deja de valer. La transacción que llama tiene que guardar el conteo. */
-    @Transactional
-    public boolean verificarPin(Usuario usuario, String pin) {
+    @Transactional(noRollbackFor = BusinessException.class)
+    public void exigirPin(Usuario usuario, String pin) {
+        if (!coincide(usuario, pin)) throw invalido();
+    }
+
+    static BusinessException invalido() {
+        return new BusinessException("PIN inválido o expirado");
+    }
+
+    private boolean coincide(Usuario usuario, String pin) {
         if (usuario.getPinCodigo() == null || usuario.getPinExpiracion() == null) {
             return false;
         }

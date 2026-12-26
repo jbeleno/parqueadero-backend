@@ -2,6 +2,7 @@ package com.usco.parqueaderos_api.auth.acceso;
 
 import com.usco.parqueaderos_api.auth.service.CurrentUserService;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
+import com.usco.parqueaderos_api.user.entity.Usuario;
 import jakarta.persistence.criteria.Path;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
@@ -48,6 +49,17 @@ public class ControlAcceso {
     /** Cualquiera menos el cliente. */
     public void exigirOperador() {
         exigir(alcance() != Alcance.PROPIO, "Solo el operador");
+    }
+
+    // ── Por cuenta ──────────────────────────────────────────────────────────
+
+    /** SUPER_ADMIN cualquier cuenta, ADMIN las de su empresa y los demás la suya. */
+    public void exigirCuenta(Usuario cuenta) {
+        exigir(switch (alcance()) {
+            case TODO -> true;
+            case EMPRESA -> cuenta.getEmpresa() != null && esMiEmpresa(cuenta.getEmpresa().getId());
+            case PARQUEADEROS, PROPIO -> cuenta.getId().equals(miUsuarioId());
+        }, "Cuenta de otra persona u otra empresa");
     }
 
     // ── Por empresa y parqueadero ───────────────────────────────────────────

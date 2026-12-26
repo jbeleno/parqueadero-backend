@@ -1,74 +1,57 @@
 package com.usco.parqueaderos_api.user.service;
 
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
-import com.usco.parqueaderos_api.catalog.entity.Estado;
+import com.usco.parqueaderos_api.auth.acceso.Alcance;
+import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
+import com.usco.parqueaderos_api.auth.service.ContrasenaService;
 import com.usco.parqueaderos_api.catalog.repository.EstadoRepository;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.DuplicateResourceException;
-import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
-import com.usco.parqueaderos_api.parking.entity.Empresa;
 import com.usco.parqueaderos_api.parking.repository.EmpresaRepository;
 import com.usco.parqueaderos_api.user.dto.UsuarioDTO;
-import com.usco.parqueaderos_api.user.entity.Persona;
 import com.usco.parqueaderos_api.user.entity.Usuario;
 import com.usco.parqueaderos_api.user.repository.PersonaRepository;
 import com.usco.parqueaderos_api.user.repository.UsuarioRepository;
+import com.usco.parqueaderos_api.user.repository.UsuarioRolRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
+
+import static com.usco.parqueaderos_api.common.util.Buscar.opcional;
+import static com.usco.parqueaderos_api.common.util.Buscar.porId;
 
 @Service
 @RequiredArgsConstructor
 public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
+    private final UsuarioRolRepository usuarioRolRepository;
     private final PersonaRepository personaRepository;
     private final EstadoRepository estadoRepository;
     private final EmpresaRepository empresaRepository;
     private final PasswordEncoder passwordEncoder;
-    private final CurrentUserService currentUser;
+    private final ContrasenaService contrasenas;
+    private final ControlAcceso acceso;
 
     @Transactional(readOnly = true)
     public List<UsuarioDTO> findAll() {
-        List<Usuario> base;
-        if (currentUser.isSuperAdmin()) {
-            base = usuarioRepository.findAll();
-        } else if (currentUser.isAdmin()) {
-            Long empresaId = currentUser.getCurrentEmpresaId().orElse(null);
-            if (empresaId == null) return Collections.emptyList();
-            base = usuarioRepository.findByEmpresaId(empresaId);
-        } else {
-            // USER: solo se ve a si mismo
-            return List.of(toDTO(currentUser.getCurrent()));
-        }
-        return base.stream().map(this::toDTO).collect(Collectors.toList());
+        List<Usuario> usuarios = switch (acceso.alcance()) {
+            case TODO -> usuarioRepository.findAll(Sort.by("id"));
+            case EMPRESA -> usuarioRepository.findByEmpresaId(acceso.miEmpresaId());
+            case PARQUEADEROS, PROPIO -> List.of(porId(usuarioRepository, "Usuario", acceso.miUsuarioId()));
+        };
+        return usuarios.stream().map(this::toDTO).toList();
     }
 
     @Transactional(readOnly = true)
     public UsuarioDTO findById(Long id) {
-        Usuario u = usuarioRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario", id));
-        if (currentUser.isSuperAdmin()) return toDTO(u);
-        if (currentUser.isAdmin()) {
-            if (u.getEmpresa() != null) {
-                currentUser.requireEmpresa(u.getEmpresa().getId());
-            } else {
-                throw new AccessDeniedException("Usuario sin empresa, solo SUPER_ADMIN puede verlo");
-            }
-        } else {
-            // USER: solo se ve a si mismo
-            if (!u.getId().equals(currentUser.getCurrentUserId())) {
-                throw new AccessDeniedException("No puedes ver otros usuarios");
-            }
-        }
-        return toDTO(u);
+        return toDTO(accesible(id));
     }
 
     @Transactional
@@ -79,104 +62,92 @@ public class UsuarioService {
         if (dto.getPassword() == null || dto.getPassword().isBlank()) {
             throw new BusinessException("La password es obligatoria al crear un usuario");
         }
-        // Solo SUPER_ADMIN puede asignar empresa distinta a la propia
-        if (!currentUser.isSuperAdmin() && dto.getEmpresaId() != null) {
-            Long miEmpresa = currentUser.getCurrentEmpresaId().orElse(null);
-            if (!dto.getEmpresaId().equals(miEmpresa)) {
-                throw new AccessDeniedException("No puedes asignar usuarios a otra empresa");
-            }
+        if (acceso.alcance() != Alcance.TODO) {
+            if (dto.getEmpresaId() == null) dto.setEmpresaId(acceso.miEmpresaId());
+            acceso.exigirEmpresa(dto.getEmpresaId());
         }
-        Usuario entity = toEntity(dto);
-        entity.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
-        entity.setFechaCreacion(LocalDateTime.now());
-        entity.setConfirmado(dto.getConfirmado() != null ? dto.getConfirmado() : true);
-        entity.setIntentosFallidos(0);
-        return toDTO(usuarioRepository.save(entity));
+        exigirPersonaLibre(dto.getPersonaId());
+
+        Usuario usuario = new Usuario();
+        usuario.setCorreo(dto.getCorreo());
+        usuario.setPersona(porId(personaRepository, "Persona", dto.getPersonaId()));
+        usuario.setEstado(porId(estadoRepository, "Estado", dto.getEstadoId()));
+        usuario.setEmpresa(opcional(empresaRepository, "Empresa", dto.getEmpresaId()));
+        usuario.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
+        usuario.setFechaCreacion(LocalDateTime.now());
+        usuario.setConfirmado(dto.getConfirmado() == null || dto.getConfirmado());
+        usuario.setIntentosFallidos(0);
+        return toDTO(usuarioRepository.save(usuario));
     }
 
     @Transactional
+    @CacheEvict(value = UsuarioNombreResolver.CACHE, key = "#id")
     public UsuarioDTO update(Long id, UsuarioDTO dto) {
-        Usuario existing = usuarioRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario", id));
-        // Validar acceso al usuario que se modifica
-        if (!currentUser.isSuperAdmin()) {
-            if (currentUser.isAdmin()) {
-                if (existing.getEmpresa() == null
-                        || !existing.getEmpresa().getId().equals(currentUser.getCurrentEmpresaId().orElse(null))) {
-                    throw new AccessDeniedException("Usuario no pertenece a tu empresa");
-                }
-            } else {
-                if (!existing.getId().equals(currentUser.getCurrentUserId())) {
-                    throw new AccessDeniedException("Solo puedes editar tu propio usuario");
-                }
-                if (cambia(dto.getPersonaId(), existing.getPersona() != null ? existing.getPersona().getId() : null)
-                        || cambia(dto.getEstadoId(), existing.getEstado() != null ? existing.getEstado().getId() : null)
-                        || cambia(dto.getConfirmado(), existing.getConfirmado())) {
-                    throw new AccessDeniedException("No puedes cambiar tu persona, estado ni confirmacion");
-                }
-            }
-        }
-        // R-4: Solo SUPER_ADMIN puede cambiar la empresa de un usuario
-        if (dto.getEmpresaId() != null
-                && (existing.getEmpresa() == null || !existing.getEmpresa().getId().equals(dto.getEmpresaId()))
-                && !currentUser.isSuperAdmin()) {
-            throw new AccessDeniedException("Solo SUPER_ADMIN puede cambiar la empresa de un usuario");
-        }
-        existing.setCorreo(dto.getCorreo());
-        if (dto.getPersonaId() != null) existing.setPersona(findPersona(dto.getPersonaId()));
-        if (dto.getEstadoId() != null) existing.setEstado(findEstado(dto.getEstadoId()));
-        if (dto.getEmpresaId() != null) existing.setEmpresa(findEmpresa(dto.getEmpresaId()));
-        if (dto.getConfirmado() != null) existing.setConfirmado(dto.getConfirmado());
+        Usuario usuario = accesible(id);
+        exigirCambiosPermitidos(usuario, dto);
+
+        usuario.setCorreo(dto.getCorreo());
+        if (dto.getPersonaId() != null) usuario.setPersona(porId(personaRepository, "Persona", dto.getPersonaId()));
+        if (dto.getEstadoId() != null) usuario.setEstado(porId(estadoRepository, "Estado", dto.getEstadoId()));
+        if (dto.getEmpresaId() != null) usuario.setEmpresa(porId(empresaRepository, "Empresa", dto.getEmpresaId()));
+        if (dto.getConfirmado() != null) usuario.setConfirmado(dto.getConfirmado());
         if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
-            existing.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
+            if (id.equals(acceso.miUsuarioId())) contrasenas.exigirActual(usuario, dto.getPasswordActual());
+            contrasenas.poner(usuario, dto.getPassword());
         }
-        return toDTO(usuarioRepository.save(existing));
+        return toDTO(usuarioRepository.save(usuario));
     }
 
-    /** Soft-delete: cambia el estado a ARCHIVADO */
-    @Transactional
-    public void archivar(Long id) {
-        Usuario existing = usuarioRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario", id));
-        if (!currentUser.isSuperAdmin()) {
-            throw new AccessDeniedException("Solo SUPER_ADMIN puede archivar usuarios");
+    private Usuario accesible(Long id) {
+        Usuario usuario = porId(usuarioRepository, "Usuario", id);
+        acceso.exigirCuenta(usuario);
+        return usuario;
+    }
+
+    private void exigirCambiosPermitidos(Usuario usuario, UsuarioDTO dto) {
+        if (acceso.alcance() == Alcance.TODO) return;
+        if (cambia(dto.getEmpresaId(), usuario.getEmpresa() == null ? null : usuario.getEmpresa().getId())) {
+            throw new AccessDeniedException("Solo SUPER_ADMIN cambia la empresa de una cuenta");
         }
-        Estado archivado = estadoRepository.findByNombreIgnoreCase("ARCHIVADO")
-                .orElseThrow(() -> new ResourceNotFoundException("Estado ARCHIVADO no encontrado"));
-        existing.setEstado(archivado);
-        usuarioRepository.save(existing);
+        boolean cambiaPersona = cambia(dto.getPersonaId(), usuario.getPersona().getId());
+        if (acceso.alcance() == Alcance.EMPRESA) {
+            if (usuarioRolRepository.existsByUsuarioIdAndRolNombreIgnoreCase(usuario.getId(), "SUPER_ADMIN")) {
+                throw new AccessDeniedException("Un ADMIN no edita la cuenta de un SUPER_ADMIN");
+            }
+            if (cambiaPersona) exigirPersonaLibre(dto.getPersonaId());
+        } else if (cambiaPersona || cambia(dto.getEstadoId(), usuario.getEstado().getId())
+                || cambia(dto.getConfirmado(), usuario.getConfirmado())) {
+            throw new AccessDeniedException("Nadie cambia su propia persona, estado ni confirmacion");
+        }
+    }
+
+    /** Una cuenta ve lo que es de su persona: un ADMIN no puede ponerse la de alguien con cuenta en otra empresa. */
+    private void exigirPersonaLibre(Long personaId) {
+        if (acceso.alcance() != Alcance.TODO
+                && usuarioRepository.existsByPersonaIdAndEmpresaIdNot(personaId, acceso.miEmpresaId())) {
+            throw new AccessDeniedException("La persona ya tiene cuenta en otra empresa");
+        }
     }
 
     private static boolean cambia(Object pedido, Object actual) {
         return pedido != null && !pedido.equals(actual);
     }
 
-    private UsuarioDTO toDTO(Usuario e) {
+    private UsuarioDTO toDTO(Usuario usuario) {
         UsuarioDTO dto = new UsuarioDTO();
-        dto.setId(e.getId());
-        dto.setCorreo(e.getCorreo());
-        dto.setFechaCreacion(e.getFechaCreacion());
-        dto.setConfirmado(e.getConfirmado());
-        if (e.getPersona() != null) {
-            dto.setPersonaId(e.getPersona().getId());
-            dto.setPersonaNombre(e.getPersona().getNombre() + " " + e.getPersona().getApellido());
-            dto.setPersonaDocumento(e.getPersona().getNumeroDocumento());
+        dto.setId(usuario.getId());
+        dto.setCorreo(usuario.getCorreo());
+        dto.setFechaCreacion(usuario.getFechaCreacion());
+        dto.setConfirmado(usuario.getConfirmado());
+        dto.setPersonaId(usuario.getPersona().getId());
+        dto.setPersonaNombre(usuario.getPersona().nombreCompleto());
+        dto.setPersonaDocumento(usuario.getPersona().getNumeroDocumento());
+        dto.setEstadoId(usuario.getEstado().getId());
+        dto.setEstadoNombre(usuario.getEstado().getNombre());
+        if (usuario.getEmpresa() != null) {
+            dto.setEmpresaId(usuario.getEmpresa().getId());
+            dto.setEmpresaNombre(usuario.getEmpresa().getNombre());
         }
-        if (e.getEstado() != null) { dto.setEstadoId(e.getEstado().getId()); dto.setEstadoNombre(e.getEstado().getNombre()); }
-        if (e.getEmpresa() != null) { dto.setEmpresaId(e.getEmpresa().getId()); dto.setEmpresaNombre(e.getEmpresa().getNombre()); }
         return dto;
     }
-
-    private Usuario toEntity(UsuarioDTO dto) {
-        Usuario e = new Usuario();
-        e.setCorreo(dto.getCorreo());
-        if (dto.getPersonaId() != null) e.setPersona(findPersona(dto.getPersonaId()));
-        if (dto.getEstadoId() != null) e.setEstado(findEstado(dto.getEstadoId()));
-        if (dto.getEmpresaId() != null) e.setEmpresa(findEmpresa(dto.getEmpresaId()));
-        return e;
-    }
-
-    private Persona findPersona(Long id) { return personaRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Persona", id)); }
-    private Estado findEstado(Long id) { return estadoRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Estado", id)); }
-    private Empresa findEmpresa(Long id) { return empresaRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Empresa", id)); }
 }

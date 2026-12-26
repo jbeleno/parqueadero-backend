@@ -75,4 +75,8 @@ public class Persona extends BaseEntity {
     private String ocupacion;
     @jakarta.persistence.Column(columnDefinition = "TEXT")
     private String observaciones;
+
+    public String nombreCompleto() {
+        return (nombre.trim() + " " + apellido.trim()).trim();
+    }
 }

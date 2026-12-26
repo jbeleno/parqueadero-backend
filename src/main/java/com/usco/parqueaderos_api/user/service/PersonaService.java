@@ -1,90 +1,81 @@
 package com.usco.parqueaderos_api.user.service;
 
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
-import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
+import com.usco.parqueaderos_api.auth.acceso.Alcance;
+import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import com.usco.parqueaderos_api.user.dto.PersonaDTO;
 import com.usco.parqueaderos_api.user.entity.Persona;
 import com.usco.parqueaderos_api.user.repository.PersonaRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
+import static com.usco.parqueaderos_api.common.util.Buscar.porId;
+
+/** Las personas no son de ninguna empresa: quien administra las ve todas para poder ponerles vehículos y tickets. */
 @Service
 @RequiredArgsConstructor
 public class PersonaService {
 
     private final PersonaRepository personaRepository;
-    private final CurrentUserService currentUser;
+    private final ControlAcceso acceso;
 
     @Transactional(readOnly = true)
     public List<PersonaDTO> findAll() {
-        // SUPER_ADMIN y ADMIN ven todas (necesario para crear vehiculos, asignar a tickets)
-        // USER ve solo la suya
-        if (currentUser.isSuperAdmin() || currentUser.isAdmin()) {
-            return personaRepository.findAll().stream()
-                    .map(this::toDTO).collect(Collectors.toList());
-        }
-        Long miPersona = currentUser.getCurrentPersonaId();
-        return personaRepository.findById(miPersona)
-                .map(p -> List.of(toDTO(p)))
-                .orElse(List.of());
+        List<Persona> personas = administra()
+                ? personaRepository.findAll()
+                : personaRepository.findById(acceso.miPersonaId()).stream().toList();
+        return personas.stream().map(this::toDTO).toList();
     }
 
     @Transactional(readOnly = true)
     public PersonaDTO findById(Long id) {
-        Persona p = personaRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Persona", id));
-        if (!currentUser.isSuperAdmin() && !currentUser.isAdmin()) {
-            if (!p.getId().equals(currentUser.getCurrentPersonaId())) {
-                throw new AccessDeniedException("Solo puedes ver tu propia persona");
-            }
-        }
-        return toDTO(p);
+        return toDTO(accesible(id));
     }
 
     @Transactional
     public PersonaDTO save(PersonaDTO dto) {
-        return toDTO(personaRepository.save(toEntity(dto)));
+        return guardar(new Persona(), dto);
     }
 
     @Transactional
+    @CacheEvict(value = UsuarioNombreResolver.CACHE, allEntries = true)
     public PersonaDTO update(Long id, PersonaDTO dto) {
-        Persona existing = personaRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Persona", id));
-        if (!currentUser.isSuperAdmin() && !currentUser.isAdmin()
-                && !existing.getId().equals(currentUser.getCurrentPersonaId())) {
-            throw new AccessDeniedException("Solo puedes editar tu propia persona");
+        return guardar(accesible(id), dto);
+    }
+
+    private Persona accesible(Long id) {
+        Persona persona = porId(personaRepository, "Persona", id);
+        if (!administra() && !persona.getId().equals(acceso.miPersonaId())) {
+            throw new AccessDeniedException("La persona es de otra cuenta");
         }
-        existing.setNombre(dto.getNombre());
-        existing.setApellido(dto.getApellido());
-        existing.setTelefono(dto.getTelefono());
-        existing.setTipoDocumento(dto.getTipoDocumento());
-        existing.setNumeroDocumento(dto.getNumeroDocumento());
-        return toDTO(personaRepository.save(existing));
+        return persona;
     }
 
-    public PersonaDTO toDTO(Persona e) {
+    private boolean administra() {
+        return acceso.alcance() == Alcance.TODO || acceso.alcance() == Alcance.EMPRESA;
+    }
+
+    private PersonaDTO guardar(Persona persona, PersonaDTO dto) {
+        persona.setNombre(dto.getNombre());
+        persona.setApellido(dto.getApellido());
+        persona.setTelefono(dto.getTelefono());
+        persona.setTipoDocumento(dto.getTipoDocumento());
+        persona.setNumeroDocumento(dto.getNumeroDocumento());
+        return toDTO(personaRepository.save(persona));
+    }
+
+    private PersonaDTO toDTO(Persona persona) {
         PersonaDTO dto = new PersonaDTO();
-        dto.setId(e.getId());
-        dto.setNombre(e.getNombre());
-        dto.setApellido(e.getApellido());
-        dto.setTelefono(e.getTelefono());
-        dto.setTipoDocumento(e.getTipoDocumento());
-        dto.setNumeroDocumento(e.getNumeroDocumento());
+        dto.setId(persona.getId());
+        dto.setNombre(persona.getNombre());
+        dto.setApellido(persona.getApellido());
+        dto.setTelefono(persona.getTelefono());
+        dto.setTipoDocumento(persona.getTipoDocumento());
+        dto.setNumeroDocumento(persona.getNumeroDocumento());
         return dto;
-    }
-
-    private Persona toEntity(PersonaDTO dto) {
-        Persona e = new Persona();
-        e.setNombre(dto.getNombre());
-        e.setApellido(dto.getApellido());
-        e.setTelefono(dto.getTelefono());
-        e.setTipoDocumento(dto.getTipoDocumento());
-        e.setNumeroDocumento(dto.getNumeroDocumento());
-        return e;
     }
 }
