@@ -24,14 +24,16 @@ public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
 
     /**
      * Si hay dos fichas de la placa: la que tiene el ticket en este parqueadero, para que caja y cámara hablen del mismo; la
-     * que tiene suscripción en él, para no cobrarle a quien ya pagó; la que no está archivada, y la que está escrita igual.
+     * que tiene suscripción en él, en el orden en que se cobra (un NULL va al final); la que no está archivada, y la que está
+     * escrita igual.
      */
     @Query(value = "SELECT v.*" + CON_LA_PLACA + """
              ORDER BY COALESCE((SELECT MAX(CASE t.estado WHEN 'EN_CURSO' THEN 2 ELSE 1 END) FROM ticket t
                                  WHERE t.vehiculo_id = v.id AND t.parqueadero_id = :parqueaderoId
                                    AND (t.estado = 'EN_CURSO' OR t.estado = 'CERRADO' AND t.fecha_hora_salida >= :salioDesde)), 0) DESC,
-                      EXISTS (SELECT 1 FROM suscripcion s WHERE s.vehiculo_id = v.id AND s.parqueadero_id = :parqueaderoId
-                                 AND s.estado = 'ACTIVA' AND s.fecha_fin >= LOCALTIMESTAMP) DESC,
+                      (SELECT MIN(CASE WHEN s.tipo <> 'ABONO_PREPAGO' THEN 0 WHEN s.saldo_restante > 0 THEN 1 END)
+                         FROM suscripcion s WHERE s.vehiculo_id = v.id AND s.parqueadero_id = :parqueaderoId
+                          AND s.estado = 'ACTIVA' AND s.fecha_fin >= LOCALTIMESTAMP),
                       v.activo IS FALSE, UPPER(v.placa) <> UPPER(:escrita), v.placa <> :normal, v.id LIMIT 1""", nativeQuery = true)
     Optional<Vehiculo> findByPlacaNormalizada(@Param("normal") String normal, @Param("escrita") String escrita,
                                               @Param("parqueaderoId") Long parqueaderoId,

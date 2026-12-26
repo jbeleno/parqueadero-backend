@@ -68,9 +68,7 @@ class PlacasTest extends ApiTestBase {
 
     @Test
     void laDeLaMensualidadNoPagaAunqueLaCamaraLeaLaOtra() throws Exception {
-        jdbc.update("UPDATE tarifa SET precio_mensualidad = 90000 WHERE id = ?", a.tarifa());
-        crear("/api/suscripciones", root, Map.of("vehiculoId", laDelGuion, "parqueaderoId", a.parqueadero(),
-                "tarifaId", a.tarifa(), "tipo", "MENSUAL", "montoPagado", 90_000));
+        mensualidad(laDelGuion);
 
         ResultadoCamara entrada = camaras.procesar(a.parqueadero(), TipoCamara.ENTRADA, junta);
         assertThat(entrada.vehiculoId()).isEqualTo(laDelGuion);
@@ -79,10 +77,21 @@ class PlacasTest extends ApiTestBase {
     }
 
     @Test
+    void laMensualidadVaAntesQueElAbonoDeLaOtra() throws Exception {
+        crear("/api/saldos/abonar", root, Map.of("vehiculoId", laJunta, "parqueaderoId", a.parqueadero(),
+                "tarifaId", a.tarifa(), "monto", 50_000));
+        assertThat(entraPorCamara()).isEqualTo(laJunta);
+        jdbc.update("UPDATE ticket SET estado = 'ANULADO' WHERE vehiculo_id = ?", laJunta);
+
+        mensualidad(laDelGuion);
+        assertThat(entraPorCamara()).isEqualTo(laDelGuion);
+    }
+
+    @Test
     void laArchivadaNoGanaALaQueSeUsa() throws Exception {
         assertThat(llamar("PATCH", "/api/vehiculos/" + laJunta + "/archivar", root, null).status()).isEqualTo(200);
 
-        assertThat(camaras.procesar(a.parqueadero(), TipoCamara.ENTRADA, junta).vehiculoId()).isEqualTo(laDelGuion);
+        assertThat(entraPorCamara()).isEqualTo(laDelGuion);
     }
 
     @Test
@@ -95,6 +104,16 @@ class PlacasTest extends ApiTestBase {
 
         assertThat(llamar("PUT", "/api/vehiculos/" + vehiculo(null), root,
                 Map.of("placa", junta, "tipoVehiculoId", 1)).status()).isEqualTo(409);
+    }
+
+    private long entraPorCamara() {
+        return camaras.procesar(a.parqueadero(), TipoCamara.ENTRADA, junta).vehiculoId();
+    }
+
+    private void mensualidad(long vehiculo) throws Exception {
+        jdbc.update("UPDATE tarifa SET precio_mensualidad = 90000 WHERE id = ?", a.tarifa());
+        crear("/api/suscripciones", root, Map.of("vehiculoId", vehiculo, "parqueaderoId", a.parqueadero(),
+                "tarifaId", a.tarifa(), "tipo", "MENSUAL", "montoPagado", 90_000));
     }
 
     private Respuesta entrar(String placa) throws Exception {
