@@ -25,6 +25,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findByCorreoParaIntento(@Param("correo") String correo);
 
     boolean existsByCorreo(String correo);
+    @Query("SELECT u.id FROM Usuario u WHERE u.persona.id = :personaId")
+    List<Long> findIdsByPersonaId(@Param("personaId") Long personaId);
+
     boolean existsByPersonaIdAndEmpresaIdNot(Long personaId, Long empresaId);
 
     @EntityGraph(attributePaths = {"persona", "estado", "empresa"})

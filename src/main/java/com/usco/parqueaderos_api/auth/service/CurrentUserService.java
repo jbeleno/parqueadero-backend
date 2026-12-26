@@ -29,13 +29,15 @@ public class CurrentUserService {
 
     private final UsuarioRepository usuarioRepository;
 
+    public boolean hayUsuario() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal());
+    }
+
     @Transactional(readOnly = true)
     public Usuario getCurrent() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
-            throw new BusinessException("Usuario no autenticado");
-        }
-        String correo = auth.getName();
+        if (!hayUsuario()) throw new BusinessException("Usuario no autenticado");
+        String correo = SecurityContextHolder.getContext().getAuthentication().getName();
         return usuarioRepository.findByCorreo(correo)
                 .orElseThrow(() -> new BusinessException("Usuario autenticado no existe en BD"));
     }

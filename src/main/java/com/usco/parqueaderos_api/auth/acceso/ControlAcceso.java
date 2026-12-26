@@ -148,6 +148,11 @@ public class ControlAcceso {
         return usuario.getCurrentUserId();
     }
 
+    /** Null en lo que corre sin nadie conectado: los jobs y la lectura de placas. */
+    public Long miUsuarioIdSiHay() {
+        return usuario.hayUsuario() ? usuario.getCurrentUserId() : null;
+    }
+
     public Long miPersonaId() {
         return usuario.getCurrentPersonaId();
     }

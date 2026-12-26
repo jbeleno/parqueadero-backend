@@ -43,7 +43,7 @@ public class AuditService {
             .addMixIn(Object.class, SinSecretos.class)
             .filterProvider(new SimpleFilterProvider().addFilter(SIN_SECRETOS,
                     SimpleBeanPropertyFilter.serializeAllExcept(
-                            "password", "passwordHash", "pinCodigo", "pinExpiracion", "token",
+                            "password", "passwordActual", "passwordNuevo", "passwordHash", "pinCodigo", "pinExpiracion", "token",
                             "accessToken", "refreshToken", "passwordAccesoCifrado")))
             .build();
 

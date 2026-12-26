@@ -4,6 +4,8 @@ import com.usco.parqueaderos_api.notification.dto.NotificacionDTO;
 import com.usco.parqueaderos_api.notification.service.NotificationService;
 import com.usco.parqueaderos_api.subscription.entity.Suscripcion;
 import com.usco.parqueaderos_api.subscription.repository.SuscripcionRepository;
+import com.usco.parqueaderos_api.user.entity.Persona;
+import com.usco.parqueaderos_api.user.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,21 +19,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Notifica anticipadamente al operador y al duenio del vehiculo que una
- * suscripcion (MENSUAL t&iacute;picamente) esta proxima a vencer.
- * Default: 3 dias antes.
- *
- * Corre 1 vez al dia a las 09:00. No marca la suscripcion ni la renueva,
- * solo emite alerta. El SuscripcionVencimientoJob horario se encarga del
- * cambio de estado VENCIDA.
- */
+/** Avisa cada mañana, al parqueadero y a la persona dueña, de lo que está por vencer. */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class SuscripcionAvisoVencimientoJob {
 
     private final SuscripcionRepository suscripcionRepo;
+    private final UsuarioRepository usuarioRepo;
     private final NotificationService notificationService;
 
     @Value("${app.suscripcion.aviso-dias:3}")
@@ -41,47 +36,32 @@ public class SuscripcionAvisoVencimientoJob {
     @Transactional(readOnly = true)
     public void notificarProximasAVencer() {
         LocalDateTime ahora = LocalDateTime.now();
-        LocalDateTime limite = ahora.plusDays(avisoDias);
-        List<Suscripcion> proximas = suscripcionRepo.findProximasAVencer(ahora, limite, null);
-        if (proximas.isEmpty()) {
-            log.info("SuscripcionAvisoVencimientoJob: 0 suscripciones por vencer en {} dias", avisoDias);
-            return;
-        }
-        log.info("SuscripcionAvisoVencimientoJob: {} suscripciones por vencer en {} dias",
-                proximas.size(), avisoDias);
-
-        for (Suscripcion s : proximas) {
-            if (s.getParqueadero() == null) continue;
-            long diasRest = Duration.between(ahora, s.getFechaFin()).toDays();
-            Map<String, Object> data = new HashMap<>();
-            data.put("suscripcionId", s.getId());
-            data.put("tipo", s.getTipo().name());
-            data.put("placa", s.getVehiculo() != null ? s.getVehiculo().getPlaca() : null);
-            data.put("fechaFin", s.getFechaFin().toString());
-            data.put("diasRestantes", diasRest);
-
-            NotificacionDTO n = NotificacionDTO.builder()
-                    .tipo("SUSCRIPCION_PROXIMA_A_VENCER")
-                    .mensaje((s.getVehiculo() != null ? s.getVehiculo().getPlaca() : "Suscripcion")
-                            + " vence en " + diasRest + " dia(s)")
-                    .referenciaId(s.getId())
-                    .parqueaderoId(s.getParqueadero().getId())
-                    .data(data)
-                    .build();
-            notificationService.notificarParqueadero(s.getParqueadero().getId(), n);
-
-            // Notificar tambien al cliente dueno del vehiculo si esta registrado
-            if (s.getVehiculo() != null && s.getVehiculo().getPersona() != null) {
-                Long usuarioId = obtenerUsuarioIdDeLaPersona(s.getVehiculo().getPersona().getId());
-                if (usuarioId != null) {
-                    notificationService.notificarUsuario(usuarioId, n);
-                }
-            }
-        }
+        List<Suscripcion> proximas = suscripcionRepo.findProximasAVencer(ahora, ahora.plusDays(avisoDias), null);
+        log.info("{} suscripciones por vencer en {} dias", proximas.size(), avisoDias);
+        proximas.forEach(suscripcion -> avisar(suscripcion, Duration.between(ahora, suscripcion.getFechaFin()).toDays()));
     }
 
-    /** Stub minimo: si una persona tiene Usuario asociado, retorna su id. */
-    private Long obtenerUsuarioIdDeLaPersona(Long personaId) {
-        return personaId; // 1:1 personaId == usuarioId por convencion del proyecto
+    private void avisar(Suscripcion suscripcion, long diasRestantes) {
+        String placa = suscripcion.getVehiculo().getPlaca();
+        Long parqueaderoId = suscripcion.getParqueadero().getId();
+        Map<String, Object> data = new HashMap<>();
+        data.put("suscripcionId", suscripcion.getId());
+        data.put("tipo", suscripcion.getTipo().name());
+        data.put("placa", placa);
+        data.put("fechaFin", suscripcion.getFechaFin().toString());
+        data.put("diasRestantes", diasRestantes);
+        NotificacionDTO aviso = NotificacionDTO.builder()
+                .tipo("SUSCRIPCION_PROXIMA_A_VENCER")
+                .mensaje(placa + " vence en " + diasRestantes + " dia(s)")
+                .referenciaId(suscripcion.getId())
+                .parqueaderoId(parqueaderoId)
+                .data(data)
+                .build();
+        notificationService.notificarParqueadero(parqueaderoId, aviso);
+
+        Persona duena = suscripcion.getVehiculo().getPersona();
+        if (duena != null) {
+            usuarioRepo.findIdsByPersonaId(duena.getId()).forEach(id -> notificationService.notificarUsuario(id, aviso));
+        }
     }
 }

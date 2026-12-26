@@ -4,6 +4,7 @@ import com.usco.parqueaderos_api.subscription.entity.EstadoSuscripcion;
 import com.usco.parqueaderos_api.subscription.entity.Suscripcion;
 import com.usco.parqueaderos_api.subscription.entity.TipoSuscripcion;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -11,17 +12,19 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface SuscripcionRepository extends JpaRepository<Suscripcion, Long> {
 
+    @EntityGraph(attributePaths = {"vehiculo", "parqueadero.empresa", "puntoParqueoReservado"})
     List<Suscripcion> findByVehiculoId(Long vehiculoId);
 
+    @EntityGraph(attributePaths = {"vehiculo", "parqueadero", "puntoParqueoReservado"})
     List<Suscripcion> findByParqueaderoIdAndEstado(Long parqueaderoId, EstadoSuscripcion estado);
-
-    List<Suscripcion> findByParqueaderoEmpresaId(Long empresaId);
 
     /** Suscripcion ACTIVA de un tipo especifico para (vehiculo, parqueadero). */
     Optional<Suscripcion> findFirstByVehiculoIdAndParqueaderoIdAndTipoAndEstado(
@@ -30,6 +33,12 @@ public interface SuscripcionRepository extends JpaRepository<Suscripcion, Long> 
     /** Todas las suscripciones ACTIVAS del vehiculo en el parqueadero, ordenadas por tipo. */
     List<Suscripcion> findByVehiculoIdAndParqueaderoIdAndEstadoOrderByTipoAsc(
             Long vehiculoId, Long parqueaderoId, EstadoSuscripcion estado);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM Suscripcion s WHERE s.vehiculo.id = :vehiculoId AND s.parqueadero.id = :parqueaderoId " +
+           "AND s.tipo = 'ABONO_PREPAGO' AND s.estado = 'ACTIVA'")
+    Optional<Suscripcion> findAbonoActivoForUpdate(@Param("vehiculoId") Long vehiculoId,
+                                                   @Param("parqueaderoId") Long parqueaderoId);
 
     /** Lock pesimista para descuento concurrente de saldo en ABONO_PREPAGO. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -60,6 +69,6 @@ public interface SuscripcionRepository extends JpaRepository<Suscripcion, Long> 
     @Query("SELECT s.puntoParqueoReservado.id FROM Suscripcion s " +
            "WHERE s.estado = 'ACTIVA' " +
            "AND s.puntoParqueoReservado.id IN :puntoIds")
-    java.util.Set<Long> idsReservadosPorSuscripcionEntre(
-            @Param("puntoIds") java.util.Collection<Long> puntoIds);
+    Set<Long> idsReservadosPorSuscripcionEntre(
+            @Param("puntoIds") Collection<Long> puntoIds);
 }

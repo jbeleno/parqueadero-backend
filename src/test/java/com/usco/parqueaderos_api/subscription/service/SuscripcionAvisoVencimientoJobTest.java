@@ -6,6 +6,8 @@ import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.subscription.entity.Suscripcion;
 import com.usco.parqueaderos_api.subscription.entity.TipoSuscripcion;
 import com.usco.parqueaderos_api.subscription.repository.SuscripcionRepository;
+import com.usco.parqueaderos_api.user.entity.Persona;
+import com.usco.parqueaderos_api.user.repository.UsuarioRepository;
 import com.usco.parqueaderos_api.vehicle.entity.Vehiculo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -25,14 +27,16 @@ import static org.mockito.Mockito.*;
 class SuscripcionAvisoVencimientoJobTest {
 
     private SuscripcionRepository repo;
+    private UsuarioRepository usuarios;
     private NotificationService notif;
     private SuscripcionAvisoVencimientoJob job;
 
     @BeforeEach
     void setup() {
         repo = Mockito.mock(SuscripcionRepository.class);
+        usuarios = Mockito.mock(UsuarioRepository.class);
         notif = Mockito.mock(NotificationService.class);
-        job = new SuscripcionAvisoVencimientoJob(repo, notif);
+        job = new SuscripcionAvisoVencimientoJob(repo, usuarios, notif);
         ReflectionTestUtils.setField(job, "avisoDias", 3);
     }
 
@@ -64,5 +68,20 @@ class SuscripcionAvisoVencimientoJobTest {
         ArgumentCaptor<NotificacionDTO> cap = ArgumentCaptor.forClass(NotificacionDTO.class);
         verify(notif).notificarParqueadero(eq(5L), cap.capture());
         assertEquals("SUSCRIPCION_PROXIMA_A_VENCER", cap.getValue().getTipo());
+    }
+
+    @Test
+    void avisa_a_la_cuenta_de_la_persona_duena_del_vehiculo() {
+        Suscripcion suscripcion = susc(1L, 5L, "AAA111", LocalDateTime.now().plusDays(2));
+        Persona duena = new Persona();
+        duena.setId(77L);
+        suscripcion.getVehiculo().setPersona(duena);
+        when(repo.findProximasAVencer(any(), any(), eq(null))).thenReturn(List.of(suscripcion));
+        when(usuarios.findIdsByPersonaId(77L)).thenReturn(List.of(12L));
+
+        job.notificarProximasAVencer();
+
+        verify(notif).notificarUsuario(eq(12L), any());
+        verify(notif, never()).notificarUsuario(eq(77L), any());
     }
 }
