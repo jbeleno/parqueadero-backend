@@ -37,6 +37,17 @@ public class LinkPagoService {
     public LinkPagoResponse generar(Long facturaId, Double montoSolicitado) {
         Factura f = facturaRepository.findById(facturaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Factura", facturaId));
+        if (!currentUser.isSuperAdmin()) {
+            if (currentUser.isAdmin()) {
+                if (f.getParqueadero() != null && f.getParqueadero().getEmpresa() != null) {
+                    currentUser.requireEmpresa(f.getParqueadero().getEmpresa().getId());
+                }
+            } else {
+                Long personaId = f.getVehiculo() != null && f.getVehiculo().getPersona() != null
+                        ? f.getVehiculo().getPersona().getId() : null;
+                currentUser.requireOwnerOrAnyAdmin(personaId);
+            }
+        }
         if ("PAGADA".equals(f.getEstado()) || "ANULADA".equals(f.getEstado())) {
             throw new BusinessException(
                     "La factura no requiere pago (estado=" + f.getEstado() + ")",
@@ -51,17 +62,6 @@ public class LinkPagoService {
                     "ERR_INVALID_AMOUNT");
         }
         // RBAC: USER pago de sus propias facturas; ADMIN cualquiera de su empresa
-        if (!currentUser.isSuperAdmin()) {
-            if (currentUser.isAdmin()) {
-                if (f.getParqueadero() != null && f.getParqueadero().getEmpresa() != null) {
-                    currentUser.requireEmpresa(f.getParqueadero().getEmpresa().getId());
-                }
-            } else {
-                Long personaId = f.getVehiculo() != null && f.getVehiculo().getPersona() != null
-                        ? f.getVehiculo().getPersona().getId() : null;
-                currentUser.requireOwnerOrAnyAdmin(personaId);
-            }
-        }
         String referencia = "PARQ-" + facturaId + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         String url = baseUrlStub + "?ref=" + referencia + "&monto=" + montoSolicitado;
         return new LinkPagoResponse(referencia, url, "STUB", "Integrar proveedor real (Wompi/PSE) en webhook");
