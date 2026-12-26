@@ -65,7 +65,7 @@ El registro de cuentas y la recuperación de contraseña envían un PIN por corr
 | La API no arranca: `Could not resolve placeholder` | falta `JWT_SECRET` o `DB_PASSWORD` en `.env` |
 | El login responde error 500 | `JWT_SECRET` no es base64 o es demasiado corta |
 | El registro responde `ERR_EMAIL_DELIVERY` | falta la configuración SMTP |
-| `Header X-Motivo-Operacion es obligatorio` o 403 al escribir | añade esa cabecera (10 caracteres o más) |
+| 403 sin cuerpo al escribir | falta la cabecera `X-Motivo-Operacion` (10 caracteres o más) o tu rol no tiene permiso |
 
 ## Usar la API
 
