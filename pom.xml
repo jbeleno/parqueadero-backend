@@ -12,7 +12,7 @@
 	<artifactId>parqueaderos-api</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>parqueaderos-api</name>
-	<description>Demo project for Spring Boot</description>
+	<description>API REST para la gestión de parqueaderos</description>
 	<url/>
 	<licenses>
 		<license/>
