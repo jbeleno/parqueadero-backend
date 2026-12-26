@@ -10,6 +10,7 @@ import com.usco.parqueaderos_api.parking.entity.SubSeccion;
 import com.usco.parqueaderos_api.parking.repository.SeccionRepository;
 import com.usco.parqueaderos_api.parking.repository.SubSeccionRepository;
 import lombok.RequiredArgsConstructor;
+import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -95,6 +96,13 @@ public class SubSeccionService {
         existing.setNombre(dto.getNombre());
         existing.setAcronimo(dto.getAcronimo());
         existing.setDescripcion(dto.getDescripcion());
+        if (dto.getSeccionId() != null) {
+            Parqueadero destino = findSeccion(dto.getSeccionId()).getParqueadero();
+            if (destino != null) {
+                if (destino.getEmpresa() != null) currentUser.requireEmpresa(destino.getEmpresa().getId());
+                if (currentUser.isAdminParqueadero()) currentUser.requireParqueadero(destino.getId());
+            }
+        }
         if (dto.getSeccionId() != null) existing.setSeccion(findSeccion(dto.getSeccionId()));
         if (dto.getEstadoId() != null) existing.setEstado(findEstado(dto.getEstadoId()));
         return toDTO(subSeccionRepository.save(existing));

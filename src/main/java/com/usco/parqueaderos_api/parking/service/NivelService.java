@@ -91,6 +91,13 @@ public class NivelService {
             }
         }
         existing.setNombre(dto.getNombre());
+        if (dto.getParqueaderoId() != null) {
+            Parqueadero destino = findParqueadero(dto.getParqueaderoId());
+            if (destino != null) {
+                if (destino.getEmpresa() != null) currentUser.requireEmpresa(destino.getEmpresa().getId());
+                if (currentUser.isAdminParqueadero()) currentUser.requireParqueadero(destino.getId());
+            }
+        }
         if (dto.getParqueaderoId() != null) existing.setParqueadero(findParqueadero(dto.getParqueaderoId()));
         if (dto.getEstadoId() != null) existing.setEstado(findEstado(dto.getEstadoId()));
         return toDTO(nivelRepository.save(existing));

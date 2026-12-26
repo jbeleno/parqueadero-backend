@@ -66,6 +66,7 @@ public class SeccionService {
             if (p.getEmpresa() != null) currentUser.requireEmpresa(p.getEmpresa().getId());
             if (currentUser.isAdminParqueadero()) currentUser.requireParqueadero(p.getId());
         }
+        requireNivelAccesible(dto.getNivelId());
         return toDTO(seccionRepository.save(toEntity(dto)));
     }
 
@@ -84,6 +85,10 @@ public class SeccionService {
         existing.setNombre(dto.getNombre());
         existing.setAcronimo(dto.getAcronimo());
         existing.setDescripcion(dto.getDescripcion());
+        if (dto.getParqueaderoId() != null) {
+            requireAccesible(findParqueadero(dto.getParqueaderoId()));
+        }
+        requireNivelAccesible(dto.getNivelId());
         if (dto.getParqueaderoId() != null) existing.setParqueadero(findParqueadero(dto.getParqueaderoId()));
         if (dto.getNivelId() != null) existing.setNivel(findNivel(dto.getNivelId()));
         if (dto.getEstadoId() != null) existing.setEstado(findEstado(dto.getEstadoId()));
@@ -107,6 +112,16 @@ public class SeccionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Estado ARCHIVADO no encontrado"));
         existing.setEstado(archivado);
         seccionRepository.save(existing);
+    }
+
+    private void requireNivelAccesible(Long nivelId) {
+        if (nivelId != null) requireAccesible(findNivel(nivelId).getParqueadero());
+    }
+
+    private void requireAccesible(Parqueadero p) {
+        if (p == null) return;
+        if (p.getEmpresa() != null) currentUser.requireEmpresa(p.getEmpresa().getId());
+        if (currentUser.isAdminParqueadero()) currentUser.requireParqueadero(p.getId());
     }
 
     private SeccionDTO toDTO(Seccion e) {

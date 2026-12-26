@@ -14,6 +14,7 @@ import com.usco.parqueaderos_api.parking.repository.SubSeccionRepository;
 import com.usco.parqueaderos_api.reservation.repository.ReservaRepository;
 import com.usco.parqueaderos_api.ticket.repository.TicketRepository;
 import lombok.RequiredArgsConstructor;
+import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -106,6 +107,13 @@ public class PuntoParqueoService {
         existing.setNombre(dto.getNombre());
         existing.setAcronimo(dto.getAcronimo());
         existing.setDescripcion(dto.getDescripcion());
+        if (dto.getSubSeccionId() != null) {
+            Parqueadero destino = findSubSeccion(dto.getSubSeccionId()).getSeccion().getParqueadero();
+            if (destino != null) {
+                if (destino.getEmpresa() != null) currentUser.requireEmpresa(destino.getEmpresa().getId());
+                if (currentUser.isAdminParqueadero()) currentUser.requireParqueadero(destino.getId());
+            }
+        }
         if (dto.getSubSeccionId() != null) existing.setSubSeccion(findSubSeccion(dto.getSubSeccionId()));
         if (dto.getTipoPuntoParqueoId() != null) existing.setTipoPuntoParqueo(findTipo(dto.getTipoPuntoParqueoId()));
         if (dto.getEstadoId() != null) existing.setEstado(findEstado(dto.getEstadoId()));
@@ -196,6 +204,7 @@ public class PuntoParqueoService {
      */
     @Transactional(readOnly = true)
     public List<PuntoParqueoDTO> findByParqueadero(Long parqueaderoId) {
+        if (currentUser.isPersonalParqueadero()) currentUser.requireParqueadero(parqueaderoId);
         List<PuntoParqueo> base = puntoParqueoRepository.findActiveByParqueaderoId(parqueaderoId);
         return mapAndCalcularEstadoBatch(base);
     }

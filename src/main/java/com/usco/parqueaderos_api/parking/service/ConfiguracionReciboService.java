@@ -37,6 +37,7 @@ public class ConfiguracionReciboService {
     public ConfiguracionReciboDTO obtener(Long parqueaderoId) {
         Parqueadero p = parqueaderoRepository.findById(parqueaderoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Parqueadero", parqueaderoId));
+        if (currentUser.isPersonalParqueadero()) currentUser.requireParqueadero(parqueaderoId);
         return toDTO(p);
     }
 

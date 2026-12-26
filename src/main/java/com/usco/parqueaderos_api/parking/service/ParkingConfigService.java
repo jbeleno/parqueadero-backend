@@ -67,6 +67,7 @@ public class ParkingConfigService {
         if (currentUser.isAdmin() && !currentUser.isSuperAdmin() && p.getEmpresa() != null) {
             currentUser.requireEmpresa(p.getEmpresa().getId());
         }
+        if (currentUser.isPersonalParqueadero()) currentUser.requireParqueadero(parqueaderoId);
 
         ParkingLotConfigDTO config = new ParkingLotConfigDTO();
         config.setParkingLot(mapper.toParkingLotInfo(p));
