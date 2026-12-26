@@ -40,6 +40,18 @@ jobs:
           cache: maven
       - run: ./mvnw -B verify
 
+  ocr:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ocr
+    steps:
+      - uses: actions/checkout@v7
+      - run: >-
+          pipx run --spec uv==0.11.7 uv run --no-project --python 3.11
+          --with fastapi --with httpx2 --with python-multipart --with numpy
+          --with opencv-python-headless --with pytest pytest -q
+
   docker:
     runs-on: ubuntu-latest
     steps:
@@ -49,5 +61,6 @@ jobs:
         with:
           context: .
           push: false
+          build-args: VERSION=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
