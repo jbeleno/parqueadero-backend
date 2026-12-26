@@ -1,8 +1,7 @@
 HELP.md
 target/
 
-# Documentos locales (auditorias, planes, docs academicos, frontend guides).
-# El repo es codigo; las notas viven en ~/Desktop/parqueaderos-docs-local/.
+# Documentos locales (auditorias, planes, docs academicos)
 AUDITORIA_*.md
 PLAN_*.md
 DOCUMENTO_ACADEMICO*.md
@@ -81,3 +80,7 @@ docs/snippets/
 # Contiene: plantilla Zury, versión adaptada del autor, doc principal en 3 formatos,
 # anexos A-D, versión Drive-ready con base64. Todo es derivado / personal.
 parqueaderos-docs-referencia/
+
+### Datos locales ###
+data/
+__pycache__/
