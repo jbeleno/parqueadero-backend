@@ -1,6 +1,5 @@
 package com.usco.parqueaderos_api.parking.repository;
 
-import com.usco.parqueaderos_api.common.dto.Conteo;
 import com.usco.parqueaderos_api.parking.entity.PuntoParqueo;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
@@ -39,10 +38,33 @@ public interface PuntoParqueoRepository extends JpaRepository<PuntoParqueo, Long
     @Query("SELECT pp FROM PuntoParqueo pp WHERE pp.id = :id")
     Optional<PuntoParqueo> findByIdForUpdate(@Param("id") Long id);
 
-    @Query("SELECT new com.usco.parqueaderos_api.common.dto.Conteo(pp.subSeccion.seccion.parqueadero.id, COUNT(pp)) " +
-           "FROM PuntoParqueo pp WHERE pp.subSeccion.seccion.parqueadero.id IN :parqueaderoIds " +
-           "AND pp.estado.nombre <> 'ARCHIVADO' GROUP BY pp.subSeccion.seccion.parqueadero.id")
-    List<Conteo> contarPorParqueadero(@Param("parqueaderoIds") Collection<Long> parqueaderoIds);
+    interface Cupo {
+        Long getParqueaderoId();
+        long getTotal();
+        long getOcupados();
+        long getReservados();
+    }
+
+    /** Un punto con un carro dentro cuenta como ocupado aunque además esté reservado o sea de una suscripción. */
+    @Query(nativeQuery = true, value = """
+            SELECT parqueadero_id AS "parqueaderoId", COUNT(*) AS "total",
+                   COUNT(*) FILTER (WHERE ocupado) AS "ocupados",
+                   COUNT(*) FILTER (WHERE reservado AND NOT ocupado) AS "reservados"
+              FROM (SELECT s.parqueadero_id,
+                           EXISTS (SELECT 1 FROM ticket t WHERE t.punto_parqueo_id = p.id AND t.estado = 'EN_CURSO') AS ocupado,
+                           EXISTS (SELECT 1 FROM reserva r WHERE r.punto_parqueo_id = p.id
+                                      AND r.estado IN ('PENDIENTE', 'CONFIRMADA')
+                                      AND :ahora BETWEEN r.fecha_hora_inicio AND r.fecha_hora_fin)
+                           OR EXISTS (SELECT 1 FROM suscripcion su WHERE su.punto_parqueo_reservado_id = p.id
+                                         AND su.estado = 'ACTIVA' AND su.fecha_fin > :ahora) AS reservado
+                      FROM punto_parqueo p
+                      JOIN sub_seccion ss ON ss.id = p.sub_seccion_id
+                      JOIN seccion s ON s.id = ss.seccion_id
+                      JOIN estado e ON e.id = p.estado_id
+                     WHERE s.parqueadero_id IN (:parqueaderoIds) AND e.nombre <> 'ARCHIVADO') puntos
+             GROUP BY parqueadero_id
+            """)
+    List<Cupo> cupos(@Param("parqueaderoIds") Collection<Long> parqueaderoIds, @Param("ahora") LocalDateTime ahora);
 
     @EntityGraph(attributePaths = {"subSeccion", "tipoPuntoParqueo", "estado"})
     @Query("SELECT pp FROM PuntoParqueo pp WHERE pp.subSeccion.seccion.parqueadero.id = :parqueaderoId " +
@@ -61,7 +83,7 @@ public interface PuntoParqueoRepository extends JpaRepository<PuntoParqueo, Long
            "  OR LOWER(pp.tipoPuntoParqueo.nombre) LIKE '%general%' OR LOWER(pp.tipoPuntoParqueo.nombre) LIKE '%normal%') " +
            "AND NOT EXISTS (SELECT t.id FROM Ticket t WHERE t.puntoParqueo = pp AND t.estado = 'EN_CURSO') " +
            "AND NOT EXISTS (SELECT s.id FROM Suscripcion s WHERE s.puntoParqueoReservado = pp AND s.estado = 'ACTIVA' " +
-           "  AND s.vehiculo.id <> :vehiculoId) " +
+           "  AND s.fechaFin > :ahora AND s.vehiculo.id <> :vehiculoId) " +
            "AND NOT EXISTS (SELECT r.id FROM Reserva r WHERE r.puntoParqueo = pp AND r.estado IN ('PENDIENTE', 'CONFIRMADA') " +
            "  AND :ahora BETWEEN r.fechaHoraInicio AND r.fechaHoraFin AND r.vehiculo.id <> :vehiculoId) " +
            "ORDER BY pp.id")

@@ -1,6 +1,5 @@
 package com.usco.parqueaderos_api.ticket.repository;
 
-import com.usco.parqueaderos_api.common.dto.Conteo;
 import com.usco.parqueaderos_api.ticket.entity.Ticket;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
@@ -15,9 +14,9 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface TicketRepository extends JpaRepository<Ticket, Long>, JpaSpecificationExecutor<Ticket> {
@@ -42,10 +41,6 @@ public interface TicketRepository extends JpaRepository<Ticket, Long>, JpaSpecif
 
     Optional<Ticket> findFirstByVehiculoIdAndParqueaderoIdOrderByFechaHoraEntradaDesc(Long vehiculoId, Long parqueaderoId);
 
-    @Query("SELECT new com.usco.parqueaderos_api.common.dto.Conteo(t.parqueadero.id, COUNT(t)) FROM Ticket t " +
-           "WHERE t.parqueadero.id IN :parqueaderoIds AND t.estado = 'EN_CURSO' GROUP BY t.parqueadero.id")
-    List<Conteo> contarEnCursoPorParqueadero(@Param("parqueaderoIds") Collection<Long> parqueaderoIds);
-
     boolean existsByPuntoParqueoIdAndEstado(Long puntoParqueoId, String estado);
 
     boolean existsByVehiculoIdAndParqueaderoIdAndEstado(Long vehiculoId, Long parqueaderoId, String estado);
@@ -57,6 +52,11 @@ public interface TicketRepository extends JpaRepository<Ticket, Long>, JpaSpecif
     List<Ticket> findEnCursoDesdeAntesDe(@Param("corte") LocalDateTime corte);
 
     boolean existsByVehiculoPersonaIdAndParqueaderoEmpresaIdNot(Long personaId, Long empresaId);
+
+    /** Carros que siguen dentro de un punto que ya no está en el plano. */
+    @Query("SELECT t.id FROM Ticket t WHERE t.parqueadero.id = :parqueaderoId AND t.estado = 'EN_CURSO' " +
+           "AND t.puntoParqueo.estado.nombre = 'ARCHIVADO'")
+    Set<Long> idsEnPuntosArchivados(@Param("parqueaderoId") Long parqueaderoId);
 
     long countByVehiculoId(Long vehiculoId);
 

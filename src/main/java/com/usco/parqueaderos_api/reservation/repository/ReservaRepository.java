@@ -1,6 +1,5 @@
 package com.usco.parqueaderos_api.reservation.repository;
 
-import com.usco.parqueaderos_api.common.dto.Conteo;
 import com.usco.parqueaderos_api.reservation.entity.Reserva;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
-import java.util.List;
 
 @Repository
 public interface ReservaRepository extends JpaRepository<Reserva, Long>, JpaSpecificationExecutor<Reserva> {
@@ -28,14 +26,6 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long>, JpaSpec
     boolean haySolape(@Param("puntoId") Long puntoId, @Param("inicio") LocalDateTime inicio,
                       @Param("fin") LocalDateTime fin, @Param("estados") Collection<String> estados,
                       @Param("propia") Long propia);
-
-    /** Reservas con punto asignado que están dentro de su horario. */
-    @Query("SELECT new com.usco.parqueaderos_api.common.dto.Conteo(r.parqueadero.id, COUNT(r)) FROM Reserva r " +
-           "WHERE r.parqueadero.id IN :parqueaderoIds AND r.estado IN ('PENDIENTE', 'CONFIRMADA') " +
-           "AND r.puntoParqueo IS NOT NULL AND :ahora BETWEEN r.fechaHoraInicio AND r.fechaHoraFin " +
-           "GROUP BY r.parqueadero.id")
-    List<Conteo> contarVigentesPorParqueadero(@Param("parqueaderoIds") Collection<Long> parqueaderoIds,
-                                              @Param("ahora") LocalDateTime ahora);
 
     long countByVehiculoId(Long vehiculoId);
 }
