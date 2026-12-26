@@ -1,0 +1,16 @@
+[project]
+name = "ocr-sidecar"
+version = "0.1.0"
+description = "Lectura de placas con YOLO y PaddleOCR"
+requires-python = "==3.11.*"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.34",
+    "python-multipart>=0.0.20",
+    "pydantic>=2",
+    "ultralytics>=8.0.0",
+    "paddlepaddle>=3.0",
+    "paddleocr>=3.0",
+    "opencv-python-headless>=4.6.0",
+    "numpy>=1.21.0",
+]

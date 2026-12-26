@@ -11,9 +11,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-# Cache de pip aparte para que builds reiteradas no reinstalen todo
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Dependencias en su propia capa para no reinstalar al cambiar el código
+COPY pyproject.toml uv.lock ./
+RUN pip install --no-cache-dir uv==0.11.7 \
+    && uv sync --frozen --no-dev --no-cache
+ENV PATH="/app/.venv/bin:$PATH"
 
 # Copiar app + modelo (el .pt pesa 5.2 MB, se incluye en la imagen)
 COPY ocr_parqueadero.py .
