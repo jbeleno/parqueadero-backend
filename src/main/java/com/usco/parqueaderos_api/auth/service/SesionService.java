@@ -50,22 +50,24 @@ public class SesionService {
         Usuario usuario = usuarioRepository.findByCorreoParaIntento(request.getCorreo())
                 .orElseThrow(() -> new BadCredentialsException("Credenciales inválidas"));
 
-        if (usuario.getBloqueadoHasta() != null && LocalDateTime.now().isBefore(usuario.getBloqueadoHasta())) {
-            throw new BusinessException("Cuenta bloqueada temporalmente. Intenta de nuevo más tarde.");
+        if (usuario.getBloqueadoHasta() != null) {
+            if (LocalDateTime.now().isBefore(usuario.getBloqueadoHasta())) {
+                throw new BusinessException("Cuenta bloqueada temporalmente. Intenta de nuevo más tarde.");
+            }
+            usuario.desbloquear();
         }
         if (!usuario.getConfirmado()) {
             throw new BusinessException("Debes confirmar tu cuenta antes de iniciar sesión.");
         }
         try {
             authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.getCorreo(), request.getPassword()));
+                    new UsernamePasswordAuthenticationToken(usuario.getCorreo(), request.getPassword()));
         } catch (DisabledException e) {
             throw new BusinessException(CUENTA_INACTIVA);
         } catch (AuthenticationException e) {
             throw intentoFallido(usuario);
         }
-        usuario.setIntentosFallidos(0);
-        usuario.setBloqueadoHasta(null);
+        usuario.desbloquear();
         return abrir(usuario);
     }
 

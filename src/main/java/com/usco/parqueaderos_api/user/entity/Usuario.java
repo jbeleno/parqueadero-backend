@@ -72,6 +72,11 @@ public class Usuario {
     @Column(name = "archivado_por_usuario_id")
     private Long archivadoPorUsuarioId;
 
+    public void desbloquear() {
+        intentosFallidos = 0;
+        bloqueadoHasta = null;
+    }
+
     /** Una cuenta INACTIVA o ARCHIVADA no abre sesión ni mantiene la que tenía. */
     public boolean puedeEntrar() {
         String nombre = estado == null ? null : estado.getNombre();

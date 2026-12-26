@@ -58,9 +58,7 @@ public class UsuarioService {
 
     @Transactional
     public UsuarioDTO save(UsuarioDTO dto) {
-        if (usuarioRepository.existsByCorreo(dto.getCorreo())) {
-            throw new DuplicateResourceException("Ya existe un usuario con el correo: " + dto.getCorreo());
-        }
+        exigirCorreoLibre(dto.getCorreo());
         if (dto.getPassword() == null || dto.getPassword().isBlank()) {
             throw new BusinessException("La password es obligatoria al crear un usuario");
         }
@@ -88,6 +86,7 @@ public class UsuarioService {
         Usuario usuario = accesible(id);
         exigirCambiosPermitidos(usuario, dto);
 
+        if (!usuario.getCorreo().equalsIgnoreCase(dto.getCorreo())) exigirCorreoLibre(dto.getCorreo());
         usuario.setCorreo(dto.getCorreo());
         if (dto.getPersonaId() != null) usuario.setPersona(porId(personaRepository, "Persona", dto.getPersonaId()));
         if (dto.getEstadoId() != null) usuario.setEstado(porId(estadoRepository, "Estado", dto.getEstadoId()));
@@ -104,6 +103,12 @@ public class UsuarioService {
         Usuario usuario = porId(usuarioRepository, "Usuario", id);
         acceso.exigirCuenta(usuario);
         return usuario;
+    }
+
+    private void exigirCorreoLibre(String correo) {
+        if (usuarioRepository.existsByCorreoIgnoreCase(correo)) {
+            throw new DuplicateResourceException("Ya existe un usuario con el correo: " + correo);
+        }
     }
 
     private void exigirCambiosPermitidos(Usuario usuario, UsuarioDTO dto) {

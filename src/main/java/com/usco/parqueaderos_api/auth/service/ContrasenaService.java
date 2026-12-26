@@ -29,7 +29,7 @@ public class ContrasenaService {
     /** Responde lo mismo exista o no el correo. */
     @Transactional
     public String olvidePassword(PinRequest request) {
-        usuarioRepository.findByCorreo(request.getCorreo()).ifPresent(usuario -> {
+        usuarioRepository.findPorCorreo(request.getCorreo()).ifPresent(usuario -> {
             String pin = pinService.guardarPin(usuario);
             emailService.enviarRecuperacionPassword(usuario.getCorreo(), usuario.getPersona().nombreCompleto(), pin);
         });
@@ -67,6 +67,7 @@ public class ContrasenaService {
     public void poner(Usuario usuario, String nueva) {
         usuario.setPasswordHash(passwordEncoder.encode(nueva));
         usuario.setClaveCambiadaEn(Instant.now());
+        usuario.desbloquear();
         usuarioRepository.save(usuario);
         refreshTokenService.revocarTokensDeUsuario(usuario.getId());
     }

@@ -17,15 +17,25 @@ import java.util.Optional;
 
 @Repository
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
+    /** Sin distinguir mayúsculas; si dos cuentas viejas solo cambian en eso, la que está escrita igual. */
+    String POR_CORREO = "SELECT u FROM Usuario u WHERE UPPER(u.correo) = UPPER(:correo) " +
+            "ORDER BY CASE WHEN u.correo = :correo THEN 0 ELSE 1 END, u.id LIMIT 1";
+
+    /** Con el correo tal como está guardado, que es el que lleva la sesión. */
     @EntityGraph(attributePaths = "estado")
     Optional<Usuario> findByCorreo(String correo);
 
+    /** Con el correo que escribe una persona. */
+    @Query(POR_CORREO)
+    Optional<Usuario> findPorCorreo(@Param("correo") String correo);
+
     /** Con bloqueo de fila: dos intentos a la vez no pueden contar como uno. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT u FROM Usuario u WHERE u.correo = :correo")
+    @Query(POR_CORREO)
     Optional<Usuario> findByCorreoParaIntento(@Param("correo") String correo);
 
-    boolean existsByCorreo(String correo);
+    boolean existsByCorreoIgnoreCase(String correo);
+
     @Query("SELECT u.id FROM Usuario u WHERE u.persona.id = :personaId")
     List<Long> findIdsByPersonaId(@Param("personaId") Long personaId);
 

@@ -44,7 +44,7 @@ public class RegistroService {
 
     @Transactional
     public String registro(RegistroRequest request) {
-        if (usuarioRepository.existsByCorreo(request.getCorreo())) {
+        if (usuarioRepository.existsByCorreoIgnoreCase(request.getCorreo())) {
             throw new BusinessException("El correo ya está registrado");
         }
         Persona.exigirDocumentoPermitido(request.getNumeroDocumento());
@@ -89,7 +89,7 @@ public class RegistroService {
 
     @Transactional
     public String reenviarConfirmacion(PinRequest request) {
-        Usuario usuario = usuarioRepository.findByCorreo(request.getCorreo())
+        Usuario usuario = usuarioRepository.findPorCorreo(request.getCorreo())
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario", 0L));
         if (usuario.getConfirmado()) {
             throw new BusinessException("La cuenta ya está confirmada.");

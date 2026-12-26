@@ -25,6 +25,56 @@ class SesionTest extends ApiTestBase {
     }
 
     @Test
+    void pasadoElBloqueoSeCuentaDesdeCero() throws Exception {
+        Cuenta yo = bloqueada();
+        jdbc.update("UPDATE usuario SET bloqueado_hasta = bloqueado_hasta - interval '31 minutes' WHERE id = ?", yo.id());
+
+        assertThat(entrar(yo.correo(), "clave-equivocada").status()).isEqualTo(401);
+        assertThat(entrar(yo.correo(), CLAVE).status()).isEqualTo(200);
+    }
+
+    @Test
+    void recuperarLaClaveDesbloqueaLaCuenta() throws Exception {
+        Cuenta yo = bloqueada();
+
+        assertThat(llamar("POST", "/api/auth/resetear-password", null, Map.of("correo", yo.correo(),
+                "pin", pinDeRecuperacion(yo), "passwordNuevo", "otra-clave-larga")).status()).isEqualTo(200);
+        assertThat(entrar(yo.correo(), "otra-clave-larga").status()).isEqualTo(200);
+    }
+
+    @Test
+    void elCorreoNoDistingueMayusculas() throws Exception {
+        Cuenta yo = cuenta(a.empresa());
+        String mayusculas = yo.correo().toUpperCase();
+
+        assertThat(entrar(mayusculas, CLAVE).status()).isEqualTo(200);
+        assertThat(llamar("POST", "/api/auth/olvide-password", null, Map.of("correo", mayusculas)).status()).isEqualTo(200);
+        verify(emailService).enviarRecuperacionPassword(eq(yo.correo()), any(), any());
+        assertThat(llamar("POST", "/api/auth/registro", null, Map.of("nombre", "X", "apellido", "X", "tipoDocumento", "CC",
+                "numeroDocumento", unico(), "correo", mayusculas, "password", CLAVE)).status()).isEqualTo(422);
+    }
+
+    @Test
+    void dosCuentasViejasConElMismoCorreoEntranCadaUnaEnLaSuya() throws Exception {
+        Cuenta una = cuenta(a.empresa());
+        Cuenta otra = cuenta(b.empresa());
+        String mayusculas = una.correo().toUpperCase();
+        jdbc.update("UPDATE usuario SET correo = ? WHERE id = ?", mayusculas, otra.id());
+
+        assertThat(entrar(una.correo(), CLAVE).data().path("empresaId").asLong()).isEqualTo(a.empresa());
+        assertThat(entrar(mayusculas, CLAVE).data().path("empresaId").asLong()).isEqualTo(b.empresa());
+    }
+
+    @Test
+    void seSaleTambienConElTokenDeAccesoVencido() throws Exception {
+        Map<String, String> sesion = Map.of("refreshToken",
+                entrar(root.correo(), CLAVE).data().path("refreshToken").asString());
+
+        assertThat(llamar("POST", "/api/auth/logout", null, sesion).status()).isEqualTo(200);
+        assertThat(llamar("POST", "/api/auth/refresh", null, sesion).status()).isEqualTo(422);
+    }
+
+    @Test
     void unPinSeQuemaAlQuintoIntento() throws Exception {
         Cuenta yo = cuenta(a.empresa());
         String pin = pinDeRecuperacion(yo);
@@ -77,6 +127,13 @@ class SesionTest extends ApiTestBase {
         jdbc.update("UPDATE usuario SET correo = ? WHERE id = ?", unico() + "@local.test", yo.id());
 
         assertThat(get("/api/auth/me", yo).status()).isIn(401, 403);
+    }
+
+    private Cuenta bloqueada() throws Exception {
+        Cuenta cuenta = cuenta(a.empresa());
+        for (int i = 0; i < 5; i++) entrar(cuenta.correo(), "clave-equivocada");
+        assertThat(entrar(cuenta.correo(), CLAVE).status()).isEqualTo(422);
+        return cuenta;
     }
 
     private Respuesta entrar(String correo, String clave) throws Exception {

@@ -41,6 +41,7 @@ public class SecurityConfig {
                     "/api/auth/registro",
                     "/api/auth/login",
                     "/api/auth/refresh",
+                    "/api/auth/logout",
                     "/api/auth/confirmar-cuenta",
                     "/api/auth/reenviar-confirmacion",
                     "/api/auth/olvide-password",
