@@ -42,6 +42,9 @@ class PersonalEntreEmpresasTest extends ApiTestBase {
         assertThat(llamar("POST", "/api/dispositivos", encargado, enB).status()).isEqualTo(403);
         assertThat(llamar("PUT", "/api/dispositivos/" + ajeno, encargado, enA).status()).isEqualTo(403);
         assertThat(llamar("POST", "/api/dispositivos", encargado, enA).status()).isEqualTo(201);
+        assertThat(get("/api/dispositivos", encargado).status()).isEqualTo(200);
+        assertThat(get("/api/dispositivos", cuenta(b.empresa())).status()).as("un cliente").isEqualTo(403);
+        assertThat(get("/api/dispositivos/" + ajeno, cuenta(b.empresa())).status()).isEqualTo(403);
     }
 
     @Test
@@ -51,7 +54,7 @@ class PersonalEntreEmpresasTest extends ApiTestBase {
         long caja = crear("/api/cajas/abrir", cajeroB, Map.of("parqueaderoId", b.parqueadero(), "fondoInicial", 1));
 
         assertThat(get("/api/convenios/por-parqueadero/" + b.parqueadero(), encargado).status()).isEqualTo(403);
-        assertThat(get("/api/admin/asignaciones/usuario/" + cajeroB.id(), encargado).data().size()).isZero();
+        assertThat(get("/api/admin/asignaciones/usuario/" + cajeroB.id(), encargado).status()).isEqualTo(403);
         assertThat(get("/api/admin/audit-log/por-registro/caja/" + caja, encargado).data().size()).isZero();
         assertThat(get("/api/admin/audit-log/por-registro/caja/" + caja, root).data().size()).isPositive();
     }

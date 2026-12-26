@@ -39,6 +39,8 @@ class FotoDeCamaraTest extends ApiTestBase {
         assertThat(ancho(foto)).isEqualTo(1280);
         assertThat(foto(cuenta(b.empresa(), ADMIN)).getStatus()).isEqualTo(403);
         assertThat(subir(cuenta(b.empresa(), ADMIN), "f.jpg", imagen("jpg", 10, 10)).getStatus()).isEqualTo(403);
+        assertThat(foto(cuenta(a.empresa())).getStatus()).as("un cliente, que se registra solo").isEqualTo(403);
+        assertThat(foto(personal(a, OPERARIO_CAJA)).getStatus()).isEqualTo(200);
     }
 
     @Test

@@ -29,8 +29,10 @@ public class DispositivoService {
     private final SubSeccionRepository subSeccionRepository;
     private final ControlAcceso acceso;
 
+    /** Un cliente no: llevan la dirección de cada cámara y sensor. */
     @Transactional(readOnly = true)
     public List<DispositivoDTO> findAll() {
+        acceso.exigirOperador();
         return dispositivoRepository.findAll(acceso.<Dispositivo>visibles("parqueadero"), Sort.by("id"))
                 .stream().map(DispositivoService::toDTO).toList();
     }
@@ -38,7 +40,7 @@ public class DispositivoService {
     @Transactional(readOnly = true)
     public DispositivoDTO findById(Long id) {
         Dispositivo dispositivo = porId(dispositivoRepository, "Dispositivo", id);
-        acceso.exigirLectura(dispositivo.getParqueadero());
+        acceso.exigirGestion(dispositivo.getParqueadero());
         return toDTO(dispositivo);
     }
 

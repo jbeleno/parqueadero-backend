@@ -48,7 +48,7 @@ public class CamaraImageService {
     @Transactional(readOnly = true)
     public ImagenData getImagen(Long camaraId) {
         Camara camara = porId(camaraRepo, "Camara", camaraId);
-        acceso.exigirLectura(camara.parqueadero());
+        acceso.exigirGestion(camara.parqueadero());
         if (camara.getImagenPath() == null) {
             throw new ResourceNotFoundException("Imagen de camara", camaraId);
         }
