@@ -1,9 +1,14 @@
 package com.usco.parqueaderos_api.flujos;
 
 import com.usco.parqueaderos_api.soporte.ApiTestBase;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Value;
 
+import java.util.Base64;
+import java.util.Date;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -12,6 +17,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
 class SesionTest extends ApiTestBase {
+
+    @Value("${app.jwt.secret}") private String secreto;
 
     @Test
     void cincoClavesMalasBloqueanLaCuenta() throws Exception {
@@ -70,7 +77,11 @@ class SesionTest extends ApiTestBase {
         Map<String, String> sesion = Map.of("refreshToken",
                 entrar(root.correo(), CLAVE).data().path("refreshToken").asString());
 
-        assertThat(llamar("POST", "/api/auth/logout", null, sesion).status()).isEqualTo(200);
+        String vencido = Jwts.builder().subject(root.correo()).issuedAt(new Date(0)).expiration(new Date(1000))
+                .signWith(Keys.hmacShaKeyFor(Base64.getDecoder().decode(secreto))).compact();
+        assertThat(get("/api/auth/me", conToken(vencido)).status()).isEqualTo(403);
+
+        assertThat(llamar("POST", "/api/auth/logout", conToken(vencido), sesion).status()).isEqualTo(200);
         assertThat(llamar("POST", "/api/auth/refresh", null, sesion).status()).isEqualTo(422);
     }
 
@@ -127,6 +138,10 @@ class SesionTest extends ApiTestBase {
         jdbc.update("UPDATE usuario SET correo = ? WHERE id = ?", unico() + "@local.test", yo.id());
 
         assertThat(get("/api/auth/me", yo).status()).isIn(401, 403);
+    }
+
+    private Cuenta conToken(String token) {
+        return new Cuenta(root.id(), root.personaId(), root.correo(), token);
     }
 
     private Cuenta bloqueada() throws Exception {
