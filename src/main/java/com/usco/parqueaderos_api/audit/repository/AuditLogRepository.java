@@ -16,16 +16,7 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
 
     List<AuditLog> findByTablaAndRegistroIdOrderByFechaHoraDesc(String tabla, Long registroId);
 
-    Page<AuditLog> findByUsuarioIdOrderByFechaHoraDesc(Long usuarioId, Pageable pageable);
-
-    Page<AuditLog> findByEmpresaIdOrderByFechaHoraDesc(Long empresaId, Pageable pageable);
-
-    /**
-     * Busqueda con filtros opcionales. NATIVA + CAST porque PostgreSQL no infiere
-     * el tipo de placeholders NULL en JPQL puro y rompe con
-     * "could not determine data type of parameter".
-     * Mismo fix aplicado en ReportesSpecs (v45).
-     */
+    /** Con CAST porque PostgreSQL no infiere el tipo de un parámetro nulo. */
     @Query(value =
            "SELECT * FROM audit_log " +
            "WHERE (CAST(:tabla     AS VARCHAR)   IS NULL OR tabla       = :tabla) " +
