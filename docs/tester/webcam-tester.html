@@ -320,7 +320,7 @@ function renderCams() {
     const tipoBadge = `<span class="badge ${cam.tipo.toLowerCase()}">${cam.tipo}</span>`;
     row.innerHTML = `
       <input type="radio" name="cam" value="${cam.id}">
-      <span><strong>cam ${cam.id}</strong> — ${cam.name || "(sin nombre)"}</span>
+      <span><strong>cam ${cam.id}</strong> — ${texto(cam.name || "(sin nombre)")}</span>
       ${tipoBadge}
     `;
     row.querySelector("input").onchange = e => {
@@ -433,6 +433,7 @@ $("btn-ws-connect").onclick = () => {
   }
   const client = new StompJs.Client({
     webSocketFactory: () => new SockJS(WS),
+    connectHeaders: { Authorization: `Bearer ${state.token}` },
     debug: () => {},
     onConnect: () => {
       $("ws-status").textContent = `conectado · /topic/parqueadero/${state.parqueaderoId}`;
@@ -456,6 +457,12 @@ $("btn-ws-connect").onclick = () => {
   });
   state.stomp = client;
   client.activate();
+};
+
+const texto = valor => {
+  const nodo = document.createElement("span");
+  nodo.textContent = valor ?? "";
+  return nodo.innerHTML;
 };
 
 function handleEvent(evt) {
@@ -490,18 +497,18 @@ function renderPlaca(evt) {
   } else if (d.accion === "SALIDA_CONFIRMADA_FISICA") {
     detalle = `✓ Salida física confirmada · ticket #${d.ticketId} ya estaba cerrado por el operador`;
   } else if (d.accion === "ENTRADA_DUPLICADA") {
-    detalle = `🟡 Entrada duplicada · ${d.mensaje}`;
+    detalle = `🟡 Entrada duplicada · ${texto(d.mensaje)}`;
   } else if (d.accion === "SALIDA_SIN_TICKET") {
-    detalle = `🔴 Salida sin entrada previa · ${d.mensaje}`;
+    detalle = `🔴 Salida sin entrada previa · ${texto(d.mensaje)}`;
   } else if (d.accion === "SOLO_DETECCION") {
     detalle = `⚪ Solo seguridad · sin acción`;
   } else if (d.accion === "ERROR") {
-    detalle = `❌ Error: ${d.mensaje}`;
+    detalle = `❌ Error: ${texto(d.mensaje)}`;
   }
 
   div.innerHTML = `
     <div class="ts">${new Date(d.detectedAt || Date.now()).toLocaleTimeString()} · cam ${d.cameraId}</div>
-    <div class="placa-text">${d.placa}</div>
+    <div class="placa-text">${texto(d.placa)}</div>
     <div class="small">${tipoBadge} · confianza: ${(d.confianza * 100).toFixed(0)}%</div>
     <div class="small" style="margin-top:6px">${detalle}</div>
   `;
