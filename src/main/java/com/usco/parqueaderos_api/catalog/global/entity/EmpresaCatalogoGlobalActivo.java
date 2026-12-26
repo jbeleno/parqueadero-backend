@@ -7,15 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
-/**
- * Tabla puente: cada empresa decide cuales items canonicos de cada catalogo
- * global acepta. v50 Sprint 1.
- *
- * Si una empresa NO tiene filas para un {@code catalogo} dado, acepta TODOS
- * los globales activos por default (retrocompat).
- *
- * Si tiene 1+ filas, solo acepta los que estan marcados con activo=true.
- */
+/** Qué opciones de un catálogo global acepta una empresa. La que no ha elegido ninguna las acepta todas. */
 @Entity
 @Table(name = "empresa_catalogo_global_activo", uniqueConstraints = {
     @UniqueConstraint(name = "uq_emp_cat_global", columnNames = {"empresa_id", "catalogo", "item_id"})

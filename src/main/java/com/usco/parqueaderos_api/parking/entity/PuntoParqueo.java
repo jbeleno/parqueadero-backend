@@ -12,6 +12,7 @@ import lombok.NoArgsConstructor;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.Polygon;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -68,17 +69,16 @@ public class PuntoParqueo extends BaseEntity implements Archivable {
     @Column(columnDefinition = "TEXT")
     private String observaciones;
 
-    // v49 Fase 5 (completar): cols faltantes
     @Column(name = "numero_visible", length = 20)
     private String numeroVisible;
     @Column(name = "coordenadas_layout_x", precision = 10, scale = 2)
-    private java.math.BigDecimal coordenadasLayoutX;
+    private BigDecimal coordenadasLayoutX;
     @Column(name = "coordenadas_layout_y", precision = 10, scale = 2)
-    private java.math.BigDecimal coordenadasLayoutY;
+    private BigDecimal coordenadasLayoutY;
     @Column(name = "ancho_metros", precision = 5, scale = 2)
-    private java.math.BigDecimal anchoMetros;
+    private BigDecimal anchoMetros;
     @Column(name = "largo_metros", precision = 5, scale = 2)
-    private java.math.BigDecimal largoMetros;
+    private BigDecimal largoMetros;
     @Column(name = "con_techo")
     private Boolean conTecho;
     @Column(name = "con_carga_electrica")

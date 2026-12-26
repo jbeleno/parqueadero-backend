@@ -7,12 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
-/**
- * Catalogo de niveles de severidad para audit_log. v49 Fase 9.
- *
- * INFO (0), WARN (1), CRITICAL (2), DEBUG (-1) por defecto.
- * SUPER_ADMIN puede agregar mas niveles propios.
- */
+/** Catálogo de gravedades: DEBUG, INFO, WARN y CRITICAL. */
 @Entity
 @Table(name = "nivel_audit_log")
 @Data

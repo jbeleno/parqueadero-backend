@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -33,11 +34,7 @@ public class Empresa extends BaseEntity implements Archivable {
     @JoinColumn(name = "estado_id", nullable = false)
     private Estado estado;
 
-    /**
-     * Modo de operacion: FORMAL (DIAN, IVA, factura electronica)
-     * o INFORMAL (parqueadero de barrio, sin IVA, recibo simple).
-     * Default INFORMAL para compatibilidad con datos existentes.
-     */
+    /** FORMAL: factura con IVA y resolución de la DIAN. INFORMAL: recibo simple. */
     @Column(name = "modo_operacion", length = 20)
     private String modoOperacion = "INFORMAL"; // FORMAL | INFORMAL
 
@@ -70,7 +67,6 @@ public class Empresa extends BaseEntity implements Archivable {
     @Column(name = "logo_url", length = 300)
     private String logoUrl;
 
-    // v49 Fase 5 (completar): cols faltantes del plan
     @Column(name = "digito_verificacion", length = 2)
     private String digitoVerificacion;
     @Column(name = "razon_social", length = 300)
@@ -80,7 +76,7 @@ public class Empresa extends BaseEntity implements Archivable {
     @Column(name = "representante_legal_persona_id")
     private Long representanteLegalPersonaId;
     @Column(name = "fecha_constitucion")
-    private java.time.LocalDate fechaConstitucion;
+    private LocalDate fechaConstitucion;
     @Column(name = "zona_horaria_id")
     private Long zonaHorariaId;
     @Column(name = "email_facturacion", length = 200)

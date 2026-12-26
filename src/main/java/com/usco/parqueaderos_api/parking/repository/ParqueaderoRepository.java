@@ -32,9 +32,6 @@ public interface ParqueaderoRepository extends JpaRepository<Parqueadero, Long>,
     @Query("SELECT p.empresa.id FROM Parqueadero p WHERE p.id = :id")
     Optional<Long> findEmpresaId(@Param("id") Long id);
 
-    List<Parqueadero> findByIdIn(List<Long> ids);
-    List<Parqueadero> findByCiudadId(Long ciudadId);
-
     interface Cercano {
         Long getId();
         double getMetros();

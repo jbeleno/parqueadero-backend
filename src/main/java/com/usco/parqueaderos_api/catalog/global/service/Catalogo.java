@@ -12,7 +12,6 @@ import java.util.function.Supplier;
 import static com.usco.parqueaderos_api.catalog.global.service.CamposCatalogo.booleano;
 import static com.usco.parqueaderos_api.catalog.global.service.CamposCatalogo.entero;
 import static com.usco.parqueaderos_api.catalog.global.service.CamposCatalogo.texto;
-import static com.usco.parqueaderos_api.common.util.Buscar.porId;
 
 /** @param propios los campos que solo tiene este catálogo y cómo se rellena cada uno */
 public record Catalogo<T extends ItemCatalogo>(String ruta, String tabla, ItemCatalogoRepository<T> repositorio,

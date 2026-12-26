@@ -8,11 +8,7 @@ import org.springframework.stereotype.Component;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
-/**
- * Convierte entidades JPA a DTOs de configuracion. Sin logica de persistencia
- * ni reglas de negocio, solo mapeo. Usa ParkingConfigCodec para los campos
- * que viven como JSON en BD.
- */
+/** De las tablas al diseño que pinta el front. */
 @Component
 @RequiredArgsConstructor
 public class ParkingConfigMapper {

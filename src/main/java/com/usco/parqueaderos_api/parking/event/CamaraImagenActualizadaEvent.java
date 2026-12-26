@@ -4,14 +4,7 @@ import org.springframework.context.ApplicationEvent;
 
 import java.time.LocalDateTime;
 
-/**
- * Se publica cuando una camara recibe una nueva imagen. El listener emite
- * CAMERA_IMAGE_UPDATED en /topic/parqueadero/{id}.
- *
- * Nota: ApplicationEvent.getTimestamp() ya existe y es final. Por eso
- * el campo de timestamp del frame se llama "imagenTimestamp" para evitar
- * el conflicto en la herencia.
- */
+/** Una cámara subió una imagen nueva. */
 public class CamaraImagenActualizadaEvent extends ApplicationEvent {
 
     private final Long camaraId;

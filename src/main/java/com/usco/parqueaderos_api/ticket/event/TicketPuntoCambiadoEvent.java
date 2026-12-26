@@ -2,14 +2,7 @@ package com.usco.parqueaderos_api.ticket.event;
 
 import org.springframework.context.ApplicationEvent;
 
-/**
- * Se publica cuando un ticket EN_CURSO cambia de punto de parqueo
- * (operador lo mueve desde el front porque el carro se estaciono en otro
- * cubiculo distinto al asignado automaticamente por OCR).
- *
- * El listener emite dos SPOT_STATUS_CHANGE (viejo = free, nuevo = occupied)
- * y un OCUPACION_ACTUALIZADA en /topic/parqueadero/{id}.
- */
+/** Un vehículo que está dentro cambió de punto. */
 public class TicketPuntoCambiadoEvent extends ApplicationEvent {
 
     private final Long ticketId;

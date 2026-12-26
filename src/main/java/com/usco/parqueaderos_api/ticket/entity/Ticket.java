@@ -51,13 +51,7 @@ public class Ticket extends BaseEntity {
     @Column(name = "fecha_hora_salida")
     private LocalDateTime fechaHoraSalida;
 
-    /**
-     * Cuando la camara SALIDA confirma fisicamente que el vehiculo cruzo.
-     * Puede ser igual o posterior a fechaHoraSalida si el ticket se cerro
-     * manualmente antes de que el carro pasara por la camara. Solo se setea
-     * la primera vez que la camara lo ve; reentradas en la ventana de
-     * cooldown no la sobreescriben.
-     */
+    /** Cuándo lo vio salir la cámara, que puede ser después de cobrar. */
     @Column(name = "fecha_hora_salida_fisica")
     private LocalDateTime fechaHoraSalidaFisica;
 
@@ -67,11 +61,7 @@ public class Ticket extends BaseEntity {
     @Column(name = "monto_calculado")
     private Double montoCalculado;
 
-    /**
-     * Suscripcion que cubrio el ticket (MENSUAL / PASE_DIA / ABONO_PREPAGO).
-     * NULL si fue cobro normal con tarifa. Util para reportes de fuente de
-     * ingresos: cuanto entro por suscripciones vs tickets esporadicos.
-     */
+    /** La suscripción que lo cubrió. Vacía si se cobró con tarifa. */
     @Column(name = "suscripcion_id")
     private Long suscripcionId;
 
@@ -93,11 +83,7 @@ public class Ticket extends BaseEntity {
     @Column(name = "cerrado_por_usuario_id")
     private Long cerradoPorUsuarioId;
 
-    /**
-     * Snapshot del valor/unidad/Modelo B de la tarifa al momento de la entrada.
-     * Si el operador cambia la tarifa entre entrada y salida, el cobro respeta
-     * el valor de entrada (anti-fraude / consistencia regulatoria).
-     */
+    /** La tarifa de cuando entró: se cobra esa aunque cambie mientras está dentro. */
     @Column(name = "tarifa_valor_snapshot")
     private Double tarifaValorSnapshot;
     @Column(name = "tarifa_unidad_snapshot", length = 50)

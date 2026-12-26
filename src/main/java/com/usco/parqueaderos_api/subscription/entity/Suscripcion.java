@@ -1,23 +1,21 @@
 package com.usco.parqueaderos_api.subscription.entity;
 
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
+import com.usco.parqueaderos_api.parking.entity.PuntoParqueo;
 import com.usco.parqueaderos_api.tariff.entity.Tarifa;
 import com.usco.parqueaderos_api.vehicle.entity.Vehiculo;
 import jakarta.persistence.*;
+import jakarta.persistence.Column;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Suscripcion de un vehiculo a un parqueadero. Cubre tres modelos:
- * - MENSUAL: paga $X, entra/sale libre durante 30 dias.
- * - PASE_DIA: paga $X, 24 horas de uso libre desde la compra.
- * - ABONO_PREPAGO: carga $X de saldo, se descuenta por cada salida.
- *
- * Solo puede haber UNA suscripcion ACTIVA del mismo tipo por (vehiculo, parqueadero).
- * Garantizado por indice unico parcial en BD.
+ * Mensualidad, pase de un día o saldo prepago de un vehículo en un parqueadero.
+ * Una sola activa de cada tipo por vehículo y parqueadero.
  */
 @Entity
 @Table(name = "suscripcion")
@@ -64,14 +62,10 @@ public class Suscripcion {
     @Column(name = "saldo_restante")
     private Double saldoRestante;
 
-    /**
-     * Punto fijo asignado al duenio de la suscripcion (oficinas, conjuntos).
-     * NULL = sin reserva (cliente entra a cualquier punto disponible).
-     * Si esta seteado, ese punto queda bloqueado para uso externo durante la vigencia.
-     */
+    /** Punto que nadie más puede ocupar mientras dure. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "punto_parqueo_reservado_id")
-    private com.usco.parqueaderos_api.parking.entity.PuntoParqueo puntoParqueoReservado;
+    private PuntoParqueo puntoParqueoReservado;
 
     /** Optimistic lock para evitar race en descuento de saldo. */
     @Version
@@ -92,17 +86,16 @@ public class Suscripcion {
     @Column(name = "cancelado_en")
     private LocalDateTime canceladoEn;
 
-    // v49 Fase 5 (completar): contrato + auto-renovacion + descuento
-    @jakarta.persistence.Column(name = "numero_contrato", length = 100)
+    @Column(name = "numero_contrato", length = 100)
     private String numeroContrato;
-    @jakarta.persistence.Column(name = "archivo_contrato_url", length = 500)
+    @Column(name = "archivo_contrato_url", length = 500)
     private String archivoContratoUrl;
-    @jakarta.persistence.Column(name = "motivo_cancelacion", columnDefinition = "TEXT")
+    @Column(name = "motivo_cancelacion", columnDefinition = "TEXT")
     private String motivoCancelacion;
-    @jakarta.persistence.Column(name = "auto_renovar")
+    @Column(name = "auto_renovar")
     private Boolean autoRenovar;
-    @jakarta.persistence.Column(name = "notificar_proximidad_vencimiento")
+    @Column(name = "notificar_proximidad_vencimiento")
     private Boolean notificarProximidadVencimiento;
-    @jakarta.persistence.Column(name = "descuento_pronto_pago_porcentaje", precision = 5, scale = 2)
-    private java.math.BigDecimal descuentoProntoPagoPorcentaje;
+    @Column(name = "descuento_pronto_pago_porcentaje", precision = 5, scale = 2)
+    private BigDecimal descuentoProntoPagoPorcentaje;
 }

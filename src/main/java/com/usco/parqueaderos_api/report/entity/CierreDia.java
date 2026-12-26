@@ -11,10 +11,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/**
- * Cierre de caja del dia por parqueadero. Snapshot generado por el job nocturno
- * a las 23:55. Permite reconciliacion del efectivo vs sistema.
- */
+/** Lo que cobró un parqueadero en un día según el sistema, para compararlo con el efectivo contado. */
 @Entity
 @Table(name = "cierre_dia",
        uniqueConstraints = @UniqueConstraint(columnNames = {"parqueadero_id", "fecha"}))

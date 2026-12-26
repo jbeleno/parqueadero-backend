@@ -4,11 +4,7 @@ import org.springframework.context.ApplicationEvent;
 
 import java.time.LocalDateTime;
 
-/**
- * Se publica cuando el sidecar OCR lee una placa en el frame de una camara.
- * El listener emite PLACA_DETECTADA en /topic/parqueadero/{id} para que el
- * front decida la accion segun tipoCamara (ENTRADA/SALIDA/SEGURIDAD).
- */
+/** Una cámara leyó una placa, y qué se hizo con ella. */
 public class PlacaDetectadaEvent extends ApplicationEvent {
 
     private final Long camaraId;
@@ -18,9 +14,6 @@ public class PlacaDetectadaEvent extends ApplicationEvent {
     private final Double confianza;      // 0..1
     private final LocalDateTime detectedAt;
 
-    // Resultado de la accion automatica de TicketAutoService.
-    // accion: ENTRADA_REGISTRADA | ENTRADA_DUPLICADA | SALIDA_REGISTRADA
-    //         | SALIDA_SIN_TICKET | SOLO_DETECCION | ERROR
     private final String accion;
     private final Long ticketId;            // null si no se afecto ningun ticket
     private final Long vehiculoId;          // null si no se resolvio veh

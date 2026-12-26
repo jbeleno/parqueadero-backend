@@ -47,7 +47,8 @@ public class SaldoService {
     public SuscripcionDTO abonar(Long vehiculoId, Long parqueaderoId, Long tarifaId, double monto) {
         Optional<Suscripcion> activo = suscripcionRepo.findAbonoActivoForUpdate(vehiculoId, parqueaderoId);
         if (activo.isEmpty()) {
-            SuscripcionDTO nueva = suscripciones.crear(vehiculoId, parqueaderoId, tarifaId, TipoSuscripcion.ABONO_PREPAGO, monto, null);
+            SuscripcionDTO nueva = suscripciones.crear(vehiculoId, parqueaderoId, tarifaId,
+                    TipoSuscripcion.ABONO_PREPAGO, monto, null);
             return mapper.resumen(suscripcionRepo.getReferenceById(nueva.getId()));
         }
         acceso.exigirGestion(activo.get().getParqueadero());

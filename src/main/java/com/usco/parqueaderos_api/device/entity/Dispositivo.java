@@ -6,11 +6,14 @@ import com.usco.parqueaderos_api.common.entity.BaseEntity;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.entity.SubSeccion;
 import jakarta.persistence.*;
+import jakarta.persistence.Column;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import org.locationtech.jts.geom.Point;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "dispositivo")
@@ -49,37 +52,35 @@ public class Dispositivo extends BaseEntity {
     @Column(columnDefinition = "geometry(Point,4326)")
     private Point coordenada;
 
-    // v49 Fase 10: soft-delete uniforme (archivado_en + actor)
-    @jakarta.persistence.Column(name = "archivado_en")
-    private java.time.LocalDateTime archivadoEn;
+    @Column(name = "archivado_en")
+    private LocalDateTime archivadoEn;
 
-    @jakarta.persistence.Column(name = "archivado_por_usuario_id")
+    @Column(name = "archivado_por_usuario_id")
     private Long archivadoPorUsuarioId;
 
-    @jakarta.persistence.Column(length = 100)
+    @Column(length = 100)
     private String marca;
-    @jakarta.persistence.Column(length = 100)
+    @Column(length = 100)
     private String modelo;
-    @jakarta.persistence.Column(length = 100)
+    @Column(length = 100)
     private String serial;
-    @jakarta.persistence.Column(name = "firmware_version", length = 50)
+    @Column(name = "firmware_version", length = 50)
     private String firmwareVersion;
-    @jakarta.persistence.Column(name = "ultima_lectura")
-    private java.time.LocalDateTime ultimaLectura;
+    @Column(name = "ultima_lectura")
+    private LocalDateTime ultimaLectura;
 
-    // v49 Fase 5 (completar): cols faltantes
-    @jakarta.persistence.Column(name = "mac_address", length = 17)
+    @Column(name = "mac_address", length = 17)
     private String macAddress;
-    @jakarta.persistence.Column(name = "ip_local", length = 45)
+    @Column(name = "ip_local", length = 45)
     private String ipLocal;
-    @jakarta.persistence.Column
+    @Column
     private Integer puerto;
-    @jakarta.persistence.Column(name = "fecha_instalacion")
-    private java.time.LocalDate fechaInstalacion;
-    @jakarta.persistence.Column(name = "fecha_ultima_revision")
-    private java.time.LocalDate fechaUltimaRevision;
-    @jakarta.persistence.Column(name = "protocolo_comunicacion", length = 50)
+    @Column(name = "fecha_instalacion")
+    private LocalDate fechaInstalacion;
+    @Column(name = "fecha_ultima_revision")
+    private LocalDate fechaUltimaRevision;
+    @Column(name = "protocolo_comunicacion", length = 50)
     private String protocoloComunicacion;
-    @jakarta.persistence.Column(name = "tipo_acceso_id")
+    @Column(name = "tipo_acceso_id")
     private Long tipoAccesoId;
 }

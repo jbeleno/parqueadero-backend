@@ -91,7 +91,9 @@ public class ReporteParametrizableService {
         Map<String, Object> valores = new HashMap<>();
         if (definicion.getFiltrosJson() == null) return valores;
         for (JsonNode filtro : json.readTree(definicion.getFiltrosJson())) {
-            if (filtro.has("default")) valores.put(filtro.path("clave").asString(), json.convertValue(filtro.get("default"), Object.class));
+            if (filtro.has("default")) {
+                valores.put(filtro.path("clave").asString(), json.convertValue(filtro.get("default"), Object.class));
+            }
         }
         return valores;
     }

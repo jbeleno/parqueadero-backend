@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.databind.ser.std.ToStringSerializer;
+import java.sql.Date;
 
 @Configuration
 public class JacksonConfig {
@@ -13,6 +14,6 @@ public class JacksonConfig {
     @Bean
     JsonMapperBuilderCustomizer sqlDateAsIsoDay() {
         return builder -> builder.addModule(
-                new SimpleModule().addSerializer(java.sql.Date.class, ToStringSerializer.instance));
+                new SimpleModule().addSerializer(Date.class, ToStringSerializer.instance));
     }
 }

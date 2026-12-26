@@ -14,13 +14,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-/**
- * Asignacion granular de un usuario a un parqueadero con un rol especifico.
- * Permite que OPERARIO_CAJA y ADMIN_PARQUEADERO operen en N parqueaderos
- * dentro de la empresa de su ADMIN.
- *
- * Composite PK (usuario, parqueadero, rol).
- */
+/** Con qué rol trabaja una persona en un parqueadero. Puede trabajar en varios de su empresa. */
 @Entity
 @Table(name = "usuario_parqueadero",
        indexes = {

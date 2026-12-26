@@ -59,10 +59,7 @@ public class Tarifa extends BaseEntity {
     @Column(name = "valor_minimo")
     private Double valorMinimo = 0.0;
 
-    /**
-     * Cuantos minutos cubre el valor_minimo. Despues de este umbral, se suma
-     * la tarifa normal (por hora/fraccion/dia) sobre los minutos excedentes.
-     */
+    /** Hasta cuándo basta el mínimo. */
     @Column(name = "minutos_cubiertos_por_minimo")
     private Integer minutosCubiertosPorMinimo = 0;
 
@@ -75,16 +72,8 @@ public class Tarifa extends BaseEntity {
     private Double precioPaseDia;
 
     /**
-     * Si TRUE: el valor minimo es la tarifa de estadia corta. Pasado
-     * minutos_cubiertos_por_minimo, se cobra la TARIFA NORMAL COMPLETA en su
-     * lugar (no se suma al minimo). Modo "umbral / reemplazo".
-     *
-     * Si FALSE (default): el minimo + tarifa_normal(excedente) se suman.
-     * Modelo aditivo clasico (Modelo B).
-     *
-     * Ejemplo con valorMinimo=2000, cubre=5, valor=3000/h:
-     *   modo aditivo (false): 60min -> 2000 + ceil(55/60)*3000 = 5000
-     *   modo reemplazo (true): 60min -> ceil(60/60)*3000 = 3000  (el minimo desaparece)
+     * Con mínimo 2000, que cubre 5 minutos, y 3000 la hora, una hora cuesta 5000 (false: mínimo más excedente) o 3000
+     * (true: el mínimo desaparece).
      */
     @Column(name = "valor_minimo_reemplaza")
     private Boolean valorMinimoReemplaza = false;

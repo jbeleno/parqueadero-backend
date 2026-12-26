@@ -1,10 +1,6 @@
 package com.usco.parqueaderos_api.subscription.entity;
 
-/**
- * Tipo de movimiento sobre el saldo de una suscripcion ABONO_PREPAGO.
- * Categoriza para reportes financieros (separar carga real del cliente
- * de ajustes manuales del operador, reversos, etc).
- */
+/** Por qué cambió el saldo: distingue lo que puso el cliente de lo que corrigió el operador. */
 public enum TipoMovimiento {
     /** Cliente carga saldo (monto > 0). */
     ABONO,

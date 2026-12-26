@@ -7,15 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-/**
- * Historial de ejecuciones de reportes. v49 Fase 8.
- *
- * Cada vez que un usuario ejecuta un reporte, se registra aqui con
- * sus parametros, duracion y resultado. Util para:
- *  - Auditoria de quien ejecuto que
- *  - Detectar reportes lentos (sort by duracion_ms)
- *  - Detectar errores recurrentes
- */
+/** Quién ejecutó qué reporte, con qué parámetros, cuánto tardó y si falló. */
 @Entity
 @Table(name = "reporte_ejecutado")
 @Data

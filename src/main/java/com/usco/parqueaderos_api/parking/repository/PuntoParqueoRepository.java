@@ -31,16 +31,10 @@ public interface PuntoParqueoRepository extends JpaRepository<PuntoParqueo, Long
     @EntityGraph(attributePaths = {"subSeccion", "tipoPuntoParqueo", "estado"})
     List<PuntoParqueo> findAll(Specification<PuntoParqueo> filtro, Sort orden);
 
-    List<PuntoParqueo> findBySubSeccionId(Long subSeccionId);
-    List<PuntoParqueo> findBySubSeccionIdIn(List<Long> subSeccionIds);
     @EntityGraph(attributePaths = {"tipoPuntoParqueo", "estado"})
     List<PuntoParqueo> findBySubSeccionIdInAndEstadoNombreNot(List<Long> subSeccionIds, String estadoNombre);
 
-    /**
-     * Bloqueo pesimista (FOR UPDATE) sobre el punto de parqueo.
-     * Usar dentro de @Transactional al crear un ticket para serializar
-     * intentos concurrentes de ocupar el mismo punto.
-     */
+    /** Con bloqueo: dos entradas a la vez no toman el mismo punto. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT pp FROM PuntoParqueo pp WHERE pp.id = :id")
     Optional<PuntoParqueo> findByIdForUpdate(@Param("id") Long id);

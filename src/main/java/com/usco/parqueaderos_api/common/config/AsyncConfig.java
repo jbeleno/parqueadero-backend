@@ -1,6 +1,7 @@
 package com.usco.parqueaderos_api.common.config;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler;
 import org.springframework.aop.interceptor.SimpleAsyncUncaughtExceptionHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,18 +11,9 @@ import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 import java.util.concurrent.Executor;
+import java.util.concurrent.ThreadPoolExecutor;
 
-/**
- * Configura el thread pool usado por los @Async (incluyendo @TransactionalEventListener
- * con @Async). Sin esta configuracion Spring usa SimpleAsyncTaskExecutor que crea un
- * thread nuevo por cada evento — bajo carga el JVM se queda sin threads.
- *
- * Tamaños conservadores: 4 core, 16 max, queue 100. Para 8 CPUs el host actual
- * tiene capacidad suficiente. Si el OCR (2.4s por imagen) se vuelve cuello de
- * botella se sube max. El nombre del bean "taskExecutor" es el que Spring usa por
- * defecto para resolver el executor; tambien resuelve el warning visto en logs:
- * "More than one TaskExecutor bean found within the context, and none is named 'taskExecutor'".
- */
+/** Hilos de los {@code @Async}. Se llama {@code taskExecutor} porque WebSocket registra otros y Spring elige por ese nombre. */
 @Configuration
 @EnableAsync
 @Slf4j
@@ -35,7 +27,7 @@ public class AsyncConfig implements AsyncConfigurer {
         executor.setMaxPoolSize(16);
         executor.setQueueCapacity(100);
         executor.setThreadNamePrefix("parq-async-");
-        executor.setRejectedExecutionHandler(new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
         executor.setWaitForTasksToCompleteOnShutdown(true);
         executor.setAwaitTerminationSeconds(30);
         executor.initialize();
@@ -49,7 +41,7 @@ public class AsyncConfig implements AsyncConfigurer {
     }
 
     @Override
-    public org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler() {
+    public AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler() {
         return new SimpleAsyncUncaughtExceptionHandler();
     }
 }

@@ -2,11 +2,13 @@ package com.usco.parqueaderos_api.common.config;
 
 import com.usco.parqueaderos_api.common.dto.Pagina;
 import com.usco.parqueaderos_api.common.web.IdPeticionFilter;
+import com.usco.parqueaderos_api.idempotencia.IdempotenciaFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -28,11 +30,7 @@ public class CorsConfig {
         config.setAllowCredentials(true);
         // Hosts exactos configurados via env (front prod, etc.)
         config.setAllowedOrigins(allowedOrigins);
-        // Patrones SIEMPRE permitidos: localhost en cualquier puerto + 127.0.0.1.
-        // Util para herramientas de demo (docs/tester/webcam-tester.html con
-        // `python3 -m http.server`) sin tocar el env var cada vez. Con
-        // setAllowCredentials(true) Spring NO permite '*' como origen, pero
-        // SI permite patrones via setAllowedOriginPatterns.
+        // Localhost siempre vale, para abrir docs/tester desde cualquier puerto.
         config.setAllowedOriginPatterns(List.of(
             "http://localhost:[*]",
             "http://127.0.0.1:[*]",
@@ -40,7 +38,8 @@ public class CorsConfig {
         ));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setExposedHeaders(List.of("Authorization", Pagina.TOTAL, IdPeticionFilter.CABECERA, "Idempotent-Replayed"));
+        config.setExposedHeaders(List.of("Authorization", Pagina.TOTAL, IdPeticionFilter.CABECERA, IdempotenciaFilter.REPETIDA,
+                HttpHeaders.CONTENT_DISPOSITION, "X-Reporte-Filas"));
         config.setMaxAge(3600L);
 
         source.registerCorsConfiguration("/**", config);

@@ -7,18 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
-/**
- * Definicion de un reporte parametrizable. v49 Fase 8.
- *
- * Reemplaza ReportesSpecs.java hardcoded: ahora cualquier SUPER_ADMIN
- * puede agregar reportes via INSERT (o endpoint futuro) sin recompilar.
- *
- * empresa_id NULL = reporte GLOBAL (disponible para todas las empresas).
- * empresa_id NOT NULL = reporte custom de UNA empresa.
- *
- * sql_template usa parametros nombrados :nombre. El service los
- * resuelve via NamedParameterJdbcTemplate (anti-SQL-injection).
- */
+/** Un reporte: su consulta y sus parámetros con nombre. Sin empresa vale para todas. */
 @Entity
 @Table(name = "reporte_definicion")
 @Data

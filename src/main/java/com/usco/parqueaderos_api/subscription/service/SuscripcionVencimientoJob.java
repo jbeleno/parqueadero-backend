@@ -12,13 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Job que recorre periodicamente las suscripciones ACTIVAS cuya fecha_fin
- * ya paso y las marca como VENCIDA. Corre cada hora (cron configurable).
- *
- * El indice idx_suscripcion_vence (WHERE estado='ACTIVA' ON fecha_fin) hace
- * esta consulta O(log N) sin importar el numero de suscripciones historicas.
- */
+/** Cada hora pasa a VENCIDA lo que ya terminó. */
 @Component
 @RequiredArgsConstructor
 @Slf4j

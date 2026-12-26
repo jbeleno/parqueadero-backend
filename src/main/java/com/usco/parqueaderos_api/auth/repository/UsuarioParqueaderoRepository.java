@@ -19,8 +19,4 @@ public interface UsuarioParqueaderoRepository
 
     /** Asignaciones de un usuario (para administracion). */
     List<UsuarioParqueadero> findByUsuarioId(Long usuarioId);
-
-    /** Usuarios asignados a un parqueadero (operadores + admins parqueadero). */
-    @Query("SELECT up FROM UsuarioParqueadero up WHERE up.parqueadero.id = :parqueaderoId AND up.activo = TRUE")
-    List<UsuarioParqueadero> findActivasByParqueadero(@Param("parqueaderoId") Long parqueaderoId);
 }

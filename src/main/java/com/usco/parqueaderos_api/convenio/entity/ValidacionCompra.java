@@ -10,13 +10,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-/**
- * Comprobante de compra del comercio aplicado a un ticket. Inmutable
- * (event sourcing). El descuento se calcula al cerrar el ticket.
- *
- * Una sola ValidacionCompra por ticket (regla de negocio comun;
- * apilar varias se podria habilitar despues si el operador lo requiere).
- */
+/** La compra que da derecho al descuento. Una por ticket; el descuento se calcula al salir. */
 @Entity
 @Table(name = "validacion_compra")
 @Data

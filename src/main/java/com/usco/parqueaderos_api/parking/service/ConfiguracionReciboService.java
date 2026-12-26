@@ -9,7 +9,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-
 import static com.usco.parqueaderos_api.common.util.Buscar.porId;
 
 /** Lo que cada parqueadero escribe en sus recibos. Al cambiarlo, lo que no viene se queda como estaba. */

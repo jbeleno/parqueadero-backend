@@ -3,10 +3,7 @@ package com.usco.parqueaderos_api.reservation.event;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
-/**
- * Reserva pasada a CANCELADA / EXPIRADA o eliminada. El punto asociado
- * (si lo tenia) queda libre y el frontend debe refrescar su estado.
- */
+/** Una reserva se canceló, venció o se borró: su punto puede quedar libre. */
 @Getter
 public class ReservaCanceladaEvent extends ApplicationEvent {
 

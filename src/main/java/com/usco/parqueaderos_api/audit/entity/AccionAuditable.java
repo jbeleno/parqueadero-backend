@@ -7,16 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
-/**
- * Catalogo de acciones auditables. v49 Fase 9.
- *
- * Reemplaza el VARCHAR libre {@code audit_log.accion} por una FK a este
- * catalogo, permitiendo que SUPER_ADMIN agregue nuevas acciones sin
- * recompilar y que los reportes filtren por ID estable.
- *
- * La columna {@code accion} (string) sigue existiendo en audit_log para
- * compatibilidad — se llenan AMBAS al crear un registro nuevo.
- */
+/** Catálogo de acciones de auditoría. {@code audit_log} guarda también el nombre de la acción en texto. */
 @Entity
 @Table(name = "accion_auditable")
 @Data

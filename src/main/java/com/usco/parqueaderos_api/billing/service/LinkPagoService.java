@@ -12,16 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Locale;
 import java.util.UUID;
 
-/**
- * Stub local de generacion de link de pago. NO integra con pasarela real
- * todavia (Wompi/PSE/Mercado Pago). Genera una referencia y URL placeholder
- * para que el front pueda implementar el flujo end-to-end mientras se
- * decide el proveedor.
- *
- * El webhook real (cuando se integre) creara un Pago COMPLETADO via
- * PagoService.save y se acoplara al flujo existente de
- * "factura PAGADA cuando suma cubre el total".
- */
+/** Enlace de pago de mentira, para montar la pantalla: inventa la referencia y la URL y no cobra nada. */
 @Service
 @RequiredArgsConstructor
 public class LinkPagoService {

@@ -30,7 +30,8 @@ public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
 
     @EntityGraph(attributePaths = {"persona", "tipoVehiculo"})
     @Query("SELECT v FROM Vehiculo v WHERE v.persona.id = :personaId" + NO_ARCHIVADO)
-    Page<Vehiculo> findDePersona(@Param("personaId") Long personaId, @Param("incluirArchivados") boolean incluirArchivados, Pageable pagina);
+    Page<Vehiculo> findDePersona(@Param("personaId") Long personaId,
+                                 @Param("incluirArchivados") boolean incluirArchivados, Pageable pagina);
 
     /** Los que han tenido un ticket o una reserva en algún parqueadero de la empresa. */
     @EntityGraph(attributePaths = {"persona", "tipoVehiculo"})

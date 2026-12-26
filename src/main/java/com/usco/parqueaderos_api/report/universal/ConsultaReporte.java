@@ -6,6 +6,7 @@ import jakarta.persistence.Query;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -64,7 +65,7 @@ public class ConsultaReporte {
             case null -> null;
             case Timestamp momento -> momento.toLocalDateTime().toString();
             case LocalDateTime momento -> momento.toString();
-            case java.sql.Date dia -> dia.toLocalDate().toString();
+            case Date dia -> dia.toLocalDate().toString();
             default -> valor;
         };
     }

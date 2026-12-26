@@ -11,14 +11,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-/**
- * Movimiento inmutable de una caja. Event sourcing. Cada operacion que
- * cambia el saldo del cajon queda registrada con: tipo, monto (+/-),
- * pago asociado (si aplica), motivo, usuario que ejecuto, y snapshot del
- * saldo resultante.
- *
- * Nunca se borra ni se modifica.
- */
+/** Cada cosa que mueve el saldo del cajón, con el saldo que dejó. No se modifica ni se borra. */
 @Entity
 @Table(name = "movimiento_caja")
 @Data

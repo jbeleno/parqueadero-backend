@@ -35,7 +35,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
                 usuario.getPersona() == null ? null : usuario.getPersona().getId(),
                 usuario.getEmpresa() == null ? null : usuario.getEmpresa().getId(),
                 roles.stream().map(rol -> new SimpleGrantedAuthority("ROLE_" + rol)).toList(),
-                roles.stream().anyMatch(PERSONAL::contains) ? asignaciones.findParqueaderoIdsByUsuario(usuario.getId()) : List.of());
+                roles.stream().anyMatch(PERSONAL::contains)
+                        ? asignaciones.findParqueaderoIdsByUsuario(usuario.getId()) : List.of());
     }
 
     /** Sin ningún rol guardado, la cuenta es de cliente. */

@@ -5,11 +5,14 @@ import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.ticket.entity.Ticket;
 import com.usco.parqueaderos_api.vehicle.entity.Vehiculo;
 import jakarta.persistence.*;
+import jakarta.persistence.Column;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -67,23 +70,16 @@ public class Factura extends BaseEntity {
     @Column(length = 50)
     private String origen = "MANUAL";
 
-    /**
-     * Snapshot de la resolucion DIAN usada al emitir esta factura. NULL si la
-     * factura se creo antes de existir la tabla (v44 o antes).
-     */
+    /** La resolución con la que se numeró. Vacía si la factura salió sin numerar. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "resolucion_dian_id")
     private ResolucionDian resolucionDian;
 
-    /**
-     * Usuario que emitio la factura. NULL para facturas migradas pre-v48.
-     * AUTO: el operario que cerro el ticket. MANUAL: el que hizo POST /api/facturas.
-     * BACKFILL_*: el SUPER_ADMIN que ejecuto el backfill.
-     */
+    /** AUTO: quien cerró el ticket. MANUAL: quien facturó. BACKFILL: quien lo ejecutó. Vacío en las más antiguas. */
     @Column(name = "emitido_por_usuario_id")
     private Long emitidoPorUsuarioId;
 
-    // v49 Sprint A: snapshots de historicidad para reportes inmutables.
+    // Copias del momento de emitir: la factura no cambia si después cambian el cliente o la placa.
     @Column(name = "cliente_nombre_snapshot", length = 200)
     private String clienteNombreSnapshot;
     @Column(name = "cliente_documento_snapshot", length = 50)
@@ -93,31 +89,30 @@ public class Factura extends BaseEntity {
     @Column(name = "emitido_por_nombre_snapshot", length = 200)
     private String emitidoPorNombreSnapshot;
 
-    @jakarta.persistence.Column(name = "fecha_vencimiento")
-    private java.time.LocalDate fechaVencimiento;
-    @jakarta.persistence.Column(columnDefinition = "TEXT")
+    @Column(name = "fecha_vencimiento")
+    private LocalDate fechaVencimiento;
+    @Column(columnDefinition = "TEXT")
     private String observaciones;
 
-    // v49 Fase 5 (completar): cols faltantes del plan
-    @jakarta.persistence.Column(name = "numero_factura", length = 50)
+    @Column(name = "numero_factura", length = 50)
     private String numeroFactura;
-    @jakarta.persistence.Column(length = 20)
+    @Column(length = 20)
     private String prefijo;
-    @jakarta.persistence.Column
+    @Column
     private Long consecutivo;
-    @jakarta.persistence.Column(length = 200)
+    @Column(length = 200)
     private String cufe;
-    @jakarta.persistence.Column(precision = 14, scale = 2)
-    private java.math.BigDecimal subtotal;
-    @jakarta.persistence.Column(name = "descuento_aplicado", precision = 14, scale = 2)
-    private java.math.BigDecimal descuentoAplicado;
-    @jakarta.persistence.Column(name = "valor_total_letras", columnDefinition = "TEXT")
+    @Column(precision = 14, scale = 2)
+    private BigDecimal subtotal;
+    @Column(name = "descuento_aplicado", precision = 14, scale = 2)
+    private BigDecimal descuentoAplicado;
+    @Column(name = "valor_total_letras", columnDefinition = "TEXT")
     private String valorTotalLetras;
-    @jakarta.persistence.Column(name = "email_destinatario", length = 200)
+    @Column(name = "email_destinatario", length = 200)
     private String emailDestinatario;
-    @jakarta.persistence.Column(name = "fecha_envio_email")
-    private java.time.LocalDateTime fechaEnvioEmail;
-    @jakarta.persistence.Column(name = "archivo_pdf_url", length = 500)
+    @Column(name = "fecha_envio_email")
+    private LocalDateTime fechaEnvioEmail;
+    @Column(name = "archivo_pdf_url", length = 500)
     private String archivoPdfUrl;
 
     /** Prefijo y consecutivo de la resolución, o null si salió sin numerar. */

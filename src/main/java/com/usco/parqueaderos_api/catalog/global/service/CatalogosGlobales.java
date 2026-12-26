@@ -60,20 +60,33 @@ public class CatalogosGlobales {
                       EstadoCivilRepository estadosCivilesRepo, PaisCodigoPlacaRepository paisesPlacaRepo,
                       TipoServicioVehiculoRepository tiposServicioVehiculoRepo, TipoAccesoDispositivoRepository tiposAccesoDispositivoRepo,
                       CanalOrigenReservaRepository canalesOrigenReservaRepo) {
-        tiposDocumento = new Catalogo<>("tipos-documento", "tipo_documento", tiposDocumentoRepo, TipoDocumento::new, Map.of(
+        tiposDocumento = new Catalogo<>("tipos-documento", "tipo_documento", tiposDocumentoRepo, TipoDocumento::new,
+                Map.of(
                 "aplicaPersona", (t, v) -> t.setAplicaPersona(booleano(v, true)),
                 "aplicaEmpresa", (t, v) -> t.setAplicaEmpresa(booleano(v, false))));
         generos = new Catalogo<>("generos", "genero", generosRepo, Genero::new, Map.of());
         monedas = new Catalogo<>("monedas", "moneda", monedasRepo, Moneda::new, Map.of(
                 "simbolo", (m, v) -> m.setSimbolo(texto(v)), "decimales", (m, v) -> m.setDecimales(entero(v))));
-        zonasHorarias = new Catalogo<>("zonas-horarias", "zona_horaria", zonasHorariasRepo, ZonaHoraria::new, Map.of("offsetHoras", (z, v) -> z.setOffsetHoras(entero(v))));
-        unidadesTarifa = new Catalogo<>("unidades-tarifa", "unidad_tarifa", unidadesTarifaRepo, UnidadTarifa::new, Map.of("minutos", (u, v) -> u.setMinutos(entero(v))));
-        regimenesTributarios = new Catalogo<>("regimenes-tributarios", "regimen_tributario", regimenesTributariosRepo, RegimenTributario::new, Map.of("paisCodigo", (r, v) -> r.setPaisCodigo(texto(v))));
-        estadosCiviles = new Catalogo<>("estados-civiles", "estado_civil", estadosCivilesRepo, EstadoCivil::new, Map.of());
-        paisesPlaca = new Catalogo<>("paises-placa", "pais_codigo_placa", paisesPlacaRepo, PaisCodigoPlaca::new, Map.of("regexPlaca", (p, v) -> p.setRegexPlaca(texto(v))));
-        tiposServicioVehiculo = new Catalogo<>("tipos-servicio-vehiculo", "tipo_servicio_vehiculo", tiposServicioVehiculoRepo, TipoServicioVehiculo::new, Map.of());
-        tiposAccesoDispositivo = new Catalogo<>("tipos-acceso-dispositivo", "tipo_acceso_dispositivo", tiposAccesoDispositivoRepo, TipoAccesoDispositivo::new, Map.of("icono", (t, v) -> t.setIcono(texto(v))));
-        canalesOrigenReserva = new Catalogo<>("canales-origen-reserva", "canal_origen_reserva", canalesOrigenReservaRepo, CanalOrigenReserva::new, Map.of("icono", (c, v) -> c.setIcono(texto(v))));
+        zonasHorarias = new Catalogo<>("zonas-horarias", "zona_horaria", zonasHorariasRepo, ZonaHoraria::new,
+                Map.of("offsetHoras", (z, v) -> z.setOffsetHoras(entero(v))));
+        unidadesTarifa = new Catalogo<>("unidades-tarifa", "unidad_tarifa", unidadesTarifaRepo, UnidadTarifa::new,
+                Map.of("minutos", (u, v) -> u.setMinutos(entero(v))));
+        regimenesTributarios = new Catalogo<>("regimenes-tributarios", "regimen_tributario",
+                regimenesTributariosRepo, RegimenTributario::new,
+                Map.of("paisCodigo", (r, v) -> r.setPaisCodigo(texto(v))));
+        estadosCiviles = new Catalogo<>("estados-civiles", "estado_civil", estadosCivilesRepo, EstadoCivil::new,
+                Map.of());
+        paisesPlaca = new Catalogo<>("paises-placa", "pais_codigo_placa", paisesPlacaRepo, PaisCodigoPlaca::new,
+                Map.of("regexPlaca", (p, v) -> p.setRegexPlaca(texto(v))));
+        tiposServicioVehiculo = new Catalogo<>("tipos-servicio-vehiculo", "tipo_servicio_vehiculo",
+                tiposServicioVehiculoRepo, TipoServicioVehiculo::new,
+                Map.of());
+        tiposAccesoDispositivo = new Catalogo<>("tipos-acceso-dispositivo", "tipo_acceso_dispositivo",
+                tiposAccesoDispositivoRepo, TipoAccesoDispositivo::new,
+                Map.of("icono", (t, v) -> t.setIcono(texto(v))));
+        canalesOrigenReserva = new Catalogo<>("canales-origen-reserva", "canal_origen_reserva",
+                canalesOrigenReservaRepo, CanalOrigenReserva::new,
+                Map.of("icono", (c, v) -> c.setIcono(texto(v))));
         todos = List.of(tiposDocumento, generos, monedas, zonasHorarias, unidadesTarifa,
                 regimenesTributarios, estadosCiviles, paisesPlaca, tiposServicioVehiculo,
                 tiposAccesoDispositivo, canalesOrigenReserva);

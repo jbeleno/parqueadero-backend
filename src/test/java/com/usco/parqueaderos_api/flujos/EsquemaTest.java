@@ -42,7 +42,8 @@ class EsquemaTest extends ApiTestBase {
     }
 
     private void reserva(long vehiculo, String estado, int desde, int hasta) {
-        jdbc.update("INSERT INTO reserva (fecha_hora_inicio, fecha_hora_fin, estado, parqueadero_id, punto_parqueo_id, usuario_id, vehiculo_id) "
+        jdbc.update("INSERT INTO reserva (fecha_hora_inicio, fecha_hora_fin, estado, parqueadero_id, punto_parqueo_id, "
+                        + "usuario_id, vehiculo_id) "
                         + "VALUES (now()::timestamp + ? * interval '1 hour', now()::timestamp + ? * interval '1 hour', ?, ?, ?, ?, ?)",
                 desde, hasta, estado, a.parqueadero(), a.punto(), root.id(), vehiculo);
     }

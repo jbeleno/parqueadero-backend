@@ -11,16 +11,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-/**
- * Cada movimiento sobre el saldo de una Suscripcion ABONO_PREPAGO.
- * Inmutable — patron Event Sourcing para auditoria del dinero.
- *
- * - monto > 0 = abono (carga de saldo)
- * - monto < 0 = consumo (descuento por ticket)
- *
- * saldo_resultante es snapshot post-movimiento. Permite reconstruir el saldo
- * en cualquier punto del tiempo y detectar bugs (suma vs saldo_actual).
- */
+/** Cada cosa que mueve el saldo de un abono, con el saldo que dejó. No se modifica ni se borra. */
 @Entity
 @Table(name = "movimiento_saldo")
 @Data

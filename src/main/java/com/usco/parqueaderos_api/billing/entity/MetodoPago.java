@@ -4,10 +4,7 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * Metodos de pago soportados. Cubre el ecosistema colombiano formal e informal.
- * Si se requiere un metodo no listado, usar OTRO y documentar en obs externa.
- */
+/** Con qué se paga en Colombia. Lo que no esté va como OTRO. */
 public enum MetodoPago {
     EFECTIVO,
     TARJETA_CREDITO,

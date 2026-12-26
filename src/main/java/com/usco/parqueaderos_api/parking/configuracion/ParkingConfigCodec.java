@@ -17,14 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Serializacion/deserializacion JSON de los campos custom de la configuracion
- * del parqueadero (coordenadas, assignedSpots, etc.) que se persisten como
- * String en BD (columnas TEXT).
- *
- * Aislado de ParkingConfigService para mantener cohesion: codec puro, sin
- * dependencias del dominio mas alla de los DTOs.
- */
+/** Lo que el diseño guarda como JSON en columnas de texto: coordenadas y puntos que ve cada cámara. */
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -86,14 +79,7 @@ public class ParkingConfigCodec {
         }
     }
 
-    /**
-     * Reader tolerante para assignedSpots. En BD puede haber:
-     *   Legacy: ["117","118"]   -> [{spotId:"117", imageBox:null}, ...]
-     *   Nuevo:  [{spotId, imageBox, imagePolygon}, ...]
-     *
-     * Detecta el formato leyendo como JsonNode y bifurca segun el tipo
-     * del primer elemento.
-     */
+    /** Hay dos formatos guardados: {@code ["117"]} y {@code [{"spotId": "117", "imageBox": …}]}. */
     public List<CameraAssignedSpotDTO> deserializeAssignedSpots(String json) {
         if (json == null || json.isBlank()) return List.of();
         try {

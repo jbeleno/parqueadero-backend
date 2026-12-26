@@ -17,16 +17,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDateTime;
 
-/**
- * Servicio central de auditoria. Cualquier modulo puede llamarlo para registrar
- * una accion. El AuditableAspect lo invoca automaticamente para metodos
- * anotados con @Auditable. Tambien hay llamadas manuales en flujos especiales
- * (calculos, deteccion OCR, jobs).
- *
- * REQUIRES_NEW: cada registro de auditoria persiste en su propia transaccion.
- * Si la accion principal hace rollback, el audit sigue persistido (queremos
- * saber tambien los intentos fallidos cuando aplique).
- */
+/** Escribe la auditoría en su propia transacción: lo que falla y se deshace también queda anotado. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -76,13 +67,6 @@ public class AuditService {
                 .fechaHora(LocalDateTime.now())
                 .build();
         repository.save(row);
-    }
-
-    /** Variante minima para eventos sin antes/despues (login, calculo, deteccion). */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void logEvento(String tabla, Long registroId, String accion,
-                          Long empresaId, String motivo) {
-        log(tabla, registroId, accion, null, null, empresaId, motivo);
     }
 
     private String toJson(Object o) {

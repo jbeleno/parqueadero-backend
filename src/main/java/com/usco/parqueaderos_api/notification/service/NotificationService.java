@@ -13,20 +13,14 @@ public class NotificationService {
 
     private final SimpMessagingTemplate messagingTemplate;
 
-    /**
-     * Envía notificación a todos los suscriptores del topic de un parqueadero.
-     * Ruta: /topic/parqueadero/{parqueaderoId}
-     */
+    /** A quien esté escuchando {@code /topic/parqueadero/{id}}. */
     public void notificarParqueadero(Long parqueaderoId, NotificacionDTO notificacion) {
         String destino = "/topic/parqueadero/" + parqueaderoId;
         messagingTemplate.convertAndSend(destino, notificacion);
         log.info("Notificación enviada a {}: {} - id={}", destino, notificacion.getTipo(), notificacion.getReferenciaId());
     }
 
-    /**
-     * Envía notificación a un usuario específico.
-     * Ruta: /queue/usuario/{usuarioId}
-     */
+    /** A la cola de una persona: {@code /queue/usuario/{id}}. */
     public void notificarUsuario(Long usuarioId, NotificacionDTO notificacion) {
         String destino = "/queue/usuario/" + usuarioId;
         messagingTemplate.convertAndSend(destino, notificacion);

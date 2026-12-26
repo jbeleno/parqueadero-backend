@@ -43,7 +43,8 @@ public class CambioPuntoService {
         if (nuevoPuntoId.equals(anterior)) return mapper.toDTO(ticket);
 
         ticket.setPuntoParqueo(libre(nuevoPuntoId, ticket.getParqueadero()));
-        eventos.publishEvent(new TicketPuntoCambiadoEvent(this, ticketId, ticket.getParqueadero().getId(), anterior, nuevoPuntoId));
+        eventos.publishEvent(new TicketPuntoCambiadoEvent(
+                this, ticketId, ticket.getParqueadero().getId(), anterior, nuevoPuntoId));
         return mapper.toDTO(ticket);
     }
 

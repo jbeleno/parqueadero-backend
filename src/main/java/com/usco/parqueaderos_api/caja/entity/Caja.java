@@ -12,12 +12,8 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 /**
- * Turno de operacion de una caja fisica. Una caja se abre con fondo inicial,
- * recibe pagos en EFECTIVO automaticamente, permite retiros/depositos
- * manuales, y se cierra con arqueo.
- *
- * Restriccion: un usuario solo puede tener 1 caja ABIERTA a la vez (unique
- * index parcial). Para operar en otro parqueadero debe cerrar la anterior.
+ * El turno de una persona en la caja: abre con un fondo, suma los cobros en efectivo y se cierra contando el cajón.
+ * Una persona tiene una sola abierta a la vez.
  */
 @Entity
 @Table(name = "caja")

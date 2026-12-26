@@ -2,10 +2,7 @@ package com.usco.parqueaderos_api.audit.context;
 
 import java.util.function.Supplier;
 
-/**
- * ThreadLocal storage del AuditContext. Cada request HTTP / job tiene su propio contexto.
- * IMPORTANTE: el filtro HTTP debe llamar clear() en finally para evitar leaks entre requests.
- */
+/** El contexto del hilo. Quien lo pone lo quita: los hilos se reutilizan entre peticiones. */
 public final class AuditContextHolder {
 
     private static final ThreadLocal<AuditContext> HOLDER = new ThreadLocal<>();

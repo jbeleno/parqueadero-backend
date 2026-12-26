@@ -12,14 +12,7 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
-/**
- * Registro inmutable de auditoria. Append-only — NUNCA se modifica ni borra
- * desde la aplicacion. Toda operacion que cambia el estado de cualquier tabla
- * de negocio queda registrada aqui.
- *
- * Se setea automaticamente via AuditableAspect (AOP) y/o llamadas explicitas
- * a AuditService.log().
- */
+/** Una fila por cambio. La aplicación solo añade: nunca modifica ni borra. */
 @Entity
 @Table(name = "audit_log",
        indexes = {
@@ -47,10 +40,6 @@ public class AuditLog extends BaseEntity {
     @Column(name = "registro_id")
     private Long registroId;
 
-    /**
-     * CREATE | UPDATE | ARCHIVE | UNARCHIVE | ANULAR | DELETE_FISICO
-     * | LOGIN | LOGOUT | EXPORT | CALCULO | OCR_DETECCION | JOB_TICK
-     */
     @Column(nullable = false, length = 30)
     private String accion;
 

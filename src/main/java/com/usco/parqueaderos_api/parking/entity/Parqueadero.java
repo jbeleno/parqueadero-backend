@@ -76,28 +76,15 @@ public class Parqueadero extends BaseEntity implements Archivable {
     @Column(name = "modo_cobro", length = 50)
     private String modoCobro; // POR_MINUTO, POR_HORA, POR_FRACCION, POR_DIA, PLANA
 
-    /**
-     * Tarifa maxima legal por minuto (ej. Bogota tope regulado).
-     * Si una tarifa configurada excede este tope, el calculador la trunca.
-     * NULL = sin tope.
-     */
+    /** Tope legal por minuto. Lo que lo pase se recorta al cobrar. */
     @Column(name = "tarifa_maxima_por_minuto")
     private Double tarifaMaximaPorMinuto;
 
-    // ─── Configuracion de RECIBO (editable, auditada) ───────────────────
-
-    /**
-     * Resolucion DIAN (texto libre, multilinea). Aparece en el pie del recibo.
-     * Ej: "Resolucion DIAN No. 18764000000123 del 2025-08-15. Numeracion del
-     *      00001 al 50000. Vigencia 24 meses. Regimen Simplificado."
-     */
+    /** Texto libre para el pie del recibo; la numeración sale de {@code resolucion_dian}. */
     @Column(name = "resolucion_dian", columnDefinition = "TEXT")
     private String resolucionDian;
 
-    /**
-     * Texto libre adicional al pie (mensaje legal, "no responsable de IVA",
-     * "regimen comun", politicas, etc).
-     */
+    /** Otro texto libre para el pie. */
     @Column(name = "pie_recibo", columnDefinition = "TEXT")
     private String pieRecibo;
 

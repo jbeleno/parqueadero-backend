@@ -17,16 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Detecta vehiculos con ticket EN_CURSO cuya entrada es anterior al umbral
- * (default 30 dias). Emite notificacion WebSocket para que el operador
- * decida si reclamarlo, contactar al duenio, llamar a la grua, etc.
- *
- * No cierra el ticket automaticamente — la accion legal/operacional
- * depende del parqueadero.
- *
- * Corre 1 vez al dia a las 03:00 (cron 0 0 3 * * *).
- */
+/** Cada madrugada avisa de los vehículos que llevan demasiados días dentro. No cierra nada. */
 @Slf4j
 @Component
 @RequiredArgsConstructor

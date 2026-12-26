@@ -2,6 +2,7 @@ package com.usco.parqueaderos_api.billing.entity;
 
 import com.usco.parqueaderos_api.common.entity.BaseEntity;
 import jakarta.persistence.*;
+import jakarta.persistence.Column;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -56,24 +57,22 @@ public class Pago extends BaseEntity {
     @Column(name = "creado_por_usuario_id")
     private Long creadoPorUsuarioId;
 
-    // v49 Sprint A: snapshot del nombre del operador que cobro, para que el
-    // reporte de caja siga mostrando el nombre correcto si el usuario cambia.
+    // El nombre de quien cobró en ese momento, para que el reporte de caja no cambie con la persona.
     @Column(name = "operador_nombre_snapshot", length = 200)
     private String operadorNombreSnapshot;
 
-    @jakarta.persistence.Column(name = "referencia_externa", length = 200)
+    @Column(name = "referencia_externa", length = 200)
     private String referenciaExterna;
-    @jakarta.persistence.Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String observaciones;
 
-    // v49 Fase 5 (completar): cols faltantes del plan
-    @jakarta.persistence.Column(name = "entidad_emisora", length = 100)
+    @Column(name = "entidad_emisora", length = 100)
     private String entidadEmisora;
-    @jakarta.persistence.Column(name = "ultimos_4_digitos_tarjeta", length = 4)
+    @Column(name = "ultimos_4_digitos_tarjeta", length = 4)
     private String ultimos4DigitosTarjeta;
-    @jakarta.persistence.Column(name = "codigo_autorizacion", length = 50)
+    @Column(name = "codigo_autorizacion", length = 50)
     private String codigoAutorizacion;
-    @jakarta.persistence.Column(name = "archivo_comprobante_url", length = 500)
+    @Column(name = "archivo_comprobante_url", length = 500)
     private String archivoComprobanteUrl;
 
     public boolean esEfectivoCobrado() {

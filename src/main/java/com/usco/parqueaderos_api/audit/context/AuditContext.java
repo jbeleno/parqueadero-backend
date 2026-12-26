@@ -3,12 +3,7 @@ package com.usco.parqueaderos_api.audit.context;
 import lombok.Builder;
 import lombok.Data;
 
-/**
- * Contexto de auditoria de un request o ejecucion (job). ThreadLocal.
- *
- * Se llena en el filtro HTTP (AuditContextFilter) con datos del JWT + headers.
- * Para jobs: AuditContextManager.runAs(...) lo setea manualmente.
- */
+/** Quién está haciendo algo, desde dónde y por qué: lo que se copia en cada fila de auditoría. */
 @Data
 @Builder
 public class AuditContext {

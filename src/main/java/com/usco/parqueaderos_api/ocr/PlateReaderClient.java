@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -13,16 +14,7 @@ import org.springframework.web.client.RestClient;
 import java.time.Duration;
 import java.util.List;
 
-/**
- * Cliente HTTP del sidecar OCR (Python + YOLO + PaddleOCR).
- *
- * El sidecar corre dentro del mismo deploy Dokploy, en la red interna,
- * y solo es alcanzable por nombre de servicio (no expuesto al exterior).
- *
- * Si OCR esta deshabilitado (app.ocr.enabled=false) o el sidecar no
- * responde, devuelve lista vacia y loggea: NO debe romper el upload de
- * imagen del flujo principal.
- */
+/** El lector de placas ({@code ocr/}). Si está apagado o no responde, no hay lecturas: subir la imagen nunca falla por él. */
 @Component
 @Slf4j
 public class PlateReaderClient {
@@ -36,7 +28,7 @@ public class PlateReaderClient {
             @Value("${app.ocr.timeout-ms:10000}") int timeoutMs) {
         this.enabled = enabled;
         // Timeout generoso porque el OCR puede tardar ~2.4s por imagen
-        var requestFactory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        var requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout((int) Duration.ofSeconds(3).toMillis());
         requestFactory.setReadTimeout(timeoutMs);
         this.client = RestClient.builder()
@@ -46,11 +38,6 @@ public class PlateReaderClient {
         log.info("PlateReaderClient: enabled={}, baseUrl={}, timeoutMs={}", enabled, baseUrl, timeoutMs);
     }
 
-    /**
-     * Pide al sidecar que lea las placas en el frame.
-     * Devuelve lista vacia si OCR esta deshabilitado, si el sidecar no responde,
-     * o si no se detecto ninguna placa que pase los filtros.
-     */
     public List<PlateReading> readPlates(Long camaraId, byte[] imageBytes, String contentType) {
         if (!enabled) return List.of();
         if (imageBytes == null || imageBytes.length == 0) return List.of();

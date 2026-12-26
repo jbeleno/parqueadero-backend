@@ -20,8 +20,6 @@ public interface SubSeccionRepository extends JpaRepository<SubSeccion, Long>, J
     @EntityGraph(attributePaths = {"seccion", "estado"})
     List<SubSeccion> findAll(Specification<SubSeccion> filtro, Sort orden);
 
-    List<SubSeccion> findBySeccionId(Long seccionId);
-    List<SubSeccion> findBySeccionIdIn(List<Long> seccionIds);
     List<SubSeccion> findBySeccionIdInAndEstadoNombreNot(List<Long> seccionIds, String estadoNombre);
 
     /** Bulk soft-delete: archiva todas las subsecciones de las secciones del nivel. */

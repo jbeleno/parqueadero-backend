@@ -32,7 +32,8 @@ public class AbonoPrepagoCobroStrategy implements CobroStrategy {
     private CobroResult cobrar(Suscripcion abono, Ticket ticket, PrecioTicket.Precio precio) {
         if (precio.monto() <= 0) {
             return new CobroResult(0.0, abono.getId(),
-                    precio.anotar(precio.descuento() > 0 ? "No se descuenta saldo" : "Dentro de minutos de gracia, no se descuenta saldo"));
+                    precio.anotar(precio.descuento() > 0
+                            ? "No se descuenta saldo" : "Dentro de minutos de gracia, no se descuenta saldo"));
         }
         SaldoService.Descuento descuento = saldos.descontar(abono.getId(), precio.monto(), ticket);
         String mensaje = descuento.pendiente() <= Factura.TOLERANCIA

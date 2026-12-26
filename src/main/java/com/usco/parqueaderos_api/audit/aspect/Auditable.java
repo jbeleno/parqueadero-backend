@@ -5,14 +5,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * Marca un metodo de service como auditable. El aspecto AuditableAspect
- * intercepta y registra en audit_log con valores antes/despues si aplica.
- *
- * Ejemplos:
- *   @Auditable(tabla = "factura", accion = "ANULAR")
- *   @Auditable(tabla = "tarifa", accion = "CREATE")
- */
+/** Deja anotada en {@code audit_log} cada llamada al método: tabla, acción, registro y cómo acabó. */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
 public @interface Auditable {

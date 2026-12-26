@@ -6,15 +6,8 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 
 /**
- * Aplica el descuento de un convenio sobre un monto base.
- * Reglas:
- * - Si la compra no llega al monto minimo: descuento = 0.
- * - MONTO_FIJO: resta valorDescuento (clamp en 0).
- * - PORCENTAJE: resta monto * porcentaje/100 (clamp en 0).
- * - MINUTOS_GRATIS: el cobro se reduce proporcionalmente a (minutosGratis/totalMin).
- *   Si totalMinutos <= minutosGratis, el descuento es 100% (monto = 0).
- * - Vigencia: si la fecha actual no esta dentro del rango, descuento = 0.
- * - Inactivo: descuento = 0.
+ * Cuánto se paga tras el convenio. Sin efecto si está inactivo, fuera de fechas o la compra no llega al mínimo.
+ * Los minutos gratis rebajan en proporción al tiempo que duró la estadía.
  */
 @Component
 public class ConvenioDescuentoCalculator {

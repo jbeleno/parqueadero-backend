@@ -9,15 +9,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalTime;
 
-/**
- * Franja horaria que sobreescribe el valor base de una tarifa.
- * Permite modelar tarifas nocturnas, peak hours, fin de semana, etc.
- *
- * Si la hora de ENTRADA del ticket cae dentro de horaInicio..horaFin,
- * se usa este valor en lugar del valor base de la Tarifa.
- *
- * Para franjas que cruzan medianoche (ej. 22:00 -> 06:00) horaFin < horaInicio.
- */
+/** Otro precio según la hora de entrada: de noche, en hora pico o en fin de semana. Puede cruzar la medianoche. */
 @Entity
 @Table(name = "tarifa_franja")
 @Data

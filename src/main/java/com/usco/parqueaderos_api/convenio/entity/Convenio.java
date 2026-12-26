@@ -10,16 +10,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-/**
- * Convenio comercial con un local/comercio cercano al parqueadero.
- * Permite que el cliente del comercio reciba un descuento (o gratuidad)
- * sobre el cobro de su ticket presentando un comprobante de compra.
- *
- * Modelos soportados:
- * - MONTO_FIJO: descuenta valorDescuento del cobro.
- * - PORCENTAJE: descuenta porcentajeDescuento % del cobro.
- * - MINUTOS_GRATIS: cubre minutosGratis al inicio del ticket (similar a gracia ad-hoc).
- */
+/** Descuento de un comercio vecino a quien compra en él: un monto fijo, un porcentaje o unos minutos gratis. */
 @Entity
 @Table(name = "convenio")
 @Data
