@@ -35,6 +35,25 @@ public interface ParqueaderoRepository extends JpaRepository<Parqueadero, Long>,
     List<Parqueadero> findByIdIn(List<Long> ids);
     List<Parqueadero> findByCiudadId(Long ciudadId);
 
+    interface Cercano {
+        Long getId();
+        double getMetros();
+    }
+
+    /** Activos y visibles para esa empresa. La expresión de la ubicación tiene que ser la de su índice. */
+    @Query(value = """
+            SELECT p.id AS id, ST_Distance(CAST(ST_SetSRID(ST_MakePoint(p.longitud, p.latitud), 4326) AS geography), aqui.punto) AS metros
+              FROM parqueadero p
+              JOIN empresa e ON e.id = p.empresa_id
+              JOIN estado s ON s.id = p.estado_id AND upper(s.nombre) = 'ACTIVO'
+             CROSS JOIN (SELECT CAST(ST_SetSRID(ST_MakePoint(:lng, :lat), 4326) AS geography) AS punto) aqui
+             WHERE ST_DWithin(CAST(ST_SetSRID(ST_MakePoint(p.longitud, p.latitud), 4326) AS geography), aqui.punto, :radio)
+               AND (:todas OR e.id = CAST(:empresaId AS bigint) OR lower(e.nombre) IN ('público', 'publico'))
+             ORDER BY CAST(ST_SetSRID(ST_MakePoint(p.longitud, p.latitud), 4326) AS geography) <-> aqui.punto
+             LIMIT :maximo""", nativeQuery = true)
+    List<Cercano> findCercanos(@Param("lat") double lat, @Param("lng") double lng, @Param("radio") int radio,
+                               @Param("todas") boolean todas, @Param("empresaId") Long empresaId, @Param("maximo") int maximo);
+
     @Query("SELECT p.id FROM Parqueadero p WHERE p.estado IS NULL OR LOWER(p.estado.nombre) <> 'archivado' ORDER BY p.id")
     List<Long> findIdsNoArchivados();
 

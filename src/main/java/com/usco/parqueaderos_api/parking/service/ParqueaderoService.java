@@ -58,6 +58,10 @@ public class ParqueaderoService {
         return toDTO(parqueadero);
     }
 
+    List<ParqueaderoDTO> findByIds(List<Long> ids) {
+        return toDTOs(parqueaderoRepository.findAll((fila, consulta, cb) -> fila.get("id").in(ids), Sort.by("id")));
+    }
+
     @Transactional
     public ParqueaderoDTO save(ParqueaderoDTO dto) {
         return guardar(new Parqueadero(), dto);

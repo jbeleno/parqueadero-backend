@@ -1,16 +1,20 @@
 package com.usco.parqueaderos_api.parking.controller;
 
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
+import com.usco.parqueaderos_api.parking.configuracion.ParkingConfigService;
+import com.usco.parqueaderos_api.parking.dto.BusquedaCercana;
 import com.usco.parqueaderos_api.parking.dto.DisponibilidadDTO;
 import com.usco.parqueaderos_api.parking.dto.EmpresaDTO;
+import com.usco.parqueaderos_api.parking.dto.ParqueaderoCercanoDTO;
 import com.usco.parqueaderos_api.parking.dto.ParqueaderoDTO;
 import com.usco.parqueaderos_api.parking.dto.config.ParkingLotConfigDTO;
+import com.usco.parqueaderos_api.parking.service.CercaniaService;
 import com.usco.parqueaderos_api.parking.service.DisponibilidadService;
 import com.usco.parqueaderos_api.parking.service.EmpresaService;
-import com.usco.parqueaderos_api.parking.configuracion.ParkingConfigService;
 import com.usco.parqueaderos_api.parking.service.ParqueaderoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -26,6 +30,7 @@ public class ParkingController {
     private final ParqueaderoService parqueaderoService;
     private final ParkingConfigService parkingConfigService;
     private final DisponibilidadService disponibilidadService;
+    private final CercaniaService cercaniaService;
 
     // ════════════════════════════════════════════════════════════════
     //  Empresas
@@ -79,6 +84,13 @@ public class ParkingController {
     @GetMapping("/api/parqueaderos/publicos")
     public ResponseEntity<ApiResponse<List<ParqueaderoDTO>>> getParqueaderosPublicos() {
         return ResponseEntity.ok(ApiResponse.ok(parqueaderoService.findPublicos()));
+    }
+
+    /** Hasta 50 parqueaderos activos alrededor de un punto, del más próximo al más lejano. */
+    @GetMapping("/api/parqueaderos/cercanos")
+    public ResponseEntity<ApiResponse<List<ParqueaderoCercanoDTO>>> getParqueaderosCercanos(
+            @Valid @ParameterObject BusquedaCercana busqueda) {
+        return ResponseEntity.ok(ApiResponse.ok(cercaniaService.buscar(busqueda)));
     }
 
     @GetMapping("/api/parqueaderos/{id}")
