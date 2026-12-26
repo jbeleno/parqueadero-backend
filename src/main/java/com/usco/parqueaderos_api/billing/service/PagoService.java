@@ -124,11 +124,13 @@ public class PagoService {
         recalcular(factura);
     }
 
+    /** El dinero cuenta el día en que se confirma: así entra en el cierre de ese día y no en uno ya sacado. */
     private void cambiarEstado(Pago pago, String nuevo) {
         Factura factura = bloqueada(pago.getFactura().getId());
         if (Pago.COMPLETADO.equals(nuevo) && !nuevo.equals(pago.getEstado())) {
             exigirSinAnular(factura);
             exigirQueQuepa(pago.getMonto(), factura);
+            pago.setFechaHora(LocalDateTime.now());
         }
         boolean estabaEnCaja = pago.esEfectivoCobrado();
         pago.setEstado(nuevo);

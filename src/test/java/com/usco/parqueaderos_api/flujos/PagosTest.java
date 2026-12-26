@@ -1,11 +1,12 @@
 package com.usco.parqueaderos_api.flujos;
 
-import tools.jackson.databind.JsonNode;
 import com.usco.parqueaderos_api.soporte.ApiTestBase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -133,9 +134,7 @@ class PagosTest extends ApiTestBase {
         assertThat(facturacion.path("totalPendiente").asDouble()).isEqualTo(4_000);
         assertThat(link(TOTAL).error()).isEqualTo("ERR_INVALID_AMOUNT");
         assertThat(link(4_000).status()).isEqualTo(200);
-        Respuesta cierre = llamar("POST", "/api/reportes/cierre-dia/generar?parqueaderoId=" + a.parqueadero()
-                + "&fecha=" + LocalDate.now(), root, null);
-        assertThat(cierre.data().path("totalPendiente").asDouble()).isEqualTo(4_000);
+        assertThat(cierreDeHoy().path("totalPendiente").asDouble()).isEqualTo(4_000);
     }
 
     @Test
@@ -149,6 +148,44 @@ class PagosTest extends ApiTestBase {
     }
 
     @Test
+    void unaTransferenciaCuentaElDiaEnQueSeConfirma() throws Exception {
+        long pago = porConfirmar();
+        jdbc.update("UPDATE pago SET fecha_hora = fecha_hora - interval '1 day' WHERE id = ?", pago);
+        assertThat(conciliar(pago, "COMPLETADO").status()).isEqualTo(200);
+
+        JsonNode cierre = cierreDeHoy();
+        assertThat(cierre.path("totalCobrado").asDouble()).isEqualTo(TOTAL);
+        assertThat(cierre.path("totalOtros").asDouble()).isEqualTo(TOTAL);
+    }
+
+    @Test
+    void elCierreSeparaLoCobradoPorMetodo() throws Exception {
+        pagar(root, 1_000, "EFECTIVO");
+        pagar(root, 2_000, "TARJETA_CREDITO");
+        pagar(root, 3_000, "NEQUI");
+        long anulado = pagar(root, 4_000, "EFECTIVO").data().path("id").asLong();
+        llamar("PATCH", "/api/pagos/" + anulado + "/anular", root, Map.of("motivo", "billete falso devuelto"));
+
+        JsonNode cierre = cierreDeHoy();
+        assertThat(List.of(cierre.path("totalCobrado").asDouble(), cierre.path("totalEfectivo").asDouble(),
+                cierre.path("totalTarjeta").asDouble(), cierre.path("totalOtros").asDouble()))
+                .containsExactly(6_000.0, 1_000.0, 2_000.0, 3_000.0);
+    }
+
+    @Test
+    void unaFacturaConPagosNoSeAnula() throws Exception {
+        Map<String, Object> anulada = Map.of("estado", "ANULADA", "ticketId", ticket(), "parqueaderoId", a.parqueadero(),
+                "vehiculoId", vehiculo);
+        long pago = pagar(root, 4_000, "NEQUI").data().path("id").asLong();
+        assertThat(llamar("PUT", "/api/facturas/" + factura, root, anulada).error()).isEqualTo("ERR_FACTURA_CON_PAGOS");
+        assertThat(estado()).isEqualTo("PENDIENTE");
+
+        llamar("PATCH", "/api/pagos/" + pago + "/anular", root, Map.of("motivo", "devuelto al cliente"));
+        assertThat(llamar("PUT", "/api/facturas/" + factura, root, anulada).status()).isEqualTo(200);
+        assertThat(estado()).isEqualTo("ANULADA");
+    }
+
+    @Test
     void unaTransferenciaNoSeConfirmaSobreUnaFacturaAnulada() throws Exception {
         long pago = porConfirmar();
         assertThat(llamar("PATCH", "/api/tickets/" + ticket() + "/anular", root,
@@ -156,6 +193,11 @@ class PagosTest extends ApiTestBase {
 
         assertThat(conciliar(pago, "COMPLETADO").error()).isEqualTo("ERR_INVOICE_VOID");
         assertThat(conciliar(pago, "FALLIDO").status()).isEqualTo(200);
+    }
+
+    private JsonNode cierreDeHoy() throws Exception {
+        return llamar("POST", "/api/reportes/cierre-dia/generar?parqueaderoId=" + a.parqueadero()
+                + "&fecha=" + LocalDate.now(), root, null).data();
     }
 
     private long porConfirmar() throws Exception {

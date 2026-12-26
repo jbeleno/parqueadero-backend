@@ -6,6 +6,7 @@ import com.usco.parqueaderos_api.billing.dto.FacturaDTO;
 import com.usco.parqueaderos_api.billing.entity.Factura;
 import com.usco.parqueaderos_api.billing.repository.FacturaRepository;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
+import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
 import com.usco.parqueaderos_api.ticket.entity.Ticket;
 import com.usco.parqueaderos_api.ticket.repository.TicketRepository;
 import lombok.RequiredArgsConstructor;
@@ -82,8 +83,10 @@ public class FacturaService {
     @Auditable(tabla = "factura", accion = "UPDATE")
     public FacturaDTO update(Long id, FacturaDTO dto) {
         acceso.exigirSuperAdmin();
-        Factura factura = porId(facturaRepository, "Factura", id);
-        if (dto.getEstado() != null) factura.setEstado(dto.getEstado().toUpperCase(Locale.ROOT));
+        Factura factura = facturaRepository.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Factura", id));
+        String estado = dto.getEstado() == null ? factura.getEstado() : dto.getEstado().toUpperCase(Locale.ROOT);
+        if (Factura.ANULADA.equals(estado) && !estado.equals(factura.getEstado())) emisor.anular(factura);
+        factura.setEstado(estado);
         return mapper.completa(factura);
     }
 

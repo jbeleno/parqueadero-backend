@@ -57,13 +57,15 @@ public class EmisorFacturas {
     /** La factura sin pagar cae con su ticket. A medio pagar no: ese dinero hay que devolverlo antes. */
     @Transactional
     public void anularPendiente(Ticket ticket) {
-        facturaRepository.findPendientePorTicketForUpdate(ticket.getId()).ifPresent(factura -> {
-            if (pagoRepository.sumarCompletados(factura.getId()) > 0) {
-                throw new BusinessException("La factura del ticket tiene pagos: anúlalos antes de anular el ticket",
-                        "ERR_FACTURA_CON_PAGOS");
-            }
-            factura.setEstado(Factura.ANULADA);
-        });
+        facturaRepository.findPendientePorTicketForUpdate(ticket.getId()).ifPresent(this::anular);
+    }
+
+    /** La factura tiene que venir bloqueada, para que no entre un pago mientras se anula. */
+    void anular(Factura factura) {
+        if (pagoRepository.sumarCompletados(factura.getId()) > 0) {
+            throw new BusinessException("La factura tiene pagos: anúlalos antes", "ERR_FACTURA_CON_PAGOS");
+        }
+        factura.setEstado(Factura.ANULADA);
     }
 
     @Transactional
