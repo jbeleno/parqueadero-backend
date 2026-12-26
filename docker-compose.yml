@@ -34,17 +34,20 @@ services:
       DB_URL: jdbc:postgresql://db:5432/parqueaderos
       PORT: 8080
       APP_IMAGES_DIR: /app/images
+      OCR_URL: http://ocr:8001
     ports:
       - "${PORT:-8080}:8080"
     volumes:
       - imagenes:/app/images
 
-  # Lectura de placas (opcional): docker compose --profile ocr up -d --build
+  # Lectura de placas (opcional): docker compose up -d --build ocr
   ocr:
     profiles: [ocr]
     build:
       context: ./ocr
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:8001:8001"
 
 volumes:
   pgdata:

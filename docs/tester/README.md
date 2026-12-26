@@ -6,7 +6,8 @@ parqueadero (desde la webcam o desde un archivo) y muestra los eventos que llega
 ## Antes de abrirla
 
 1. API en `http://localhost:8080` con un usuario creado (ver el [README](../../README.md)).
-2. Sidecar OCR en marcha: `docker compose --profile ocr up -d --build` (la primera construcción tarda: descarga los modelos).
+2. Sidecar OCR en marcha: `docker compose up -d --build ocr` (la primera construcción tarda: descarga los modelos). Si la
+   API corre con `./mvnw`, pon `OCR_URL=http://localhost:8001` en el `.env` y reiníciala; en Docker ya lo encuentra.
 3. Un parqueadero con al menos una cámara de tipo `ENTRADA` o `SALIDA`
    (`POST /api/parqueaderos/configuracion`, se puede probar desde Swagger UI).
 
