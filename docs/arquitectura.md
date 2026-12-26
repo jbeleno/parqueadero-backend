@@ -93,11 +93,14 @@ erDiagram
 Fuera del diagrama: catálogos (`estado`, `tipo_…`, `estado_…`), ubicaciones, dispositivos, reportes, `audit_log`,
 `refresh_token` y `peticion_idempotente`.
 
+- Vehículos y personas no son de ninguna empresa. Un `ADMIN` los ve todos, y solo cambia los vehículos que han pasado
+  por su empresa (o por ninguna) y las personas sin cuenta en otra.
 - El esquema lo cambian solo las migraciones de `src/main/resources/db/migration`. `V1` es el esquema de partida y no se
   ejecuta en una base que ya existía. `R__datos_base.sql` trae los datos de partida y se repite cuando cambia, así que no
   pisa lo que ya hay. Los tests arrancan con `ddl-auto=validate`: una entidad sin su migración no pasa.
-- Una migración solo añade. Las restricciones se crean sin exigir las filas que ya había; si alguna no cumple, queda un
-  aviso en el log y la restricción vale para lo nuevo.
+- Una migración solo añade y no para el arranque por datos viejos. Una clave ajena se crea aunque haya filas que no
+  cumplen: vale para lo nuevo y queda un aviso en el log. Las fechas al revés dejan sin su `CHECK` a esa tabla, y dos
+  reservas viejas ya solapadas dejan la regla solo para las que terminan después de migrar.
 - La base impide por sí sola dos tickets en curso en el mismo punto o del mismo vehículo en un parqueadero, dos facturas
   vigentes de un ticket, dos reservas vivas del mismo punto que se crucen, dos cajas abiertas por persona y dos
   suscripciones activas del mismo tipo.

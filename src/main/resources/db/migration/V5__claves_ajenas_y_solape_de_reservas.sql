@@ -10,7 +10,7 @@ BEGIN
         ('reserva', 'pago_anticipo_id', 'pago'),
         ('reserva', 'canal_origen_id', 'canal_origen_reserva'),
         ('tarifa', 'unidad_id', 'unidad_tarifa'),
-        ('vehiculo', 'placa_pais_id', 'pais'),
+        ('vehiculo', 'placa_pais_id', 'pais_codigo_placa'),
         ('vehiculo', 'tipo_servicio_id', 'tipo_servicio_vehiculo'),
         ('dispositivo', 'tipo_acceso_id', 'tipo_acceso_dispositivo'),
         ('persona', 'ciudad_id', 'ciudad'),
@@ -51,18 +51,37 @@ BEGIN
     END LOOP;
 END $$;
 
+-- Dos reservas viejas que ya se solaparon no se tocan: si las hay, la regla cubre las que terminan de hoy en adelante.
 DO $$
+DECLARE
+    regla text := 'ALTER TABLE reserva ADD CONSTRAINT ex_reserva_punto_sin_solape
+        EXCLUDE USING gist (punto_parqueo_id WITH =, tsrange(fecha_hora_inicio, fecha_hora_fin) WITH &&)
+        WHERE (punto_parqueo_id IS NOT NULL AND estado IN (''PENDIENTE'', ''CONFIRMADA'')';
 BEGIN
     CREATE EXTENSION IF NOT EXISTS btree_gist;
-    ALTER TABLE reserva ADD CONSTRAINT ex_reserva_punto_sin_solape
-        EXCLUDE USING gist (punto_parqueo_id WITH =, tsrange(fecha_hora_inicio, fecha_hora_fin) WITH &&)
-        WHERE (punto_parqueo_id IS NOT NULL AND estado IN ('PENDIENTE', 'CONFIRMADA'));
+    BEGIN
+        EXECUTE regla || ')';
+    EXCEPTION WHEN exclusion_violation OR data_exception THEN
+        EXECUTE regla || format(' AND fecha_hora_fin > %L::timestamp)', localtimestamp);
+    END;
 EXCEPTION WHEN exclusion_violation OR data_exception OR insufficient_privilege OR undefined_file OR feature_not_supported THEN
     RAISE WARNING 'La base no impide las reservas solapadas, solo la aplicación: %', SQLERRM;
 END $$;
 
-ALTER TABLE reserva ADD CONSTRAINT ck_reserva_fin_posterior CHECK (fecha_hora_fin > fecha_hora_inicio) NOT VALID;
-ALTER TABLE tarifa ADD CONSTRAINT ck_tarifa_vigencia CHECK (fecha_fin_vigencia >= fecha_inicio_vigencia) NOT VALID;
+-- Con una fila que no cumpla no se crean: también se comprobarían al archivarla, y no dejarían.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM reserva WHERE fecha_hora_fin <= fecha_hora_inicio) THEN
+        RAISE WARNING 'Hay reservas que terminan antes de empezar: la base no lo impide, solo la aplicación';
+    ELSE
+        ALTER TABLE reserva ADD CONSTRAINT ck_reserva_fin_posterior CHECK (fecha_hora_fin > fecha_hora_inicio);
+    END IF;
+    IF EXISTS (SELECT 1 FROM tarifa WHERE fecha_fin_vigencia < fecha_inicio_vigencia) THEN
+        RAISE WARNING 'Hay tarifas cuya vigencia termina antes de empezar: la base no lo impide, solo la aplicación';
+    ELSE
+        ALTER TABLE tarifa ADD CONSTRAINT ck_tarifa_vigencia CHECK (fecha_fin_vigencia >= fecha_inicio_vigencia);
+    END IF;
+END $$;
 
 UPDATE suscripcion SET version = 0 WHERE version IS NULL;
 ALTER TABLE suscripcion ALTER COLUMN version SET DEFAULT 0, ALTER COLUMN version SET NOT NULL;
