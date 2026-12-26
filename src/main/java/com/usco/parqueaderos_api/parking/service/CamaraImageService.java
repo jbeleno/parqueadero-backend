@@ -2,7 +2,7 @@ package com.usco.parqueaderos_api.parking.service;
 
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
-import com.usco.parqueaderos_api.common.storage.ImageStorageService;
+import com.usco.parqueaderos_api.common.storage.AlmacenImagenes;
 import com.usco.parqueaderos_api.parking.entity.Camara;
 import com.usco.parqueaderos_api.parking.event.CamaraImagenActualizadaEvent;
 import com.usco.parqueaderos_api.parking.repository.CamaraRepository;
@@ -24,7 +24,7 @@ import static com.usco.parqueaderos_api.common.util.Buscar.porId;
 public class CamaraImageService {
 
     private final CamaraRepository camaraRepo;
-    private final ImageStorageService imageStorage;
+    private final AlmacenImagenes imagenes;
     private final ControlAcceso acceso;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -36,7 +36,7 @@ public class CamaraImageService {
         acceso.exigirGestion(camara.parqueadero());
 
         LocalDateTime ahora = LocalDateTime.now();
-        camara.setImagenPath(imageStorage.save(clave(camara), imagen.bytes(), imagen.contentType()));
+        camara.setImagenPath(imagenes.guardar(camara.claveImagen(), imagen.bytes(), imagen.contentType()));
         camara.setImagenTimestamp(ahora);
         camara.setImagenContentType(imagen.contentType());
         eventPublisher.publishEvent(new CamaraImagenActualizadaEvent(
@@ -52,11 +52,7 @@ public class CamaraImageService {
         if (camara.getImagenPath() == null) {
             throw new ResourceNotFoundException("Imagen de camara", camaraId);
         }
-        return new ImagenData(imageStorage.read(clave(camara)), camara.getImagenContentType(), camara.getImagenTimestamp());
-    }
-
-    private static String clave(Camara camara) {
-        return "camaras/" + camara.getId();
+        return new ImagenData(imagenes.leer(camara.claveImagen()), camara.getImagenContentType(), camara.getImagenTimestamp());
     }
 
     public record ImagenData(byte[] bytes, String contentType, LocalDateTime timestamp) {}

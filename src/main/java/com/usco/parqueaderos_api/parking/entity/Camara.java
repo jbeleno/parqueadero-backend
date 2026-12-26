@@ -9,6 +9,7 @@ import lombok.EqualsAndHashCode;
 import com.usco.parqueaderos_api.common.entity.BaseEntity;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -57,7 +58,7 @@ public class Camara extends BaseEntity implements Archivable {
 
     /** Timestamp del ultimo upload. Sirve para cache-busting en la URL. */
     @Column(name = "imagen_timestamp")
-    private java.time.LocalDateTime imagenTimestamp;
+    private LocalDateTime imagenTimestamp;
 
     /** Content-Type de la ultima imagen (image/jpeg, image/png). */
     @Column(name = "imagen_content_type", length = 50)
@@ -84,13 +85,12 @@ public class Camara extends BaseEntity implements Archivable {
     @Column(length = 20)
     private String resolucion;
 
-    // v49 Fase 5 (completar): cols faltantes del plan
     @Column(name = "numero_serie", length = 100)
     private String numeroSerie;
     @Column(name = "fecha_instalacion")
-    private java.time.LocalDate fechaInstalacion;
+    private LocalDate fechaInstalacion;
     @Column(name = "fecha_ultima_revision")
-    private java.time.LocalDate fechaUltimaRevision;
+    private LocalDate fechaUltimaRevision;
     @Column(name = "tipo_lente", length = 50)
     private String tipoLente;
     @Column(name = "proteccion_ip", length = 10)
@@ -110,5 +110,10 @@ public class Camara extends BaseEntity implements Archivable {
 
     public Parqueadero parqueadero() {
         return nivel == null ? null : nivel.getParqueadero();
+    }
+
+    /** Con qué clave guarda su última foto {@code AlmacenImagenes}. */
+    public String claveImagen() {
+        return "camaras/" + id;
     }
 }

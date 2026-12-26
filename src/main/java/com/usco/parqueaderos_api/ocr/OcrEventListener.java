@@ -1,6 +1,6 @@
 package com.usco.parqueaderos_api.ocr;
 
-import com.usco.parqueaderos_api.common.storage.ImageStorageService;
+import com.usco.parqueaderos_api.common.storage.AlmacenImagenes;
 import com.usco.parqueaderos_api.ocr.event.PlacaDetectadaEvent;
 import com.usco.parqueaderos_api.parking.entity.Camara;
 import com.usco.parqueaderos_api.parking.entity.TipoCamara;
@@ -29,7 +29,7 @@ public class OcrEventListener {
 
     private final PlateReaderClient lector;
     private final CamaraRepository camaraRepository;
-    private final ImageStorageService imagenes;
+    private final AlmacenImagenes imagenes;
     private final PlacaDetectadaService placas;
     private final ApplicationEventPublisher eventos;
 
@@ -44,7 +44,7 @@ public class OcrEventListener {
     private void leer(Camara camara, Long parqueaderoId) {
         byte[] imagen;
         try {
-            imagen = imagenes.read("camaras/" + camara.getId());
+            imagen = imagenes.leer(camara.claveImagen());
         } catch (RuntimeException e) {
             log.warn("OCR: no se pudo leer la imagen de la camara {}", camara.getId(), e);
             return;
