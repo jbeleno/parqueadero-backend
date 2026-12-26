@@ -9,4 +9,5 @@ import java.util.Optional;
 @Repository
 public interface TipoPuntoParqueoRepository extends JpaRepository<TipoPuntoParqueo, Long> {
     Optional<TipoPuntoParqueo> findByNombreIgnoreCase(String nombre);
+    Optional<TipoPuntoParqueo> findFirstByOrderByIdAsc();
 }

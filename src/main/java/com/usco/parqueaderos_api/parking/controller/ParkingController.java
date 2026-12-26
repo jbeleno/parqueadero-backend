@@ -7,7 +7,7 @@ import com.usco.parqueaderos_api.parking.dto.ParqueaderoDTO;
 import com.usco.parqueaderos_api.parking.dto.config.ParkingLotConfigDTO;
 import com.usco.parqueaderos_api.parking.service.DisponibilidadService;
 import com.usco.parqueaderos_api.parking.service.EmpresaService;
-import com.usco.parqueaderos_api.parking.service.ParkingConfigService;
+import com.usco.parqueaderos_api.parking.configuracion.ParkingConfigService;
 import com.usco.parqueaderos_api.parking.service.ParqueaderoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

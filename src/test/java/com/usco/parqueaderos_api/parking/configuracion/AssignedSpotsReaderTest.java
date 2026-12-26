@@ -1,4 +1,4 @@
-package com.usco.parqueaderos_api.parking.service;
+package com.usco.parqueaderos_api.parking.configuracion;
 
 import tools.jackson.databind.json.JsonMapper;
 import com.usco.parqueaderos_api.parking.dto.config.CameraAssignedSpotDTO;
