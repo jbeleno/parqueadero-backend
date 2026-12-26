@@ -16,12 +16,13 @@ import com.usco.parqueaderos_api.vehicle.entity.Placa;
 import com.usco.parqueaderos_api.vehicle.entity.Vehiculo;
 import com.usco.parqueaderos_api.vehicle.repository.VehiculoRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 import static com.usco.parqueaderos_api.common.util.Buscar.porId;
 
@@ -42,16 +43,16 @@ public class VehiculoService {
      * El personal ve los que han pasado por sus parqueaderos y un cliente, los suyos.
      */
     @Transactional(readOnly = true)
-    public List<VehiculoDTO> findAll(boolean soloMiEmpresa, boolean incluirArchivados) {
-        List<Vehiculo> vehiculos = switch (acceso.alcance()) {
-            case TODO -> vehiculoRepository.findTodos(incluirArchivados);
+    public Page<VehiculoDTO> findAll(boolean soloMiEmpresa, boolean incluirArchivados, Pageable pagina) {
+        Page<Vehiculo> vehiculos = switch (acceso.alcance()) {
+            case TODO -> vehiculoRepository.findTodos(incluirArchivados, pagina);
             case EMPRESA -> soloMiEmpresa
-                    ? vehiculoRepository.findByActividadEnEmpresa(acceso.miEmpresaId(), incluirArchivados)
-                    : vehiculoRepository.findTodos(incluirArchivados);
-            case PARQUEADEROS -> vehiculoRepository.findByActividadEnParqueaderos(acceso.misParqueaderos(), incluirArchivados);
-            case PROPIO -> vehiculoRepository.findDePersona(acceso.miPersonaId(), incluirArchivados);
+                    ? vehiculoRepository.findByActividadEnEmpresa(acceso.miEmpresaId(), incluirArchivados, pagina)
+                    : vehiculoRepository.findTodos(incluirArchivados, pagina);
+            case PARQUEADEROS -> vehiculoRepository.findByActividadEnParqueaderos(acceso.misParqueaderos(), incluirArchivados, pagina);
+            case PROPIO -> vehiculoRepository.findDePersona(acceso.miPersonaId(), incluirArchivados, pagina);
         };
-        return vehiculos.stream().map(VehiculoService::toDTO).toList();
+        return vehiculos.map(VehiculoService::toDTO);
     }
 
     @Transactional(readOnly = true)

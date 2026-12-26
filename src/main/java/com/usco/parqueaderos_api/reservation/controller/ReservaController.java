@@ -1,10 +1,12 @@
 package com.usco.parqueaderos_api.reservation.controller;
 
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
+import com.usco.parqueaderos_api.common.dto.Pagina;
 import com.usco.parqueaderos_api.reservation.dto.ReservaDTO;
 import com.usco.parqueaderos_api.reservation.service.ReservaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,8 +21,9 @@ public class ReservaController {
     private final ReservaService reservaService;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<ReservaDTO>>> getAll() {
-        return ResponseEntity.ok(ApiResponse.ok(reservaService.findAll()));
+    public ResponseEntity<ApiResponse<List<ReservaDTO>>> getAll(@ParameterObject Pagina pagina,
+            @RequestParam(required = false) Long parqueaderoId, @RequestParam(required = false) String estado) {
+        return Pagina.respuesta(reservaService.findAll(parqueaderoId, estado, pagina.porId()));
     }
 
     @GetMapping("/{id}")

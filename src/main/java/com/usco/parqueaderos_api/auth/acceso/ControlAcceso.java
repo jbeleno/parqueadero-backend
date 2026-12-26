@@ -4,7 +4,6 @@ import com.usco.parqueaderos_api.auth.service.CurrentUserService;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.user.entity.Usuario;
 import com.usco.parqueaderos_api.vehicle.entity.Vehiculo;
-import jakarta.persistence.criteria.Path;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
@@ -12,6 +11,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.function.Supplier;
+
+import static com.usco.parqueaderos_api.common.util.Filtro.atributo;
 
 /**
  * Quién puede qué sobre qué empresa. Los servicios preguntan aquí y no miran roles:
@@ -145,14 +146,6 @@ public class ControlAcceso {
 
     private static <T> Specification<T> igual(String ruta, Long valor) {
         return (fila, consulta, cb) -> valor == null ? cb.disjunction() : cb.equal(atributo(fila, ruta), valor);
-    }
-
-    private static Path<?> atributo(Path<?> desde, String ruta) {
-        Path<?> actual = desde;
-        for (String paso : ruta.split("\\.")) {
-            if (!paso.isEmpty()) actual = actual.get(paso);
-        }
-        return actual;
     }
 
     // ── Quién soy ───────────────────────────────────────────────────────────

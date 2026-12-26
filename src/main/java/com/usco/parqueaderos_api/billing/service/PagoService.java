@@ -14,16 +14,17 @@ import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
 import com.usco.parqueaderos_api.common.validation.MotivoValidator;
 import com.usco.parqueaderos_api.user.service.UsuarioNombreResolver;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
 import static com.usco.parqueaderos_api.common.util.Buscar.porId;
+import static com.usco.parqueaderos_api.common.util.Filtro.siViene;
 
 /** Cobros de una factura. La lee con bloqueo: dos cobros a la vez nunca suman más que su valor. */
 @Service
@@ -39,10 +40,11 @@ public class PagoService {
     private final ControlAcceso acceso;
 
     @Transactional(readOnly = true)
-    public List<PagoDTO> findAll() {
-        return pagoRepository.findAll(acceso.<Pago>visiblesOMias(
-                        "factura.parqueadero", "factura.vehiculo.persona.id", acceso::miPersonaId), Sort.by("id"))
-                .stream().map(this::toDTO).toList();
+    public Page<PagoDTO> findAll(Long parqueaderoId, String estado, Pageable pagina) {
+        return pagoRepository.findAll(
+                acceso.<Pago>visiblesOMias("factura.parqueadero", "factura.vehiculo.persona.id", acceso::miPersonaId)
+                        .and(siViene("factura.parqueadero.id", parqueaderoId)).and(siViene("estado", estado)), pagina)
+                .map(this::toDTO);
     }
 
     @Transactional(readOnly = true)

@@ -9,16 +9,17 @@ import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.ticket.entity.Ticket;
 import com.usco.parqueaderos_api.ticket.repository.TicketRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
 import static com.usco.parqueaderos_api.common.util.Buscar.porId;
+import static com.usco.parqueaderos_api.common.util.Filtro.siViene;
 
 @Service
 @RequiredArgsConstructor
@@ -31,10 +32,11 @@ public class FacturaService {
     private final ControlAcceso acceso;
 
     @Transactional(readOnly = true)
-    public List<FacturaDTO> findAll() {
+    public Page<FacturaDTO> findAll(Long parqueaderoId, String estado, Pageable pagina) {
         return facturaRepository.findAll(
-                        acceso.<Factura>visiblesOMias("parqueadero", "vehiculo.persona.id", acceso::miPersonaId), Sort.by("id"))
-                .stream().map(mapper::completa).toList();
+                acceso.<Factura>visiblesOMias("parqueadero", "vehiculo.persona.id", acceso::miPersonaId)
+                        .and(siViene("parqueadero.id", parqueaderoId)).and(siViene("estado", estado)), pagina)
+                .map(mapper::completa);
     }
 
     @Transactional(readOnly = true)

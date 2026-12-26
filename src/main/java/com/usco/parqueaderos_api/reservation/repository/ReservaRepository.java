@@ -2,7 +2,8 @@ package com.usco.parqueaderos_api.reservation.repository;
 
 import com.usco.parqueaderos_api.common.dto.Conteo;
 import com.usco.parqueaderos_api.reservation.entity.Reserva;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,7 +21,7 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long>, JpaSpec
 
     @Override
     @EntityGraph(attributePaths = {"usuario", "vehiculo", "parqueadero", "puntoParqueo"})
-    List<Reserva> findAll(Specification<Reserva> filtro, Sort orden);
+    Page<Reserva> findAll(Specification<Reserva> filtro, Pageable pagina);
 
     @Query("SELECT COUNT(r) > 0 FROM Reserva r WHERE r.puntoParqueo.id = :puntoId AND r.estado IN :estados " +
            "AND r.fechaHoraInicio < :fin AND r.fechaHoraFin > :inicio AND r.id <> :propia")

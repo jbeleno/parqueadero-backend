@@ -7,8 +7,10 @@ import com.usco.parqueaderos_api.billing.service.LinkPagoService;
 import com.usco.parqueaderos_api.billing.service.PagoService;
 import com.usco.parqueaderos_api.billing.service.ReciboService;
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
+import com.usco.parqueaderos_api.common.dto.Pagina;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,8 +28,9 @@ public class BillingController {
 
     // ---- Facturas ----
     @GetMapping("/api/facturas")
-    public ResponseEntity<ApiResponse<List<FacturaDTO>>> getAllFacturas() {
-        return ResponseEntity.ok(ApiResponse.ok(facturaService.findAll()));
+    public ResponseEntity<ApiResponse<List<FacturaDTO>>> getAllFacturas(@ParameterObject Pagina pagina,
+            @RequestParam(required = false) Long parqueaderoId, @RequestParam(required = false) String estado) {
+        return Pagina.respuesta(facturaService.findAll(parqueaderoId, estado, pagina.porId()));
     }
 
     @GetMapping("/api/facturas/{id}")
@@ -53,8 +56,9 @@ public class BillingController {
 
     // ---- Pagos ----
     @GetMapping("/api/pagos")
-    public ResponseEntity<ApiResponse<List<PagoDTO>>> getAllPagos() {
-        return ResponseEntity.ok(ApiResponse.ok(pagoService.findAll()));
+    public ResponseEntity<ApiResponse<List<PagoDTO>>> getAllPagos(@ParameterObject Pagina pagina,
+            @RequestParam(required = false) Long parqueaderoId, @RequestParam(required = false) String estado) {
+        return Pagina.respuesta(pagoService.findAll(parqueaderoId, estado, pagina.porId()));
     }
 
     @GetMapping("/api/pagos/{id}")

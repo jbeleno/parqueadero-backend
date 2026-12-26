@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.common.config;
 
+import com.usco.parqueaderos_api.common.dto.Pagina;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -38,7 +39,7 @@ public class CorsConfig {
         ));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setExposedHeaders(List.of("Authorization"));
+        config.setExposedHeaders(List.of("Authorization", Pagina.TOTAL));
         config.setMaxAge(3600L);
 
         source.registerCorsConfiguration("/**", config);

@@ -2,6 +2,8 @@ package com.usco.parqueaderos_api.billing.repository;
 
 import com.usco.parqueaderos_api.billing.entity.Factura;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -21,6 +23,10 @@ public interface FacturaRepository extends JpaRepository<Factura, Long>, JpaSpec
     @Override
     @EntityGraph(attributePaths = {"ticket", "parqueadero", "vehiculo", "resolucionDian"})
     List<Factura> findAll(Specification<Factura> filtro, Sort orden);
+
+    @Override
+    @EntityGraph(attributePaths = {"ticket", "parqueadero", "vehiculo", "resolucionDian"})
+    Page<Factura> findAll(Specification<Factura> filtro, Pageable pagina);
 
     @EntityGraph(attributePaths = {"ticket", "parqueadero.empresa", "vehiculo"})
     List<Factura> findByVehiculoIdAndEstado(Long vehiculoId, String estado);

@@ -1,12 +1,14 @@
 package com.usco.parqueaderos_api.user.controller;
 
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
+import com.usco.parqueaderos_api.common.dto.Pagina;
 import com.usco.parqueaderos_api.user.dto.PersonaDTO;
 import com.usco.parqueaderos_api.user.dto.UsuarioDTO;
 import com.usco.parqueaderos_api.user.service.PersonaService;
 import com.usco.parqueaderos_api.user.service.UsuarioService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,8 +25,8 @@ public class UserController {
 
     // ---- Personas ----
     @GetMapping("/api/personas")
-    public ResponseEntity<ApiResponse<List<PersonaDTO>>> getAllPersonas() {
-        return ResponseEntity.ok(ApiResponse.ok(personaService.findAll()));
+    public ResponseEntity<ApiResponse<List<PersonaDTO>>> getAllPersonas(@ParameterObject Pagina pagina) {
+        return Pagina.respuesta(personaService.findAll(pagina.porId()));
     }
 
     @GetMapping("/api/personas/{id}")

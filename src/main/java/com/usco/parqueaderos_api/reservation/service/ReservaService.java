@@ -18,16 +18,17 @@ import com.usco.parqueaderos_api.vehicle.entity.Vehiculo;
 import com.usco.parqueaderos_api.vehicle.repository.VehiculoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
 import static com.usco.parqueaderos_api.common.util.Buscar.porId;
+import static com.usco.parqueaderos_api.common.util.Filtro.siViene;
 
 @Service
 @RequiredArgsConstructor
@@ -48,10 +49,11 @@ public class ReservaService {
     private final ControlAcceso acceso;
 
     @Transactional(readOnly = true)
-    public List<ReservaDTO> findAll() {
+    public Page<ReservaDTO> findAll(Long parqueaderoId, String estado, Pageable pagina) {
         return reservaRepository.findAll(
-                        acceso.<Reserva>visiblesOMias("parqueadero", "usuario.id", acceso::miUsuarioId), Sort.by("id"))
-                .stream().map(ReservaService::toDTO).toList();
+                acceso.<Reserva>visiblesOMias("parqueadero", "usuario.id", acceso::miUsuarioId)
+                        .and(siViene("parqueadero.id", parqueaderoId)).and(siViene("estado", estado)), pagina)
+                .map(ReservaService::toDTO);
     }
 
     @Transactional(readOnly = true)

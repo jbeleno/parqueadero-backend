@@ -7,6 +7,9 @@ import com.usco.parqueaderos_api.user.entity.Persona;
 import com.usco.parqueaderos_api.user.repository.PersonaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,11 +27,10 @@ public class PersonaService {
     private final ControlAcceso acceso;
 
     @Transactional(readOnly = true)
-    public List<PersonaDTO> findAll() {
-        List<Persona> personas = administra()
-                ? personaRepository.findAll()
-                : personaRepository.findById(acceso.miPersonaId()).stream().toList();
-        return personas.stream().map(this::toDTO).toList();
+    public Page<PersonaDTO> findAll(Pageable pagina) {
+        return administra()
+                ? personaRepository.findAll(pagina).map(this::toDTO)
+                : new PageImpl<>(List.of(findById(acceso.miPersonaId())));
     }
 
     @Transactional(readOnly = true)

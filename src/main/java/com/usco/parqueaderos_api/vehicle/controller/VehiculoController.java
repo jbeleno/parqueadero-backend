@@ -1,10 +1,12 @@
 package com.usco.parqueaderos_api.vehicle.controller;
 
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
+import com.usco.parqueaderos_api.common.dto.Pagina;
 import com.usco.parqueaderos_api.vehicle.dto.VehiculoDTO;
 import com.usco.parqueaderos_api.vehicle.service.VehiculoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,9 +30,10 @@ public class VehiculoController {
      */
     @GetMapping
     public ResponseEntity<ApiResponse<List<VehiculoDTO>>> getAll(
+            @ParameterObject Pagina pagina,
             @RequestParam(name = "soloMiEmpresa", required = false, defaultValue = "false") boolean soloMiEmpresa,
             @RequestParam(name = "incluirArchivados", required = false, defaultValue = "false") boolean incluirArchivados) {
-        return ResponseEntity.ok(ApiResponse.ok(vehiculoService.findAll(soloMiEmpresa, incluirArchivados)));
+        return Pagina.respuesta(vehiculoService.findAll(soloMiEmpresa, incluirArchivados, pagina.porId()));
     }
 
     @PatchMapping("/{id}/archivar")

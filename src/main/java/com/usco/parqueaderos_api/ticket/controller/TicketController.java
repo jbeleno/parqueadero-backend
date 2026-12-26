@@ -1,6 +1,7 @@
 package com.usco.parqueaderos_api.ticket.controller;
 
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
+import com.usco.parqueaderos_api.common.dto.Pagina;
 import com.usco.parqueaderos_api.ticket.dto.TicketDTO;
 import com.usco.parqueaderos_api.ticket.dto.TicketManualDTO;
 import com.usco.parqueaderos_api.ticket.service.CambioPuntoService;
@@ -9,6 +10,7 @@ import com.usco.parqueaderos_api.ticket.service.SalidaService;
 import com.usco.parqueaderos_api.ticket.service.TicketConsultaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,8 +28,9 @@ public class TicketController {
     private final CambioPuntoService cambiosDePunto;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<TicketDTO>>> getAll() {
-        return ResponseEntity.ok(ApiResponse.ok(consultas.findAll()));
+    public ResponseEntity<ApiResponse<List<TicketDTO>>> getAll(@ParameterObject Pagina pagina,
+            @RequestParam(required = false) Long parqueaderoId, @RequestParam(required = false) String estado) {
+        return Pagina.respuesta(consultas.findAll(parqueaderoId, estado, pagina.porId()));
     }
 
     @GetMapping("/{id}")

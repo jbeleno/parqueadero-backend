@@ -3,7 +3,8 @@ package com.usco.parqueaderos_api.ticket.repository;
 import com.usco.parqueaderos_api.common.dto.Conteo;
 import com.usco.parqueaderos_api.ticket.entity.Ticket;
 import jakarta.persistence.LockModeType;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -23,7 +24,7 @@ public interface TicketRepository extends JpaRepository<Ticket, Long>, JpaSpecif
 
     @Override
     @EntityGraph(attributePaths = {"parqueadero", "vehiculo", "puntoParqueo", "tarifa"})
-    List<Ticket> findAll(Specification<Ticket> filtro, Sort orden);
+    Page<Ticket> findAll(Specification<Ticket> filtro, Pageable pagina);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM Ticket t WHERE t.id = :id")
