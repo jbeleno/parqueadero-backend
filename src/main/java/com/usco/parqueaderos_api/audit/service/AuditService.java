@@ -9,6 +9,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import com.fasterxml.jackson.annotation.JsonFilter;
+import tools.jackson.databind.ser.std.SimpleBeanPropertyFilter;
+import tools.jackson.databind.ser.std.SimpleFilterProvider;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -30,8 +33,18 @@ import java.time.LocalDateTime;
 public class AuditService {
 
     private final AuditLogRepository repository;
+    private static final String SIN_SECRETOS = "sinSecretos";
+
+    @JsonFilter(SIN_SECRETOS)
+    private interface SinSecretos {}
+
     private final JsonMapper jsonMapper = JsonMapper.builderWithJackson2Defaults()
             .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
+            .addMixIn(Object.class, SinSecretos.class)
+            .filterProvider(new SimpleFilterProvider().addFilter(SIN_SECRETOS,
+                    SimpleBeanPropertyFilter.serializeAllExcept(
+                            "password", "passwordHash", "pinCodigo", "pinExpiracion", "token",
+                            "accessToken", "refreshToken", "passwordAccesoCifrado")))
             .build();
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
