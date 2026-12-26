@@ -32,8 +32,7 @@ class PlacasTest extends ApiTestBase {
     @Test
     void entraLaFichaQueSeEscribio() throws Exception {
         assertThat(vehiculoDe(entrar(conGuion.toLowerCase()))).isEqualTo(laDelGuion);
-        jdbc.update("UPDATE ticket SET estado = 'CERRADO', fecha_hora_salida = now() - interval '1 hour' WHERE vehiculo_id = ?",
-                laDelGuion);
+        jdbc.update("UPDATE ticket SET estado = 'CERRADO', fecha_hora_salida = now() WHERE vehiculo_id = ?", laDelGuion);
         assertThat(vehiculoDe(entrar(junta))).isEqualTo(laJunta);
     }
 
@@ -65,6 +64,25 @@ class PlacasTest extends ApiTestBase {
         ResultadoCamara entrada = camaras.procesar(a.parqueadero(), TipoCamara.ENTRADA, junta);
         assertThat(entrada.accion()).isEqualTo(Accion.ENTRADA_REGISTRADA);
         assertThat(entrada.vehiculoId()).isEqualTo(laJunta);
+    }
+
+    @Test
+    void laDeLaMensualidadNoPagaAunqueLaCamaraLeaLaOtra() throws Exception {
+        jdbc.update("UPDATE tarifa SET precio_mensualidad = 90000 WHERE id = ?", a.tarifa());
+        crear("/api/suscripciones", root, Map.of("vehiculoId", laDelGuion, "parqueaderoId", a.parqueadero(),
+                "tarifaId", a.tarifa(), "tipo", "MENSUAL", "montoPagado", 90_000));
+
+        ResultadoCamara entrada = camaras.procesar(a.parqueadero(), TipoCamara.ENTRADA, junta);
+        assertThat(entrada.vehiculoId()).isEqualTo(laDelGuion);
+        jdbc.update("UPDATE ticket SET fecha_hora_entrada = fecha_hora_entrada - interval '2 hours' WHERE id = ?", entrada.ticketId());
+        assertThat(camaras.procesar(a.parqueadero(), TipoCamara.SALIDA, junta).montoCalculado()).isZero();
+    }
+
+    @Test
+    void laArchivadaNoGanaALaQueSeUsa() throws Exception {
+        assertThat(llamar("PATCH", "/api/vehiculos/" + laJunta + "/archivar", root, null).status()).isEqualTo(200);
+
+        assertThat(camaras.procesar(a.parqueadero(), TipoCamara.ENTRADA, junta).vehiculoId()).isEqualTo(laDelGuion);
     }
 
     @Test

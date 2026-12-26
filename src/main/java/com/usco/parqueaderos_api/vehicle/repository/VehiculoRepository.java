@@ -22,20 +22,28 @@ public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
 
     String CON_LA_PLACA = " FROM vehiculo v WHERE UPPER(REGEXP_REPLACE(v.placa, '[\\s.·-]', '', 'g')) = :normal ";
 
+    /**
+     * Si hay dos fichas de la placa: la que tiene el ticket en este parqueadero, para que caja y cámara hablen del mismo; la
+     * que tiene suscripción en él, para no cobrarle a quien ya pagó; la que no está archivada, y la que está escrita igual.
+     */
     @Query(value = "SELECT v.*" + CON_LA_PLACA + """
              ORDER BY COALESCE((SELECT MAX(CASE t.estado WHEN 'EN_CURSO' THEN 2 ELSE 1 END) FROM ticket t
                                  WHERE t.vehiculo_id = v.id AND t.parqueadero_id = :parqueaderoId
-                                   AND (t.estado = 'EN_CURSO' OR t.fecha_hora_salida >= :salioDesde)), 0) DESC,
-                      UPPER(v.placa) <> UPPER(:escrita), v.placa <> :normal, v.id LIMIT 1""", nativeQuery = true)
+                                   AND (t.estado = 'EN_CURSO' OR t.estado = 'CERRADO' AND t.fecha_hora_salida >= :salioDesde)), 0) DESC,
+                      EXISTS (SELECT 1 FROM suscripcion s WHERE s.vehiculo_id = v.id AND s.parqueadero_id = :parqueaderoId
+                                 AND s.estado = 'ACTIVA' AND s.fecha_fin >= LOCALTIMESTAMP) DESC,
+                      v.activo IS FALSE, UPPER(v.placa) <> UPPER(:escrita), v.placa <> :normal, v.id LIMIT 1""", nativeQuery = true)
     Optional<Vehiculo> findByPlacaNormalizada(@Param("normal") String normal, @Param("escrita") String escrita,
                                               @Param("parqueaderoId") Long parqueaderoId,
                                               @Param("salioDesde") LocalDateTime salioDesde);
 
-    /**
-     * Encuentra también las que se guardaron con guiones o en minúsculas. Si hay dos, la que está dentro de este
-     * parqueadero o acaba de salir de él: la cámara y la caja tienen que hablar del mismo ticket. Si no, la escrita igual.
-     */
+    /** Encuentra también las que se guardaron con guiones o en minúsculas. */
     default Optional<Vehiculo> findPorPlaca(String escrita, Long parqueaderoId) {
+        return findByPlacaNormalizada(Placa.normalizar(escrita), escrita.trim(), parqueaderoId, LocalDateTime.now());
+    }
+
+    /** Vale también la que acaba de pagar en la caja y todavía no ha pasado por la cámara. */
+    default Optional<Vehiculo> findPorPlacaAlSalir(String escrita, Long parqueaderoId) {
         return findByPlacaNormalizada(Placa.normalizar(escrita), escrita.trim(), parqueaderoId,
                 LocalDateTime.now().minus(Ticket.MARGEN_SALIDA_FISICA));
     }
