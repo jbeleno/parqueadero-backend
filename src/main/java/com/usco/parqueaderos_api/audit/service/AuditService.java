@@ -25,6 +25,7 @@ public class AuditService {
 
     private final AuditLogRepository repository;
     private static final String SIN_SECRETOS = "sinSecretos";
+    private static final int MAXIMO_MOTIVO = 500, MAXIMO_NAVEGADOR = 300, MAXIMO_ENDPOINT = 200, MAXIMO_IP = 45;
 
     @JsonFilter(SIN_SECRETOS)
     private interface SinSecretos {}
@@ -55,18 +56,23 @@ public class AuditService {
                 .usuarioId(ctx != null ? ctx.getUsuarioId() : null)
                 .empresaId(empresaId)
                 .origen(ctx != null && ctx.getOrigen() != null ? ctx.getOrigen() : "HTTP")
-                .motivo(motivoOverride != null
+                .motivo(hasta(MAXIMO_MOTIVO, motivoOverride != null
                         ? motivoOverride
-                        : (ctx != null ? ctx.getMotivo() : null))
+                        : (ctx != null ? ctx.getMotivo() : null)))
                 .valoresAntes(toJson(antes))
                 .valoresDespues(toJson(despues))
                 .requestId(ctx != null ? ctx.getRequestId() : null)
-                .endpoint(ctx != null ? ctx.getEndpoint() : null)
-                .ip(ctx != null ? ctx.getIp() : null)
-                .userAgent(ctx != null ? ctx.getUserAgent() : null)
+                .endpoint(ctx != null ? hasta(MAXIMO_ENDPOINT, ctx.getEndpoint()) : null)
+                .ip(ctx != null ? hasta(MAXIMO_IP, ctx.getIp()) : null)
+                .userAgent(ctx != null ? hasta(MAXIMO_NAVEGADOR, ctx.getUserAgent()) : null)
                 .fechaHora(LocalDateTime.now())
                 .build();
         repository.save(row);
+    }
+
+    /** Estos textos los pone quien llama: si uno no cupiera en su columna, el cambio quedaría sin rastro. */
+    private static String hasta(int maximo, String texto) {
+        return texto == null || texto.length() <= maximo ? texto : texto.substring(0, maximo);
     }
 
     private String toJson(Object o) {
