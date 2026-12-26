@@ -3,6 +3,7 @@ package com.usco.parqueaderos_api.ticket.service;
 import com.usco.parqueaderos_api.common.util.HojaTermica;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.service.MembreteRecibo;
+import com.usco.parqueaderos_api.tariff.entity.Tarifa;
 import com.usco.parqueaderos_api.ticket.entity.Ticket;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,10 +32,10 @@ public class ReciboIngresoService {
         MembreteRecibo.imprimir(hoja, parqueadero);
         hoja.separador().centrado("RECIBO DE INGRESO")
                 .linea("Ticket #" + ticket.getId())
-                .linea("Placa:   " + ticket.getPlacaSnapshot())
-                .linea("Tipo:    " + ticket.getTipoVehiculoSnapshot())
+                .linea("Placa:   " + oSiNo(ticket.getPlacaSnapshot(), ticket.getVehiculo().getPlaca()))
+                .linea("Tipo:    " + oSiNo(ticket.getTipoVehiculoSnapshot(), ticket.getVehiculo().getTipoVehiculo().getNombre()))
                 .linea("Ingreso: " + ticket.getFechaHoraEntrada().format(FECHA))
-                .linea("Puesto:  " + ticket.getPuntoParqueoNombreSnapshot())
+                .linea("Puesto:  " + oSiNo(ticket.getPuntoParqueoNombreSnapshot(), ticket.getPuntoParqueo().getNombre()))
                 .linea("Tarifa:  " + tarifa(ticket))
                 .separador()
                 .linea("Bienes que se dejan en el vehiculo:")
@@ -51,10 +52,13 @@ public class ReciboIngresoService {
         if (parqueadero.getPolizaAseguradora() != null) hoja.texto("Aseguradora: " + parqueadero.getPolizaAseguradora());
     }
 
-    /** La de la entrada, que es con la que se cobra. */
+    /** La de la entrada, que es con la que se cobra; los tickets viejos no la guardaron y vale la de hoy. */
     private static String tarifa(Ticket ticket) {
-        return String.format(Locale.US, "%s, $%,.0f por %s", ticket.getTarifaNombreSnapshot(),
-                ticket.getTarifaValorSnapshot(), ticket.getTarifaUnidadSnapshot().toLowerCase(Locale.ROOT));
+        Tarifa hoy = ticket.getTarifa();
+        double valor = ticket.getTarifaValorSnapshot() == null ? hoy.getValor() : ticket.getTarifaValorSnapshot();
+        String unidad = oSiNo(ticket.getTarifaUnidadSnapshot(), hoy.getUnidad());
+        String precio = String.format(Locale.US, "%s, $%,.0f", oSiNo(ticket.getTarifaNombreSnapshot(), hoy.getNombre()), valor);
+        return unidad == null ? precio : precio + " por " + unidad.toLowerCase(Locale.ROOT);
     }
 
     private static String oSiNo(String texto, String otro) {

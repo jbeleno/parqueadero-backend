@@ -51,6 +51,17 @@ class ReciboIngresoTest extends ApiTestBase {
         assertThat(recibo(entrada, cuenta(a.empresa(), USER)).getStatus()).isEqualTo(403);
     }
 
+    @Test
+    void elDeUnTicketViejoSaleConLosDatosDeHoy() throws Exception {
+        Respuesta entrada = entrar(Map.of());
+        jdbc.update("UPDATE ticket SET placa_snapshot = NULL, tipo_vehiculo_snapshot = NULL, punto_parqueo_nombre_snapshot = NULL, "
+                + "tarifa_nombre_snapshot = NULL, tarifa_valor_snapshot = NULL, tarifa_unidad_snapshot = NULL WHERE id = ?",
+                entrada.data().path("id").asLong());
+
+        assertThat(recibo(entrada, root).getContentAsString(StandardCharsets.UTF_8))
+                .contains("Placa:   " + placa, "$1,000 por hora").doesNotContain("null");
+    }
+
     private Respuesta entrar(Map<String, Object> extra) throws Exception {
         Map<String, Object> dto = new HashMap<>(Map.of("parqueaderoId", a.parqueadero(), "puntoParqueoId", a.punto(),
                 "tarifaId", a.tarifa(), "tipoVehiculoId", 1, "placa", placa));
