@@ -21,6 +21,16 @@ class TarifasTest extends ApiTestBase {
     }
 
     @Test
+    void elEncargadoPoneFranjasEnSuParqueadero() throws Exception {
+        Map<String, Object> franja = franja("08:00", "10:00", 500);
+        long id = crear("/api/tarifas/franjas", personal(a, ADMIN_PARQUEADERO), franja);
+        assertThat(llamar("POST", "/api/tarifas/franjas", personal(b, ADMIN_PARQUEADERO), franja).status()).isEqualTo(403);
+        assertThat(llamar("POST", "/api/tarifas/franjas", personal(a, OPERARIO_CAJA), franja).status()).isEqualTo(403);
+        assertThat(llamar("DELETE", "/api/tarifas/franjas/" + id, personal(b, ADMIN_PARQUEADERO), null).status()).isEqualTo(403);
+        assertThat(llamar("DELETE", "/api/tarifas/franjas/" + id, personal(a, ADMIN_PARQUEADERO), null).status()).isEqualTo(200);
+    }
+
+    @Test
     void unaFranjaNecesitaHorasYPrecio() throws Exception {
         Map<String, Object> sinFin = new HashMap<>(franja("08:00", "10:00", 1));
         sinFin.remove("horaFin");

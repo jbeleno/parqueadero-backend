@@ -34,7 +34,7 @@ public class TarifaFranjaService {
     @Transactional
     @Auditable(tabla = "tarifa_franja", accion = "CREATE")
     public TarifaFranjaDTO save(TarifaFranjaDTO dto) {
-        acceso.exigirAdministrador();
+        acceso.exigirEncargado();
         if (dto.getTarifaId() == null) {
             throw new BusinessException("tarifaId es obligatorio", "ERR_MISSING_FIELDS");
         }
@@ -60,7 +60,7 @@ public class TarifaFranjaService {
     @Transactional
     @Auditable(tabla = "tarifa_franja", accion = "DELETE_FISICO")
     public void delete(Long id) {
-        acceso.exigirAdministrador();
+        acceso.exigirEncargado();
         TarifaFranja franja = porId(franjaRepository, "TarifaFranja", id);
         acceso.exigirGestion(franja.getTarifa().getParqueadero());
         franjaRepository.delete(franja);
