@@ -57,7 +57,10 @@ public class MovimientosCajaService {
         acceso.exigirSuperAdmin();
         exigirMotivo(motivo);
         if (monto == null) throw new BusinessException("monto es obligatorio", "ERR_MISSING_FIELDS");
-        return MovimientoCajaDTO.de(sumar(bloqueada(cajaId), TipoMovimientoCaja.AJUSTE, monto, motivo, null));
+        Caja caja = bloqueada(cajaId);
+        MovimientoCaja ajuste = sumar(caja, TipoMovimientoCaja.AJUSTE, monto, motivo, null);
+        if (caja.getSaldoContado() != null) caja.setDiferencia(caja.getSaldoContado() - caja.getSaldoCalculado());
+        return MovimientoCajaDTO.de(ajuste);
     }
 
     /** El efectivo entra en la caja abierta de quien cobra. Sin caja abierta el pago vale igual, pero no se arquea. */
