@@ -129,6 +129,7 @@ public class EmpresaValidacionService {
             existente.setActualizadoPorUsuarioId(usuarioId);
             return repo.save(existente);
         }
+        regla.setId(null);
         regla.setActualizadoPorUsuarioId(usuarioId);
         return repo.save(regla);
     }
