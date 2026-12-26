@@ -4,7 +4,6 @@ import com.usco.parqueaderos_api.audit.aspect.Auditable;
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
-import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.entity.PuntoParqueo;
 import com.usco.parqueaderos_api.parking.repository.PuntoParqueoRepository;
 import com.usco.parqueaderos_api.ticket.dto.TicketDTO;
@@ -23,6 +22,7 @@ public class CambioPuntoService {
 
     private final TicketRepository ticketRepository;
     private final PuntoParqueoRepository puntoParqueoRepository;
+    private final PuntosParaEntrar puntos;
     private final ApplicationEventPublisher eventos;
     private final TicketMapper mapper;
     private final ControlAcceso acceso;
@@ -42,24 +42,19 @@ public class CambioPuntoService {
         Long anterior = ticket.getPuntoParqueo().getId();
         if (nuevoPuntoId.equals(anterior)) return mapper.toDTO(ticket);
 
-        ticket.setPuntoParqueo(libre(nuevoPuntoId, ticket.getParqueadero()));
+        ticket.setPuntoParqueo(libre(nuevoPuntoId, ticket));
         eventos.publishEvent(new TicketPuntoCambiadoEvent(
                 this, ticketId, ticket.getParqueadero().getId(), anterior, nuevoPuntoId));
         return mapper.toDTO(ticket);
     }
 
-    private PuntoParqueo libre(Long id, Parqueadero parqueadero) {
+    private PuntoParqueo libre(Long id, Ticket ticket) {
         PuntoParqueo punto = puntoParqueoRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("PuntoParqueo", id));
-        if (!parqueadero.getId().equals(punto.parqueadero().getId())) {
+        if (!ticket.getParqueadero().getId().equals(punto.parqueadero().getId())) {
             throw new BusinessException("El punto destino debe pertenecer al mismo parqueadero del ticket", "ERR_INVALID_STATE");
         }
-        if ("ARCHIVADO".equals(punto.getEstado().getNombre())) {
-            throw new BusinessException("El punto destino esta archivado", "ERR_INVALID_STATE");
-        }
-        if (ticketRepository.existsByPuntoParqueoIdAndEstado(id, Ticket.EN_CURSO)) {
-            throw new BusinessException("El punto destino ya esta ocupado por otro vehiculo", "ERR_POINT_OCCUPIED");
-        }
+        puntos.exigirLibre(punto, ticket.getVehiculo());
         return punto;
     }
 }

@@ -122,11 +122,19 @@ public class ReservaService {
         reserva.setFechaHoraInicio(dto.getFechaHoraInicio());
         reserva.setFechaHoraFin(dto.getFechaHoraFin());
         if (dto.getPuntoParqueoId() != null) {
-            reserva.setPuntoParqueo(punto(dto.getPuntoParqueoId(), parqueadero));
+            PuntoParqueo punto = punto(dto.getPuntoParqueoId(), parqueadero);
+            if (punto.archivado() && !esElSuyo(reserva, punto)) {
+                throw new BusinessException("El punto de parqueo esta archivado", "ERR_INVALID_STATE");
+            }
+            reserva.setPuntoParqueo(punto);
         } else if (reserva.getPuntoParqueo() != null
                 && !reserva.getPuntoParqueo().parqueadero().getId().equals(parqueadero.getId())) {
             reserva.setPuntoParqueo(null);
         }
+    }
+
+    private static boolean esElSuyo(Reserva reserva, PuntoParqueo punto) {
+        return reserva.getPuntoParqueo() != null && reserva.getPuntoParqueo().getId().equals(punto.getId());
     }
 
     /** Bloquea el punto: dos reservas a la vez sobre él se comprueban de una en una. */
