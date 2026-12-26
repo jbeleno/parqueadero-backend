@@ -74,6 +74,22 @@ class SuscripcionesTest extends ApiTestBase {
     }
 
     @Test
+    void recargarUnAbonoVencidoNoRecuperaElPuntoQueYaSeVendio() throws Exception {
+        jdbc.update("UPDATE tarifa SET precio_mensualidad = 90000 WHERE id = ?", a.tarifa());
+        long vehiculo = vehiculo(null);
+        long abono = crear("/api/suscripciones", root, compra(vehiculo, "ABONO_PREPAGO", 1000, a.punto()));
+        jdbc.update("UPDATE suscripcion SET fecha_fin = now() - interval '1 minute' WHERE id = ?", abono);
+        long duenno = vehiculo(null);
+        crear("/api/suscripciones", root, compra(duenno, "MENSUAL", 90_000, a.punto()));
+
+        assertThat(llamar("POST", "/api/saldos/abonar", root, Map.of("vehiculoId", vehiculo,
+                "parqueaderoId", a.parqueadero(), "tarifaId", a.tarifa(), "monto", 500)).data().path("id").asLong()).isEqualTo(abono);
+
+        assertThat(jdbc.queryForObject("SELECT punto_parqueo_reservado_id FROM suscripcion WHERE id = ?", Long.class, abono)).isNull();
+        assertThat(ticket(a, duenno)).as("entra quien lo compró").isPositive();
+    }
+
+    @Test
     void laQueAcabaDeVencerSeRenuevaSinEsperarAlJob() throws Exception {
         jdbc.update("UPDATE tarifa SET precio_pase_dia = 9000 WHERE id = ?", a.tarifa());
         long vehiculo = vehiculo(null);

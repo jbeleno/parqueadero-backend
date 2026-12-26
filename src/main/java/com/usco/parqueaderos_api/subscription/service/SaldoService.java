@@ -6,6 +6,7 @@ import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
 import com.usco.parqueaderos_api.common.validation.Motivo;
 import com.usco.parqueaderos_api.parking.entity.PuntoParqueo;
+import com.usco.parqueaderos_api.parking.repository.PuntoParqueoRepository;
 import com.usco.parqueaderos_api.subscription.dto.MovimientoSaldoDTO;
 import com.usco.parqueaderos_api.subscription.dto.SuscripcionDTO;
 import com.usco.parqueaderos_api.subscription.entity.EstadoSuscripcion;
@@ -38,6 +39,7 @@ public class SaldoService {
 
     private final SuscripcionRepository suscripcionRepo;
     private final MovimientoSaldoRepository movimientoRepo;
+    private final PuntoParqueoRepository puntos;
     private final SuscripcionService suscripciones;
     private final SuscripcionMapper mapper;
     private final ControlAcceso acceso;
@@ -52,10 +54,12 @@ public class SaldoService {
                     TipoSuscripcion.ABONO_PREPAGO, monto, null);
             return mapper.resumen(suscripcionRepo.getReferenceById(nueva.getId()));
         }
-        acceso.exigirGestion(activo.get().getParqueadero());
-        mover(activo.get(), monto, TipoMovimiento.ABONO, "Recarga de saldo", null);
-        activo.get().setFechaFin(SuscripcionService.fin(LocalDateTime.now(), TipoSuscripcion.ABONO_PREPAGO));
-        return mapper.resumen(activo.get());
+        Suscripcion abono = activo.get();
+        acceso.exigirGestion(abono.getParqueadero());
+        if (!abono.getFechaFin().isAfter(LocalDateTime.now())) soltarPuntoVendido(abono);
+        mover(abono, monto, TipoMovimiento.ABONO, "Recarga de saldo", null);
+        abono.setFechaFin(SuscripcionService.fin(LocalDateTime.now(), TipoSuscripcion.ABONO_PREPAGO));
+        return mapper.resumen(abono);
     }
 
     /** Corrección manual, a favor o en contra. */
@@ -101,7 +105,10 @@ public class SaldoService {
 
     private MovimientoSaldo mover(Suscripcion suscripcion, double monto, TipoMovimiento tipo, String motivo, Ticket ticket) {
         suscripcion.setSaldoRestante(saldo(suscripcion) + monto);
-        if (suscripcion.getEstado() == EstadoSuscripcion.AGOTADA && tipo == TipoMovimiento.REVERSO) reactivar(suscripcion);
+        if (suscripcion.getEstado() == EstadoSuscripcion.AGOTADA && tipo == TipoMovimiento.REVERSO) {
+            soltarPuntoVendido(suscripcion);
+            suscripcion.setEstado(EstadoSuscripcion.ACTIVA);
+        }
         MovimientoSaldo movimiento = new MovimientoSaldo();
         movimiento.setSuscripcion(suscripcion);
         movimiento.setMonto(monto);
@@ -114,13 +121,14 @@ public class SaldoService {
         return movimientoRepo.save(movimiento);
     }
 
-    /** Mientras estuvo agotada, su punto fijo pudo venderse a otra. */
-    private void reactivar(Suscripcion suscripcion) {
+    /** Mientras estuvo vencida o agotada, su punto fijo pudo venderse a otra. */
+    private void soltarPuntoVendido(Suscripcion suscripcion) {
         PuntoParqueo punto = suscripcion.getPuntoParqueoReservado();
-        if (punto != null && suscripcionRepo.findActivaByPuntoReservado(punto.getId()).isPresent()) {
+        if (punto == null) return;
+        puntos.findByIdForUpdate(punto.getId());
+        if (suscripcionRepo.findActivaByPuntoReservado(punto.getId()).isPresent()) {
             suscripcion.setPuntoParqueoReservado(null);
         }
-        suscripcion.setEstado(EstadoSuscripcion.ACTIVA);
     }
 
     private Suscripcion bloqueada(Long id) {
