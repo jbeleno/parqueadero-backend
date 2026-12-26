@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -74,6 +75,29 @@ class PagosTest extends ApiTestBase {
 
         llamar("PATCH", "/api/pagos/" + pago + "/anular", root, Map.of("motivo", "se cobró dos veces"));
         assertThat(saldoCalculado(caja)).isEqualTo(50_000);
+    }
+
+    @Test
+    void elEfectivoRecuperadoVuelveALaCajaQueLoRecibio() throws Exception {
+        Cuenta cajero = sinRolUsuario(personal(a, OPERARIO_CAJA));
+        Map<String, Object> apertura = Map.of("parqueaderoId", a.parqueadero(), "fondoInicial", 50_000);
+        long caja = crear("/api/cajas/abrir", cajero, apertura);
+        Cuenta jefe = cuenta(a.empresa(), SUPER_ADMIN);
+        long delJefe = crear("/api/cajas/abrir", jefe, apertura);
+        long pago = pagar(cajero, TOTAL, "EFECTIVO").data().path("id").asLong();
+
+        for (String estado : List.of("ANULADO", "COMPLETADO", "ANULADO", "COMPLETADO")) cambiar(pago, estado, jefe);
+        assertThat(saldoCalculado(caja)).isEqualTo(50_000 + TOTAL);
+
+        llamar("POST", "/api/cajas/" + caja + "/cerrar", cajero, Map.of("saldoContado", 60_000));
+        for (String estado : List.of("ANULADO", "COMPLETADO")) cambiar(pago, estado, jefe);
+        assertThat(saldoCalculado(caja)).isEqualTo(50_000 + TOTAL);
+        assertThat(saldoCalculado(delJefe)).as("nunca tuvo ese dinero").isEqualTo(50_000);
+    }
+
+    private void cambiar(long pago, String estado, Cuenta quien) throws Exception {
+        assertThat(llamar("PUT", "/api/pagos/" + pago, quien, Map.of("facturaId", factura, "monto", TOTAL,
+                "metodo", "EFECTIVO", "estado", estado)).status()).isEqualTo(200);
     }
 
     @Test

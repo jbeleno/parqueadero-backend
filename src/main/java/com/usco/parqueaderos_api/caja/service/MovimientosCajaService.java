@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 import static com.usco.parqueaderos_api.common.util.Buscar.porId;
 
@@ -63,10 +64,18 @@ public class MovimientosCajaService {
         return MovimientoCajaDTO.de(ajuste);
     }
 
-    /** El efectivo entra en la caja abierta de quien cobra. Sin caja abierta el pago vale igual, pero no se arquea. */
+    /**
+     * El efectivo entra en la caja abierta de quien cobra; el de un pago recuperado, en la que lo recibió. Sin caja abierta
+     * el pago vale igual, pero no se arquea.
+     */
     @Transactional
     public void ingresarPagoEfectivo(Pago pago) {
-        cajaRepository.findAbiertaDeUsuarioForUpdate(acceso.miUsuarioId()).ifPresentOrElse(
+        Optional<Caja> anterior = cajaQueLoRecibio(pago);
+        boolean sigueEnUnaYaCerrada = anterior.filter(caja -> !abierta(caja)
+                && movimientoRepository.sumarDelPago(pago.getId(), caja.getId()) > 0).isPresent();
+        if (sigueEnUnaYaCerrada) return;
+        anterior.filter(MovimientosCajaService::abierta)
+                .or(() -> cajaRepository.findAbiertaDeUsuarioForUpdate(acceso.miUsuarioId())).ifPresentOrElse(
                 caja -> sumar(caja, TipoMovimientoCaja.INGRESO_PAGO, pago.getMonto(),
                         "Pago factura #" + pago.getFactura().getId(), pago),
                 () -> log.warn("Pago EFECTIVO {} sin caja abierta: no entra en ningun arqueo", pago.getId()));
@@ -75,11 +84,17 @@ public class MovimientosCajaService {
     /** Saca de la caja el efectivo de un pago anulado. Si ya se cerró, su arqueo no se toca. */
     @Transactional
     public void devolverPagoEfectivo(Pago pago) {
-        movimientoRepository.findFirstByPagoIdAndTipo(pago.getId(), TipoMovimientoCaja.INGRESO_PAGO)
-                .map(ingreso -> bloqueada(ingreso.getCaja().getId()))
-                .filter(caja -> Caja.ABIERTA.equals(caja.getEstado()))
-                .ifPresent(caja -> sumar(caja, TipoMovimientoCaja.AJUSTE, -pago.getMonto(),
-                        "Pago anulado #" + pago.getId(), pago));
+        cajaQueLoRecibio(pago).filter(MovimientosCajaService::abierta).ifPresent(caja ->
+                sumar(caja, TipoMovimientoCaja.AJUSTE, -pago.getMonto(), "Pago anulado #" + pago.getId(), pago));
+    }
+
+    private Optional<Caja> cajaQueLoRecibio(Pago pago) {
+        return movimientoRepository.findFirstByPagoIdAndTipoOrderByIdDesc(pago.getId(), TipoMovimientoCaja.INGRESO_PAGO)
+                .map(ingreso -> bloqueada(ingreso.getCaja().getId()));
+    }
+
+    private static boolean abierta(Caja caja) {
+        return Caja.ABIERTA.equals(caja.getEstado());
     }
 
     MovimientoCaja sumar(Caja caja, TipoMovimientoCaja tipo, double monto, String motivo, Pago pago) {
@@ -96,7 +111,7 @@ public class MovimientosCajaService {
     }
 
     static void exigirAbierta(Caja caja) {
-        if (!Caja.ABIERTA.equals(caja.getEstado())) {
+        if (!abierta(caja)) {
             throw new BusinessException("La caja ya esta " + caja.getEstado(), "ERR_CAJA_NO_ABIERTA");
         }
     }
