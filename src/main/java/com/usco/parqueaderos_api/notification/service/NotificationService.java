@@ -32,12 +32,4 @@ public class NotificationService {
         messagingTemplate.convertAndSend(destino, notificacion);
         log.info("Notificación enviada a {}: {} - id={}", destino, notificacion.getTipo(), notificacion.getReferenciaId());
     }
-
-    /**
-     * Stub para FCM (Firebase Cloud Messaging).
-     * TODO: implementar integración real con Firebase Admin SDK.
-     */
-    public void enviarPushFCM(String fcmToken, String titulo, String cuerpo) {
-        log.info("[FCM STUB] Token={} | {} - {}", fcmToken, titulo, cuerpo);
-    }
 }

@@ -22,6 +22,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
@@ -168,5 +175,18 @@ public abstract class ApiTestBase {
     protected long ticket(Sede sede, long vehiculo) throws Exception {
         return crear("/api/tickets", root, Map.of("vehiculoId", vehiculo, "puntoParqueoId", sede.punto(),
                 "tarifaId", sede.tarifa(), "parqueaderoId", sede.parqueadero()));
+    }
+
+    /** Lanza la misma acción en dos hilos a la vez y devuelve los dos estados, ordenados. */
+    protected static List<Integer> aLaVez(Callable<Integer> accion) throws Exception {
+        try (ExecutorService hilos = Executors.newFixedThreadPool(2)) {
+            CyclicBarrier salida = new CyclicBarrier(2);
+            Callable<Integer> juntos = () -> {
+                salida.await(10, TimeUnit.SECONDS);
+                return accion.call();
+            };
+            Future<Integer> uno = hilos.submit(juntos), otro = hilos.submit(juntos);
+            return Stream.of(uno.get(30, TimeUnit.SECONDS), otro.get(30, TimeUnit.SECONDS)).sorted().toList();
+        }
     }
 }
