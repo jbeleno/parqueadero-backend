@@ -3,6 +3,7 @@ package com.usco.parqueaderos_api.audit.aspect;
 import com.usco.parqueaderos_api.audit.context.AuditContextHolder;
 import com.usco.parqueaderos_api.audit.service.AuditService;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
+import com.usco.parqueaderos_api.common.validation.MotivoValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -11,99 +12,60 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-import java.lang.reflect.Method;
+import java.util.Arrays;
 
 /**
- * Aspecto que registra en audit_log toda invocacion a metodo anotado con @Auditable.
- *
- * Estrategia:
- *  - Para CREATE: solo "despues" (el resultado del metodo).
- *  - Para UPDATE / ARCHIVE / UNARCHIVE / ANULAR / DELETE_FISICO: no podemos saber
- *    "antes" sin reflection sobre el primer arg si es id (queda como mejora futura).
- *    Por ahora capturamos "despues" = resultado y los args como antes.
- *  - Para CALCULO / EXPORT / LOGIN: solo evento con metadata.
- *
- * Si Auditable.requiereMotivo() y no hay motivo en AuditContext -> rechaza la operacion
- * con ERR_MOTIVO_OBLIGATORIO.
+ * Anota en {@code audit_log} cada llamada a un método {@link Auditable}, también la que falla. Va por fuera de la
+ * transacción: cuando anota un cambio, el cambio ya está guardado.
  */
 @Slf4j
 @Aspect
 @Component
-@Order(50) // mas alto que @Transactional default para captar despues del commit logico
+@Order(50)
 @RequiredArgsConstructor
 public class AuditableAspect {
 
     private final AuditService auditService;
+    private final EmpresaAuditada empresas;
 
-    @Around("@annotation(com.usco.parqueaderos_api.audit.aspect.Auditable)")
-    public Object aroundAuditable(ProceedingJoinPoint pjp) throws Throwable {
-        Method method = ((org.aspectj.lang.reflect.MethodSignature) pjp.getSignature()).getMethod();
-        Auditable ann = method.getAnnotation(Auditable.class);
-
-        if (ann.requiereMotivo()) {
-            String motivo = AuditContextHolder.get() != null
-                    ? AuditContextHolder.get().getMotivo() : null;
-            if (motivo == null || motivo.trim().length() < com.usco.parqueaderos_api.common.validation.MotivoValidator.DEFAULT_MIN_CHARS) {
-                throw new BusinessException(
-                        "Esta operacion requiere motivo (header X-Motivo-Operacion, min 10 chars)",
-                        "ERR_MOTIVO_OBLIGATORIO");
-            }
-        }
-
-        Object[] args = pjp.getArgs();
+    @Around("@annotation(anotacion)")
+    public Object auditar(ProceedingJoinPoint llamada, Auditable anotacion) throws Throwable {
+        if (anotacion.requiereMotivo()) exigirMotivo();
+        Object peticion = argumentos(llamada.getArgs());
         Object resultado;
         try {
-            resultado = pjp.proceed();
-        } catch (Throwable t) {
-            // Registrar el intento fallido tambien
-            try {
-                auditService.log(ann.tabla(), null, ann.accion() + "_FALLIDO",
-                        summary(args), null, null, "Excepcion: " + t.getClass().getSimpleName());
-            } catch (Exception ignore) {}
-            throw t;
+            resultado = llamada.proceed();
+        } catch (Throwable fallo) {
+            sinRomper(anotacion, () -> auditService.log(anotacion.tabla(), null, anotacion.accion() + "_FALLIDO",
+                    peticion, null, empresas.de(null), "Excepcion: " + fallo.getClass().getSimpleName()));
+            throw fallo;
         }
-
-        try {
-            Long id = extractId(resultado);
-            Long empresaId = extractEmpresaId(resultado);
-            auditService.log(ann.tabla(), id, ann.accion(),
-                    "CREATE".equals(ann.accion()) ? null : summary(args),
-                    resultado,
-                    empresaId);
-        } catch (Exception e) {
-            log.warn("Audit log fallo para {}.{}: {}",
-                    method.getDeclaringClass().getSimpleName(), method.getName(), e.getMessage());
-        }
+        sinRomper(anotacion, () -> auditService.log(anotacion.tabla(), EmpresaAuditada.propiedad(resultado, "id"),
+                anotacion.accion(), "CREATE".equals(anotacion.accion()) ? null : peticion, resultado, empresas.de(resultado)));
         return resultado;
     }
 
-    private Object summary(Object[] args) {
-        if (args == null || args.length == 0) return null;
-        if (args.length == 1) return args[0];
-        return java.util.Arrays.asList(args);
+    private static void exigirMotivo() {
+        String motivo = AuditContextHolder.get() == null ? null : AuditContextHolder.get().getMotivo();
+        if (motivo == null || motivo.trim().length() < MotivoValidator.DEFAULT_MIN_CHARS) {
+            throw new BusinessException("Esta operacion requiere motivo (header X-Motivo-Operacion, min 10 chars)",
+                    "ERR_MOTIVO_OBLIGATORIO");
+        }
     }
 
-    /** Best-effort: si el resultado tiene getId() lo extrae. Si no, null. */
-    private Long extractId(Object o) {
-        if (o == null) return null;
+    private static void sinRomper(Auditable anotacion, Runnable registro) {
         try {
-            Method m = o.getClass().getMethod("getId");
-            Object v = m.invoke(o);
-            return v instanceof Long ? (Long) v : null;
-        } catch (Exception e) { return null; }
+            registro.run();
+        } catch (RuntimeException e) {
+            log.warn("No se pudo auditar {} de {}", anotacion.accion(), anotacion.tabla(), e);
+        }
     }
 
-    /** Best-effort: si el resultado tiene cadena getParqueadero().getEmpresa().getId(). */
-    private Long extractEmpresaId(Object o) {
-        if (o == null) return null;
-        try {
-            Method mp = o.getClass().getMethod("getParqueadero");
-            Object p = mp.invoke(o);
-            if (p == null) return null;
-            Object e = p.getClass().getMethod("getEmpresa").invoke(p);
-            if (e == null) return null;
-            Object id = e.getClass().getMethod("getId").invoke(e);
-            return id instanceof Long ? (Long) id : null;
-        } catch (Exception ex) { return null; }
+    private static Object argumentos(Object[] args) {
+        return switch (args.length) {
+            case 0 -> null;
+            case 1 -> args[0];
+            default -> Arrays.asList(args);
+        };
     }
 }

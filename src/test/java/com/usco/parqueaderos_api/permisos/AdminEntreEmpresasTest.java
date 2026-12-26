@@ -113,6 +113,8 @@ class AdminEntreEmpresasTest extends ApiTestBase {
         assertThat(get(historial, adminB).data()).isNotEmpty();
         assertThat(get(asignaciones, adminA).data()).isEmpty();
         assertThat(get(asignaciones, adminB).data()).hasSize(1);
+        assertThat(jdbc.queryForObject("SELECT empresa_id FROM audit_log WHERE tabla = 'caja' AND registro_id = ?",
+                Long.class, caja)).as("la empresa del cambio").isEqualTo(b.empresa());
     }
 
     @Test

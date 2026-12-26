@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ParqueaderoRepository extends JpaRepository<Parqueadero, Long>, JpaSpecificationExecutor<Parqueadero> {
@@ -23,6 +24,9 @@ public interface ParqueaderoRepository extends JpaRepository<Parqueadero, Long>,
 
     @Query("SELECT p.id FROM Parqueadero p WHERE p.empresa.id = :empresaId")
     List<Long> findIdsByEmpresaId(@Param("empresaId") Long empresaId);
+
+    @Query("SELECT p.empresa.id FROM Parqueadero p WHERE p.id = :id")
+    Optional<Long> findEmpresaId(@Param("id") Long id);
 
     List<Parqueadero> findByIdIn(List<Long> ids);
     List<Parqueadero> findByCiudadId(Long ciudadId);
