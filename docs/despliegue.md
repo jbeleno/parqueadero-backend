@@ -29,6 +29,9 @@ En `MANAGEMENT_PORT` (8081) están `/actuator/health`, `/actuator/metrics` y `/a
 puerto es para la red interna y no se publica. Cada petición lleva un id que sale en la cabecera `X-Request-Id` y entre
 corchetes en cada línea del log; si el proxy ya manda uno, se respeta.
 
+`/actuator/health` mira la base y el disco, no el correo: sin SMTP la API sigue sirviendo, y lo que falla es el registro
+y la recuperación de contraseña (`ERR_EMAIL_DELIVERY`).
+
 El límite de intentos usa la primera dirección de `X-Forwarded-For`: el proxy de delante tiene que ponerla él y no
 dejar pasar la que mande el cliente.
 

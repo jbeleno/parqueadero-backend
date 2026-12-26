@@ -44,6 +44,10 @@ spring:
           auth: true
           starttls:
             enable: true
+          # El registro envía con la transacción abierta: un SMTP que no contesta no puede retener la conexión a la base
+          connectiontimeout: 5000
+          timeout: 10000
+          writetimeout: 10000
 
 server:
   port: ${PORT:8080}
@@ -84,6 +88,9 @@ management:
     web:
       exposure:
         include: health,info,metrics,prometheus
+  health:
+    mail:
+      enabled: false
   metrics:
     tags:
       application: ${spring.application.name}
