@@ -42,11 +42,13 @@ public class ParkingController {
     }
 
     @PostMapping("/api/empresas")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<EmpresaDTO>> createEmpresa(@Valid @RequestBody EmpresaDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(empresaService.save(dto)));
     }
 
     @PutMapping("/api/empresas/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<EmpresaDTO>> updateEmpresa(@PathVariable Long id, @Valid @RequestBody EmpresaDTO dto) {
         return ResponseEntity.ok(ApiResponse.ok(empresaService.update(id, dto)));
     }
@@ -85,11 +87,13 @@ public class ParkingController {
     }
 
     @PostMapping("/api/parqueaderos")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<ParqueaderoDTO>> createParqueadero(@Valid @RequestBody ParqueaderoDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(parqueaderoService.save(dto)));
     }
 
     @PutMapping("/api/parqueaderos/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
     public ResponseEntity<ApiResponse<ParqueaderoDTO>> updateParqueadero(@PathVariable Long id, @Valid @RequestBody ParqueaderoDTO dto) {
         return ResponseEntity.ok(ApiResponse.ok(parqueaderoService.update(id, dto)));
     }

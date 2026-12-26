@@ -108,6 +108,12 @@ public class ParqueaderoService {
         existing.setZonaHoraria(dto.getZonaHoraria());
         existing.setTiempoGraciaMinutos(dto.getTiempoGraciaMinutos());
         existing.setModoCobro(dto.getModoCobro());
+        if (currentUser.isPersonalParqueadero()) {
+            currentUser.requireParqueadero(id);
+            Long empresaActual = existing.getEmpresa() != null ? existing.getEmpresa().getId() : null;
+            if (empresaActual != null) currentUser.requireEmpresa(empresaActual);
+            if (dto.getEmpresaId() != null) currentUser.requireEmpresa(dto.getEmpresaId());
+        }
         if (dto.getHoraInicio() != null) existing.setHoraInicio(LocalTime.parse(dto.getHoraInicio()));
         if (dto.getHoraFin() != null) existing.setHoraFin(LocalTime.parse(dto.getHoraFin()));
         if (dto.getCiudadId() != null) existing.setCiudad(findCiudad(dto.getCiudadId()));
