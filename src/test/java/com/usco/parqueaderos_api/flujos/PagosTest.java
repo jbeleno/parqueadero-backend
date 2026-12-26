@@ -159,6 +159,16 @@ class PagosTest extends ApiTestBase {
     }
 
     @Test
+    void unPagoRecuperadoSigueEnElDiaEnQueSeCobro() throws Exception {
+        long pago = pagar(root, TOTAL, "NEQUI").data().path("id").asLong();
+        jdbc.update("UPDATE pago SET fecha_hora = fecha_hora - interval '1 day' WHERE id = ?", pago);
+        assertThat(conciliar(pago, "ANULADO").status()).isEqualTo(200);
+        assertThat(conciliar(pago, "COMPLETADO").status()).isEqualTo(200);
+
+        assertThat(cierreDeHoy().path("totalCobrado").asDouble()).isZero();
+    }
+
+    @Test
     void elCierreSeparaLoCobradoPorMetodo() throws Exception {
         pagar(root, 1_000, "EFECTIVO");
         pagar(root, 2_000, "TARJETA_CREDITO");
