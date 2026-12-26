@@ -60,7 +60,10 @@ public class LocationService {
     }
 
     @Transactional
-    public Pais savePais(Pais pais) { return paisRepository.save(pais); }
+    public Pais savePais(Pais pais) {
+        pais.setId(null);
+        return paisRepository.save(pais);
+    }
 
     @Transactional
     public Pais updatePais(Long id, Pais pais) {
@@ -99,6 +102,7 @@ public class LocationService {
 
     @Transactional
     public DepartamentoDTO saveDepartamento(Departamento departamento) {
+        departamento.setId(null);
         if (departamento.getPais() != null && departamento.getPais().getId() != null) {
             departamento.setPais(findPaisById(departamento.getPais().getId()));
         }
@@ -149,6 +153,7 @@ public class LocationService {
 
     @Transactional
     public CiudadDTO saveCiudad(Ciudad ciudad) {
+        ciudad.setId(null);
         if (ciudad.getDepartamento() != null && ciudad.getDepartamento().getId() != null) {
             ciudad.setDepartamento(findDepartamentoEntity(ciudad.getDepartamento().getId()));
         }
