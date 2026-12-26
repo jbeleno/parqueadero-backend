@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.permisos;
 
+import com.usco.parqueaderos_api.soporte.ApiTestBase;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -7,7 +8,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class VehiculosReservasPermisosTest extends PermisosTestBase {
+class VehiculosReservasPermisosTest extends ApiTestBase {
 
     private Map<String, Object> reserva(Sede sede, long usuarioId, long vehiculoId) {
         return new HashMap<>(Map.of("fechaHoraInicio", "2030-01-01T10:00:00", "fechaHoraFin", "2030-01-01T11:00:00",

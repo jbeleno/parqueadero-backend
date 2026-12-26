@@ -1,4 +1,4 @@
-package com.usco.parqueaderos_api.permisos;
+package com.usco.parqueaderos_api.soporte;
 
 import com.usco.parqueaderos_api.common.service.EmailService;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,8 +34,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
         "app.ocr.enabled=false"
 })
 @AutoConfigureMockMvc
-@PermisosTestBase.ConPostgis
-abstract class PermisosTestBase {
+@ApiTestBase.ConPostgis
+public abstract class ApiTestBase {
 
     // @Inherited: la condición de JUnit no pasa sola a las subclases
     @Inherited
@@ -43,29 +43,29 @@ abstract class PermisosTestBase {
     @EnabledIfEnvironmentVariable(named = "DB_URL", matches = ".+")
     @interface ConPostgis {}
 
-    static final long USER = 1, ADMIN = 2, SUPER_ADMIN = 3, ADMIN_PARQUEADERO = 4, OPERARIO_CAJA = 5;
-    private static final String CLAVE = "clave-de-prueba";
+    protected static final long USER = 1, ADMIN = 2, SUPER_ADMIN = 3, ADMIN_PARQUEADERO = 4, OPERARIO_CAJA = 5;
+    protected static final String CLAVE = "clave-de-prueba";
 
-    @Autowired MockMvc mvc;
-    @Autowired JsonMapper json;
-    @Autowired JdbcTemplate jdbc;
-    @MockitoBean EmailService emailService;
+    @Autowired protected MockMvc mvc;
+    @Autowired protected JsonMapper json;
+    @Autowired protected JdbcTemplate jdbc;
+    @MockitoBean protected EmailService emailService;
 
-    record Cuenta(long id, long personaId, String correo, String token) {}
+    public record Cuenta(long id, long personaId, String correo, String token) {}
 
-    record Sede(long empresa, long parqueadero, long nivel, long seccion, long subSeccion, long punto, long tarifa) {}
+    public record Sede(long empresa, long parqueadero, long nivel, long seccion, long subSeccion, long punto, long tarifa) {}
 
-    record Respuesta(int status, JsonNode body) {
-        JsonNode data() { return body.path("data"); }
-        List<Long> ids() {
+    public record Respuesta(int status, JsonNode body) {
+        public JsonNode data() { return body.path("data"); }
+        public List<Long> ids() {
             List<Long> ids = new ArrayList<>();
             data().forEach(n -> ids.add(n.path("id").asLong()));
             return ids;
         }
     }
 
-    Cuenta root;
-    Sede a, b;
+    protected Cuenta root;
+    protected Sede a, b;
 
     @BeforeEach
     void dosEmpresas() throws Exception {
@@ -74,11 +74,11 @@ abstract class PermisosTestBase {
         b = sede("B");
     }
 
-    static String unico() {
+    protected static String unico() {
         return UUID.randomUUID().toString().substring(0, 8).toUpperCase();
     }
 
-    Respuesta llamar(String metodo, String ruta, Cuenta quien, Object cuerpo) throws Exception {
+    protected Respuesta llamar(String metodo, String ruta, Cuenta quien, Object cuerpo) throws Exception {
         var req = request(HttpMethod.valueOf(metodo), ruta)
                 .header("X-Motivo-Operacion", "prueba automatizada de permisos");
         if (quien != null) req.header("Authorization", "Bearer " + quien.token());
@@ -89,27 +89,27 @@ abstract class PermisosTestBase {
         return new Respuesta(res.getStatus(), json.readTree(esJson ? texto : "{}"));
     }
 
-    Respuesta get(String ruta, Cuenta quien) throws Exception {
+    protected Respuesta get(String ruta, Cuenta quien) throws Exception {
         return llamar("GET", ruta, quien, null);
     }
 
-    long crear(String ruta, Cuenta quien, Object cuerpo) throws Exception {
+    protected long crear(String ruta, Cuenta quien, Object cuerpo) throws Exception {
         Respuesta r = llamar("POST", ruta, quien, cuerpo);
         assertThat(r.status()).as("POST %s -> %s", ruta, r.body()).isIn(200, 201);
         return r.data().path("id").asLong();
     }
 
-    Cuenta cuenta(long empresa, long... roles) throws Exception {
+    protected Cuenta cuenta(long empresa, long... roles) throws Exception {
         return cuentaDe(empresa, List.of(), roles);
     }
 
     /** Personal de una sede: con su rol y asignado al parqueadero. */
-    Cuenta personal(Sede sede, long rol) throws Exception {
+    protected Cuenta personal(Sede sede, long rol) throws Exception {
         return cuentaDe(sede.empresa(), List.of(new long[]{sede.parqueadero(), rol}), rol);
     }
 
     /** abrir caja rechaza a quien conserve el rol USER que da el registro. */
-    Cuenta sinRolUsuario(Cuenta cuenta) {
+    protected Cuenta sinRolUsuario(Cuenta cuenta) {
         jdbc.update("DELETE FROM usuario_rol WHERE usuario_id = ? AND rol_id = ?", cuenta.id(), USER);
         return cuenta;
     }
@@ -149,23 +149,23 @@ abstract class PermisosTestBase {
         return new Sede(empresa, parqueadero, nivel, seccion, subSeccion, punto, tarifa);
     }
 
-    Map<String, Object> parqueaderoNuevo(long empresa, String nombre) {
+    protected Map<String, Object> parqueaderoNuevo(long empresa, String nombre) {
         return new HashMap<>(Map.of("nombre", nombre, "ciudadId", 1, "empresaId", empresa,
                 "tipoParqueaderoId", 1, "estadoId", 1));
     }
 
-    long punto(long subSeccion) throws Exception {
+    protected long punto(long subSeccion) throws Exception {
         return crear("/api/puntos-parqueo", root, Map.of(
                 "nombre", "P " + unico(), "subSeccionId", subSeccion, "tipoPuntoParqueoId", 1, "estadoId", 1));
     }
 
-    long vehiculo(Long personaId) throws Exception {
+    protected long vehiculo(Long personaId) throws Exception {
         Map<String, Object> dto = new HashMap<>(Map.of("placa", unico(), "tipoVehiculoId", 1));
         if (personaId != null) dto.put("personaId", personaId);
         return crear("/api/vehiculos", root, dto);
     }
 
-    long ticket(Sede sede, long vehiculo) throws Exception {
+    protected long ticket(Sede sede, long vehiculo) throws Exception {
         return crear("/api/tickets", root, Map.of("vehiculoId", vehiculo, "puntoParqueoId", sede.punto(),
                 "tarifaId", sede.tarifa(), "parqueaderoId", sede.parqueadero()));
     }

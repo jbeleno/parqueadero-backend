@@ -1,12 +1,13 @@
 package com.usco.parqueaderos_api.permisos;
 
+import com.usco.parqueaderos_api.soporte.ApiTestBase;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class CajaPermisosTest extends PermisosTestBase {
+class CajaPermisosTest extends ApiTestBase {
 
     @Test
     void elPersonalNoVeNiMueveCajasDeOtraEmpresa() throws Exception {

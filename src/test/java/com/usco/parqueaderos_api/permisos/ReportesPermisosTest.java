@@ -1,12 +1,13 @@
 package com.usco.parqueaderos_api.permisos;
 
+import com.usco.parqueaderos_api.soporte.ApiTestBase;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class ReportesPermisosTest extends PermisosTestBase {
+class ReportesPermisosTest extends ApiTestBase {
 
     private Map<String, Object> rango(Sede sede) {
         return Map.of("parqueaderoId", sede.parqueadero(), "desde", "2020-01-01T00:00:00", "hasta", "2035-01-01T00:00:00");

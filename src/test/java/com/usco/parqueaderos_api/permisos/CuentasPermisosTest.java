@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.permisos;
 
+import com.usco.parqueaderos_api.soporte.ApiTestBase;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -7,7 +8,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class CuentasPermisosTest extends PermisosTestBase {
+class CuentasPermisosTest extends ApiTestBase {
 
     @Test
     void unUsuarioNoCreaCuentas() throws Exception {

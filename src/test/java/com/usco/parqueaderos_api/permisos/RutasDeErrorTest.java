@@ -1,10 +1,11 @@
 package com.usco.parqueaderos_api.permisos;
 
+import com.usco.parqueaderos_api.soporte.ApiTestBase;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class RutasDeErrorTest extends PermisosTestBase {
+class RutasDeErrorTest extends ApiTestBase {
 
     @Test
     void unaRutaQueNoExisteDa404YUnMetodoEquivocado405() throws Exception {

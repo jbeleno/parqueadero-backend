@@ -1,12 +1,13 @@
 package com.usco.parqueaderos_api.permisos;
 
+import com.usco.parqueaderos_api.soporte.ApiTestBase;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 
-class MotivoObligatorioTest extends PermisosTestBase {
+class MotivoObligatorioTest extends ApiTestBase {
 
     @Test
     void sinElMotivoResponde400ConElMensaje() throws Exception {
