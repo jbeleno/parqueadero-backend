@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.auth.dto;
 
+import com.usco.parqueaderos_api.common.validation.MaximoBytes;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -34,6 +35,7 @@ public class RegistroRequest {
 
     @NotBlank(message = "La contraseña es obligatoria")
     @Size(min = 8, message = "La contraseña debe tener al menos 8 caracteres")
+    @MaximoBytes(72)
     @Schema(example = "una-clave-larga")
     private String password;
 

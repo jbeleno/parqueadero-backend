@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.auth.dto;
 
+import com.usco.parqueaderos_api.common.validation.MaximoBytes;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -17,5 +18,6 @@ public class ResetearPasswordRequest {
 
     @NotBlank(message = "La contraseña nueva es obligatoria")
     @Size(min = 8, message = "La contraseña debe tener al menos 8 caracteres")
+    @MaximoBytes(72)
     private String passwordNuevo;
 }

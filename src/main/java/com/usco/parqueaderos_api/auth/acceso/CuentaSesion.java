@@ -1,5 +1,7 @@
 package com.usco.parqueaderos_api.auth.acceso;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
@@ -11,7 +13,14 @@ import java.util.List;
  * siguiente petición, no cuando venza el token.
  */
 public record CuentaSesion(Long id, String correo, String claveCifrada, boolean activa, Long personaId, Long empresaId,
-                           Collection<? extends GrantedAuthority> permisos, List<Long> parqueaderoIds) implements UserDetails {
+                           Collection<? extends GrantedAuthority> permisos, List<Long> parqueaderoIds,
+                           Instant claveCambiadaEn) implements UserDetails {
+
+    /** La fecha de un token va en segundos enteros. El correo de una cuenta puede pasar a otra: por eso cuenta el id. */
+    public boolean acepta(Long usuarioDelToken, Instant emitido) {
+        return (usuarioDelToken == null || usuarioDelToken.equals(id))
+                && (claveCambiadaEn == null || !emitido.isBefore(claveCambiadaEn.truncatedTo(ChronoUnit.SECONDS)));
+    }
 
     @Override
     public String getUsername() {

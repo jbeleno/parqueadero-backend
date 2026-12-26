@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.user.entity;
 
+import java.time.Instant;
 import com.usco.parqueaderos_api.catalog.entity.Estado;
 import com.usco.parqueaderos_api.parking.entity.Empresa;
 import jakarta.persistence.*;
@@ -54,6 +55,10 @@ public class Usuario {
 
     @Column(name = "pin_intentos")
     private Integer pinIntentos;
+
+    /** Los tokens firmados antes no valen. */
+    @Column(name = "clave_cambiada_en")
+    private Instant claveCambiadaEn;
 
     @Column(name = "intentos_fallidos", nullable = false)
     private Integer intentosFallidos = 0;

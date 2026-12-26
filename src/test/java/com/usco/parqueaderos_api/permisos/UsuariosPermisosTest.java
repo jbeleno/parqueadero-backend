@@ -27,12 +27,12 @@ class UsuariosPermisosTest extends ApiTestBase {
     @Test
     void cambiarLaPropiaContrasenaPideLaActual() throws Exception {
         for (Cuenta cuenta : new Cuenta[]{cuenta(a.empresa()), cuenta(a.empresa(), ADMIN)}) {
+            assertThat(editar(cuenta, cuenta, Map.of()).status()).as("sin tocar la contraseña").isEqualTo(200);
             assertThat(editar(cuenta, cuenta, Map.of("password", NUEVA)).status()).isEqualTo(422);
             assertThat(editar(cuenta, cuenta, Map.of("password", NUEVA, "passwordActual", "no-es-esta")).status()).isEqualTo(422);
             assertThat(entra(cuenta, CLAVE)).isTrue();
             assertThat(editar(cuenta, cuenta, Map.of("password", NUEVA, "passwordActual", CLAVE)).status()).isEqualTo(200);
             assertThat(entra(cuenta, NUEVA)).isTrue();
-            assertThat(editar(cuenta, cuenta, Map.of()).status()).as("sin tocar la contraseña").isEqualTo(200);
         }
     }
 

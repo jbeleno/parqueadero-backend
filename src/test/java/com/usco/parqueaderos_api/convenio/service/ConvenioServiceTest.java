@@ -48,7 +48,7 @@ class ConvenioServiceTest {
 
     private static void entrar(String rol, Long empresa) {
         List<GrantedAuthority> permisos = List.of(new SimpleGrantedAuthority("ROLE_" + rol));
-        CuentaSesion cuenta = new CuentaSesion(1L, "alguien@local.test", "", true, 1L, empresa, permisos, List.of());
+        CuentaSesion cuenta = new CuentaSesion(1L, "alguien@local.test", "", true, 1L, empresa, permisos, List.of(), null);
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(cuenta, null, permisos));
     }
 

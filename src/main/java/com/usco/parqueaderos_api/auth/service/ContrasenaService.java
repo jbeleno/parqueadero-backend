@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.auth.service;
 
+import java.time.Instant;
 import com.usco.parqueaderos_api.auth.dto.CambiarPasswordRequest;
 import com.usco.parqueaderos_api.auth.dto.PinRequest;
 import com.usco.parqueaderos_api.auth.dto.ResetearPasswordRequest;
@@ -65,6 +66,7 @@ public class ContrasenaService {
     @Transactional
     public void poner(Usuario usuario, String nueva) {
         usuario.setPasswordHash(passwordEncoder.encode(nueva));
+        usuario.setClaveCambiadaEn(Instant.now());
         usuarioRepository.save(usuario);
         refreshTokenService.revocarTokensDeUsuario(usuario.getId());
     }

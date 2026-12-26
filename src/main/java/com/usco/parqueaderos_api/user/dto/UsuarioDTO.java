@@ -1,6 +1,7 @@
 package com.usco.parqueaderos_api.user.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.usco.parqueaderos_api.common.validation.MaximoBytes;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -22,6 +23,7 @@ public class UsuarioDTO {
     /** Nunca sale en una respuesta. Al editar, si no viene se conserva la que había. */
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Size(min = 6, max = 100, message = "La password debe tener entre 6 y 100 caracteres")
+    @MaximoBytes(72)
     private String password;
 
     /** Obligatoria para cambiar la contraseña de la propia cuenta. */

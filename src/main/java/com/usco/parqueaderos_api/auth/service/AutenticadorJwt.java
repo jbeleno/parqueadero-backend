@@ -19,20 +19,20 @@ public class AutenticadorJwt {
     private final JwtService jwtService;
     private final UserDetailsServiceImpl userDetailsService;
 
-    /** Vacío si el token no vale, su cuenta ya no existe o está inactiva. */
+    /** Vacío si el token no vale, su cuenta ya no existe o está inactiva, o se firmó antes de cambiar la contraseña. */
     public Optional<Authentication> autenticar(String cabecera) {
         if (cabecera == null || !cabecera.startsWith(PREFIJO)) return Optional.empty();
         return jwtService.leer(cabecera.substring(PREFIJO.length())).flatMap(this::sesionDe);
     }
 
-    private Optional<Authentication> sesionDe(String correo) {
+    private Optional<Authentication> sesionDe(JwtService.Token token) {
         CuentaSesion cuenta;
         try {
-            cuenta = userDetailsService.loadUserByUsername(correo);
+            cuenta = userDetailsService.loadUserByUsername(token.correo());
         } catch (UsernameNotFoundException e) {
             return Optional.empty();
         }
-        if (!cuenta.activa()) return Optional.empty();
+        if (!cuenta.activa() || !cuenta.acepta(token.usuarioId(), token.emitido())) return Optional.empty();
         return Optional.of(new UsernamePasswordAuthenticationToken(cuenta, null, cuenta.permisos()));
     }
 }

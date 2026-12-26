@@ -89,4 +89,41 @@ class SesionTest extends ApiTestBase {
         verify(emailService).enviarRecuperacionPassword(eq(de.correo()), any(), pin.capture());
         return pin.getValue();
     }
+
+    @Test
+    void cambiarLaClaveCierraLoQueEstabaAbierto() throws Exception {
+        Cuenta cuenta = cuenta(a.empresa());
+        jdbc.update("UPDATE usuario SET clave_cambiada_en = now() - interval '1 hour' WHERE id = ?", cuenta.id());
+        assertThat(get("/api/auth/me", cuenta).status()).isEqualTo(200);
+
+        jdbc.update("UPDATE usuario SET clave_cambiada_en = now() + interval '2 seconds' WHERE id = ?", cuenta.id());
+        assertThat(get("/api/auth/me", cuenta).status()).isEqualTo(403);
+
+        assertThat(llamar("PUT", "/api/usuarios/" + cuenta.id(), root, Map.of("correo", cuenta.correo(),
+                "personaId", cuenta.personaId(), "estadoId", 1, "password", "otra-clave-larga")).status()).isEqualTo(200);
+        assertThat(jdbc.queryForObject("SELECT clave_cambiada_en <= now() FROM usuario WHERE id = ?", Boolean.class, cuenta.id()))
+                .isTrue();
+        Respuesta login = llamar("POST", "/api/auth/login", null, Map.of("correo", cuenta.correo(), "password", "otra-clave-larga"));
+        assertThat(get("/api/auth/me", new Cuenta(cuenta.id(), cuenta.personaId(), cuenta.correo(),
+                login.data().path("accessToken").asString())).status()).as("en el mismo segundo").isEqualTo(200);
+    }
+
+    @Test
+    void elTokenNoPasaAQuienSeQuedeConElCorreo() throws Exception {
+        Cuenta antes = cuenta(a.empresa());
+        Cuenta despues = cuenta(b.empresa(), ADMIN);
+        jdbc.update("UPDATE usuario SET correo = 'libre-' || correo WHERE id = ?", antes.id());
+        jdbc.update("UPDATE usuario SET correo = ? WHERE id = ?", antes.correo(), despues.id());
+
+        assertThat(get("/api/auth/me", antes).status()).isEqualTo(403);
+    }
+
+    @Test
+    void unaClaveQueNoCabeEnBcryptSeRechaza() throws Exception {
+        String larga = "ñ".repeat(40);
+        assertThat(llamar("POST", "/api/auth/registro", null, Map.of("nombre", "X", "apellido", "X", "tipoDocumento", "CC",
+                "numeroDocumento", unico(), "correo", unico().toLowerCase() + "@local.test", "password", larga)).error())
+                .isEqualTo("ERR_VALIDATION");
+    }
+
 }
