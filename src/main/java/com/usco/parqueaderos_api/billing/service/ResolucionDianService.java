@@ -123,8 +123,7 @@ public class ResolucionDianService {
     @Transactional
     @Auditable(tabla = "resolucion_dian", accion = "ARCHIVAR", requiereMotivo = true)
     public ResolucionDianDTO archivar(Long id, String motivo) {
-        Motivo.exigir(motivo, 
-                    "Motivo obligatorio (min 10 chars)", "ERR_MISSING_FIELDS");
+        Motivo.exigir(motivo, "Motivo obligatorio (min 10 chars)", "ERR_MISSING_FIELDS");
         ResolucionDian r = porId(repo, "ResolucionDian", id);
         acceso.exigirGestion(r.getParqueadero());
         if (r.getArchivadaEn() != null) return toDTO(r);
@@ -135,8 +134,6 @@ public class ResolucionDianService {
         r.setArchivadoPorUsuarioId(acceso.miUsuarioId());
         return toDTO(repo.save(r));
     }
-
-    // ── Helpers ──
 
     private void validarRango(Long ini, Long fin) {
         if (ini == null || fin == null || ini <= 0 || fin < ini) {

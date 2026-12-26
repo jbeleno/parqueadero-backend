@@ -11,12 +11,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * Resolucion DIAN registrada por el admin del parqueadero. Cada parqueadero
- * puede tener varias resoluciones a lo largo del tiempo (al renovarse) pero
- * solo UNA con principal=true a la vez (indice unico parcial en BD).
- *
- * Al emitir una factura se referencia el id (snapshot historico) — si despues
- * cambia la principal, las facturas viejas siguen apuntando a la original.
+ * Autorización de la DIAN para numerar. Un parqueadero acumula varias al renovarla, pero solo una es la principal.
+ * Cada factura guarda la suya.
  */
 @Entity
 @DynamicUpdate
@@ -88,10 +84,7 @@ public class ResolucionDian {
     @Column(name = "regimen_tributario", length = 100)
     private String regimenTributario;
 
-    /**
-     * Marca cual es la resolucion default del parqueadero (la que el sistema
-     * usa al emitir factura). Solo UNA por parqueadero (UNIQUE INDEX parcial).
-     */
+    /** La que se usa al facturar. El índice {@code uniq_resol_principal_activa} deja una por parqueadero. */
     @Column(nullable = false)
     private Boolean principal = false;
 
@@ -121,6 +114,6 @@ public class ResolucionDian {
     }
 
     private long ultimoNumero() {
-        return consecutivoActual == null ? 0 : consecutivoActual;
+        return Math.max(consecutivoActual == null ? 0 : consecutivoActual, rangoInicial - 1);
     }
 }
