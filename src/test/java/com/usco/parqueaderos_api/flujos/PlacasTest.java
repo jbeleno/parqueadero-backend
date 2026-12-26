@@ -32,7 +32,7 @@ class PlacasTest extends ApiTestBase {
     @Test
     void entraLaFichaQueSeEscribio() throws Exception {
         assertThat(vehiculoDe(entrar(conGuion.toLowerCase()))).isEqualTo(laDelGuion);
-        jdbc.update("UPDATE ticket SET estado = 'CERRADO', fecha_hora_salida = now() WHERE vehiculo_id = ?", laDelGuion);
+        jdbc.update("UPDATE ticket SET estado = 'CERRADO', fecha_hora_salida = now() - interval '1 hour' WHERE vehiculo_id = ?", laDelGuion);
         assertThat(vehiculoDe(entrar(junta))).isEqualTo(laJunta);
     }
 
@@ -45,6 +45,25 @@ class PlacasTest extends ApiTestBase {
         ResultadoCamara salida = camaras.procesar(a.parqueadero(), TipoCamara.SALIDA, junta);
         assertThat(salida.accion()).isEqualTo(Accion.SALIDA_REGISTRADA);
         assertThat(salida.ticketId()).isEqualTo(ticket);
+    }
+
+    @Test
+    void quienPagaEnCajaSaleConSuTicketAunqueLaCamaraLeaLaOtraFicha() throws Exception {
+        long ticket = entrar(conGuion).data().path("id").asLong();
+        assertThat(salida(ticket).status()).isEqualTo(200);
+
+        ResultadoCamara fisica = camaras.procesar(a.parqueadero(), TipoCamara.SALIDA, junta);
+        assertThat(fisica.accion()).isEqualTo(Accion.SALIDA_CONFIRMADA_FISICA);
+        assertThat(fisica.ticketId()).isEqualTo(ticket);
+    }
+
+    @Test
+    void unTicketOlvidadoEnOtroParqueaderoNoDecideLaFicha() throws Exception {
+        ticket(b, laDelGuion);
+
+        ResultadoCamara entrada = camaras.procesar(a.parqueadero(), TipoCamara.ENTRADA, junta);
+        assertThat(entrada.accion()).isEqualTo(Accion.ENTRADA_REGISTRADA);
+        assertThat(entrada.vehiculoId()).isEqualTo(laJunta);
     }
 
     @Test

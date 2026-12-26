@@ -10,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 
 /** Salida de un vehículo que leyó la cámara. */
@@ -18,16 +17,13 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 class SalidaAutomatica {
 
-    /** Cuánto puede tardar en llegar a la cámara quien pagó en la caja. */
-    private static final Duration MARGEN_SALIDA_FISICA = Duration.ofMinutes(5);
-
     private final TicketRepository ticketRepository;
     private final VehiculoRepository vehiculoRepository;
     private final CierreTicket cierre;
 
     @Transactional
     public ResultadoCamara registrar(Long parqueaderoId, String placa) {
-        Vehiculo vehiculo = vehiculoRepository.findPorPlaca(placa).orElse(null);
+        Vehiculo vehiculo = vehiculoRepository.findPorPlaca(placa, parqueaderoId).orElse(null);
         if (vehiculo == null) {
             return ResultadoCamara.sinTicket(Accion.SALIDA_SIN_TICKET,
                     "Vehiculo no registrado — no hay ticket de entrada para esta placa");
@@ -47,7 +43,7 @@ class SalidaAutomatica {
         LocalDateTime ahora = LocalDateTime.now();
         return ticketRepository.findFirstByVehiculoIdAndParqueaderoIdOrderByFechaHoraEntradaDesc(vehiculoId, parqueaderoId)
                 .filter(ticket -> Ticket.CERRADO.equals(ticket.getEstado()))
-                .filter(ticket -> !ticket.getFechaHoraSalida().isBefore(ahora.minus(MARGEN_SALIDA_FISICA)))
+                .filter(ticket -> !ticket.getFechaHoraSalida().isBefore(ahora.minus(Ticket.MARGEN_SALIDA_FISICA)))
                 .map(ticket -> {
                     if (ticket.getFechaHoraSalidaFisica() == null) ticket.setFechaHoraSalidaFisica(ahora);
                     return ResultadoCamara.deTicket(Accion.SALIDA_CONFIRMADA_FISICA, ticket, false,

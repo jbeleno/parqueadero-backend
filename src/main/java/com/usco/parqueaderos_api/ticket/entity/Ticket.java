@@ -11,6 +11,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 
 @Entity
@@ -24,6 +25,9 @@ public class Ticket extends BaseEntity {
     public static final String EN_CURSO = "EN_CURSO";
     public static final String CERRADO = "CERRADO";
     public static final String ANULADO = "ANULADO";
+
+    /** Lo que puede tardar en pasar por la cámara quien ya pagó en la caja. */
+    public static final Duration MARGEN_SALIDA_FISICA = Duration.ofMinutes(5);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

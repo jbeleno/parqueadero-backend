@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.vehicle.repository;
 
+import com.usco.parqueaderos_api.ticket.entity.Ticket;
 import com.usco.parqueaderos_api.vehicle.entity.Placa;
 import com.usco.parqueaderos_api.vehicle.entity.Vehiculo;
 import org.springframework.data.domain.Page;
@@ -10,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Optional;
 
@@ -21,16 +23,21 @@ public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
     String CON_LA_PLACA = " FROM vehiculo v WHERE UPPER(REGEXP_REPLACE(v.placa, '[\\s.·-]', '', 'g')) = :normal ";
 
     @Query(value = "SELECT v.*" + CON_LA_PLACA + """
-             ORDER BY EXISTS (SELECT 1 FROM ticket t WHERE t.vehiculo_id = v.id AND t.estado = 'EN_CURSO') DESC,
+             ORDER BY COALESCE((SELECT MAX(CASE t.estado WHEN 'EN_CURSO' THEN 2 ELSE 1 END) FROM ticket t
+                                 WHERE t.vehiculo_id = v.id AND t.parqueadero_id = :parqueaderoId
+                                   AND (t.estado = 'EN_CURSO' OR t.fecha_hora_salida >= :salioDesde)), 0) DESC,
                       UPPER(v.placa) <> UPPER(:escrita), v.placa <> :normal, v.id LIMIT 1""", nativeQuery = true)
-    Optional<Vehiculo> findByPlacaNormalizada(@Param("normal") String normal, @Param("escrita") String escrita);
+    Optional<Vehiculo> findByPlacaNormalizada(@Param("normal") String normal, @Param("escrita") String escrita,
+                                              @Param("parqueaderoId") Long parqueaderoId,
+                                              @Param("salioDesde") LocalDateTime salioDesde);
 
     /**
-     * Encuentra también las que se guardaron con guiones o en minúsculas. Si hay dos, la que está dentro ahora: la cámara
-     * y la caja tienen que hablar del mismo ticket. Si no hay ninguna dentro, la que está escrita igual.
+     * Encuentra también las que se guardaron con guiones o en minúsculas. Si hay dos, la que está dentro de este
+     * parqueadero o acaba de salir de él: la cámara y la caja tienen que hablar del mismo ticket. Si no, la escrita igual.
      */
-    default Optional<Vehiculo> findPorPlaca(String escrita) {
-        return findByPlacaNormalizada(Placa.normalizar(escrita), escrita.trim());
+    default Optional<Vehiculo> findPorPlaca(String escrita, Long parqueaderoId) {
+        return findByPlacaNormalizada(Placa.normalizar(escrita), escrita.trim(), parqueaderoId,
+                LocalDateTime.now().minus(Ticket.MARGEN_SALIDA_FISICA));
     }
 
     @Query(value = "SELECT EXISTS (SELECT 1" + CON_LA_PLACA + "AND v.id <> :id)", nativeQuery = true)
