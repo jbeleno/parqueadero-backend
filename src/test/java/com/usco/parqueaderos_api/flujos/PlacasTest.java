@@ -32,7 +32,8 @@ class PlacasTest extends ApiTestBase {
     @Test
     void entraLaFichaQueSeEscribio() throws Exception {
         assertThat(vehiculoDe(entrar(conGuion.toLowerCase()))).isEqualTo(laDelGuion);
-        jdbc.update("UPDATE ticket SET estado = 'CERRADO', fecha_hora_salida = now() - interval '1 hour' WHERE vehiculo_id = ?", laDelGuion);
+        jdbc.update("UPDATE ticket SET estado = 'CERRADO', fecha_hora_salida = now() - interval '1 hour' WHERE vehiculo_id = ?",
+                laDelGuion);
         assertThat(vehiculoDe(entrar(junta))).isEqualTo(laJunta);
     }
 
