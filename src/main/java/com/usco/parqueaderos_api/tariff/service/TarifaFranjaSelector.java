@@ -13,11 +13,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Decide si una hora de entrada cae dentro de alguna franja horaria
- * configurada para la tarifa. Si si, devuelve el valor por minuto/hora
- * que aplica a esa franja; si no, NULL (se usa el valor base).
- */
+/** El precio de la franja que cubre una hora de entrada, si hay alguna. */
 @Service
 @RequiredArgsConstructor
 public class TarifaFranjaSelector {
@@ -42,10 +38,6 @@ public class TarifaFranjaSelector {
         return d == DayOfWeek.SATURDAY || d == DayOfWeek.SUNDAY;
     }
 
-    /**
-     * Si horaFin > horaInicio: rango normal (ej. 06:00..18:00).
-     * Si horaFin <= horaInicio: cruza medianoche (ej. 22:00..06:00).
-     */
     private boolean aplicaHora(TarifaFranja f, LocalTime h) {
         LocalTime ini = f.getHoraInicio();
         LocalTime fin = f.getHoraFin();

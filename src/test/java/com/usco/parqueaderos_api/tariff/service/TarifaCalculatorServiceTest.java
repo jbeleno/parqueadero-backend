@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.tariff.service;
 
+import com.usco.parqueaderos_api.tariff.repository.TarifaFranjaRepository;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.tariff.entity.Tarifa;
 import com.usco.parqueaderos_api.ticket.entity.Ticket;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 /**
  * Tests de calculo de tarifa. Cubren los 4 modos: POR_HORA,
@@ -22,7 +24,7 @@ class TarifaCalculatorServiceTest {
 
     @BeforeEach
     void setUp() {
-        calculator = new TarifaCalculatorService();
+        calculator = new TarifaCalculatorService(new TarifaFranjaSelector(mock(TarifaFranjaRepository.class)));
     }
 
     private Ticket ticketCon(Tarifa t, LocalDateTime entrada) {

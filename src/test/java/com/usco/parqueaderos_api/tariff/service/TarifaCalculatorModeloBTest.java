@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.tariff.service;
 
+import com.usco.parqueaderos_api.tariff.repository.TarifaFranjaRepository;
 import com.usco.parqueaderos_api.tariff.entity.Tarifa;
 import com.usco.parqueaderos_api.ticket.entity.Ticket;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 /**
  * Tests del Modelo B de cobro: gracia + valor minimo que cubre X minutos
@@ -21,7 +23,7 @@ class TarifaCalculatorModeloBTest {
 
     @BeforeEach
     void setup() {
-        calc = new TarifaCalculatorService();
+        calc = new TarifaCalculatorService(new TarifaFranjaSelector(mock(TarifaFranjaRepository.class)));
         entrada = LocalDateTime.of(2026, 5, 1, 10, 0);
     }
 

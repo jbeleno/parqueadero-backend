@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.tariff.service;
 
+import com.usco.parqueaderos_api.tariff.repository.TarifaFranjaRepository;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.tariff.entity.Tarifa;
 import com.usco.parqueaderos_api.tariff.entity.TarifaFranja;
@@ -8,7 +9,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -45,7 +45,7 @@ class TarifaCalculatorExtensionsTest {
     @Test
     @DisplayName("POR_MINUTO cobra exactamente valor x minutos sin redondeo")
     void porMinuto_cobra_lineal() {
-        TarifaCalculatorService calc = new TarifaCalculatorService();
+        TarifaCalculatorService calc = new TarifaCalculatorService(new TarifaFranjaSelector(mock(TarifaFranjaRepository.class)));
         LocalDateTime e = LocalDateTime.of(2026, 5, 1, 10, 0);
         Tarifa t = basica(50, "POR_MINUTO");
         Ticket tk = ticket(t, e);
@@ -56,7 +56,7 @@ class TarifaCalculatorExtensionsTest {
     @Test
     @DisplayName("Tope legal por minuto trunca el total si la tarifa lo excede")
     void tope_legal_trunca() {
-        TarifaCalculatorService calc = new TarifaCalculatorService();
+        TarifaCalculatorService calc = new TarifaCalculatorService(new TarifaFranjaSelector(mock(TarifaFranjaRepository.class)));
         LocalDateTime e = LocalDateTime.of(2026, 5, 1, 10, 0);
         // tarifa abusiva: 200/min, parqueadero topa en 100/min
         Tarifa t = basica(200, "POR_MINUTO");
@@ -71,7 +71,7 @@ class TarifaCalculatorExtensionsTest {
     @Test
     @DisplayName("Desagregado de IVA 19% sobre total")
     void iva_desagregado() {
-        TarifaCalculatorService calc = new TarifaCalculatorService();
+        TarifaCalculatorService calc = new TarifaCalculatorService(new TarifaFranjaSelector(mock(TarifaFranjaRepository.class)));
         Tarifa t = new Tarifa();
         t.setAplicaIva(true);
         t.setIvaPorcentaje(19.0);
@@ -84,7 +84,7 @@ class TarifaCalculatorExtensionsTest {
     @Test
     @DisplayName("Sin IVA: base = total y IVA = 0")
     void iva_no_aplica() {
-        TarifaCalculatorService calc = new TarifaCalculatorService();
+        TarifaCalculatorService calc = new TarifaCalculatorService(new TarifaFranjaSelector(mock(TarifaFranjaRepository.class)));
         Tarifa t = new Tarifa();
         t.setAplicaIva(false);
         TarifaCalculatorService.BreakdownIva b = calc.desagregarIva(t, 5000.0);
