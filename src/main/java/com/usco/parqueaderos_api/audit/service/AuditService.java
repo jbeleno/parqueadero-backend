@@ -1,6 +1,5 @@
 package com.usco.parqueaderos_api.audit.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.usco.parqueaderos_api.audit.context.AuditContext;
 import com.usco.parqueaderos_api.audit.context.AuditContextHolder;
 import com.usco.parqueaderos_api.audit.entity.AuditLog;
@@ -10,6 +9,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDateTime;
 
@@ -29,9 +30,9 @@ import java.time.LocalDateTime;
 public class AuditService {
 
     private final AuditLogRepository repository;
-    private final ObjectMapper objectMapper = new ObjectMapper()
-            .findAndRegisterModules() // jsr310 etc
-            .disable(com.fasterxml.jackson.databind.SerializationFeature.FAIL_ON_EMPTY_BEANS);
+    private final JsonMapper jsonMapper = JsonMapper.builderWithJackson2Defaults()
+            .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
+            .build();
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void log(String tabla, Long registroId, String accion,
@@ -74,7 +75,7 @@ public class AuditService {
     private String toJson(Object o) {
         if (o == null) return null;
         try {
-            return objectMapper.writeValueAsString(o);
+            return jsonMapper.writeValueAsString(o);
         } catch (Exception e) {
             log.warn("Audit: no se pudo serializar a JSON ({}): {}",
                     o.getClass().getSimpleName(), e.getMessage());

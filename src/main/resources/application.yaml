@@ -2,6 +2,9 @@ spring:
   application:
     name: parqueaderos-api
 
+  jackson:
+    use-jackson2-defaults: true
+
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/parqueaderos}
     username: ${DB_USERNAME:postgres}
@@ -14,9 +17,7 @@ spring:
     show-sql: ${JPA_SHOW_SQL:false}
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
-    database-platform: org.hibernate.dialect.PostgreSQLDialect
     defer-datasource-initialization: true
 
   sql:
@@ -37,8 +38,8 @@ spring:
   mail:
     host: ${MAIL_HOST:smtp.gmail.com}
     port: ${MAIL_PORT:587}
-    username: ${MAIL_USERNAME}
-    password: ${MAIL_PASSWORD}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
     properties:
       mail:
         smtp:

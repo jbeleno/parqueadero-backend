@@ -1,9 +1,5 @@
 package com.usco.parqueaderos_api.parking.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.usco.parqueaderos_api.parking.dto.config.CameraAssignedSpotDTO;
 import com.usco.parqueaderos_api.parking.dto.config.CameraConfigDTO;
 import com.usco.parqueaderos_api.parking.dto.config.CoordinateDTO;
@@ -11,6 +7,10 @@ import com.usco.parqueaderos_api.parking.dto.config.ParkingSpotCoordsDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,13 +30,13 @@ import java.util.Map;
 @Slf4j
 public class ParkingConfigCodec {
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
     public String serializeJson(Object obj) {
         if (obj == null) return null;
         try {
-            return objectMapper.writeValueAsString(obj);
-        } catch (JsonProcessingException e) {
+            return jsonMapper.writeValueAsString(obj);
+        } catch (JacksonException e) {
             log.warn("Error serializando: {}", e.getMessage());
             return null;
         }
@@ -45,8 +45,8 @@ public class ParkingConfigCodec {
     public List<CoordinateDTO> deserializeCoordList(String json) {
         if (json == null || json.isBlank()) return List.of();
         try {
-            return objectMapper.readValue(json, new TypeReference<List<CoordinateDTO>>() {});
-        } catch (JsonProcessingException e) {
+            return jsonMapper.readValue(json, new TypeReference<List<CoordinateDTO>>() {});
+        } catch (JacksonException e) {
             log.warn("Error deserializando coordenadas: {}", e.getMessage());
             return List.of();
         }
@@ -55,8 +55,8 @@ public class ParkingConfigCodec {
     public ParkingSpotCoordsDTO deserializeSpotCoords(String json) {
         if (json == null || json.isBlank()) return null;
         try {
-            return objectMapper.readValue(json, ParkingSpotCoordsDTO.class);
-        } catch (JsonProcessingException e) {
+            return jsonMapper.readValue(json, ParkingSpotCoordsDTO.class);
+        } catch (JacksonException e) {
             log.warn("Error deserializando coordenadas de punto: {}", e.getMessage());
             return null;
         }
@@ -79,8 +79,8 @@ public class ParkingConfigCodec {
     public Map<String, Double> deserializeCameraCoords(String json) {
         if (json == null || json.isBlank()) return null;
         try {
-            return objectMapper.readValue(json, new TypeReference<Map<String, Double>>() {});
-        } catch (JsonProcessingException e) {
+            return jsonMapper.readValue(json, new TypeReference<Map<String, Double>>() {});
+        } catch (JacksonException e) {
             log.warn("Error deserializando coordenadas de camara: {}", e.getMessage());
             return null;
         }
@@ -97,20 +97,20 @@ public class ParkingConfigCodec {
     public List<CameraAssignedSpotDTO> deserializeAssignedSpots(String json) {
         if (json == null || json.isBlank()) return List.of();
         try {
-            JsonNode root = objectMapper.readTree(json);
+            JsonNode root = jsonMapper.readTree(json);
             if (!root.isArray() || root.isEmpty()) return List.of();
             JsonNode first = root.get(0);
-            if (first.isTextual()) {
+            if (first.isString()) {
                 // Legacy
                 List<CameraAssignedSpotDTO> out = new ArrayList<>();
                 for (JsonNode n : root) {
-                    out.add(new CameraAssignedSpotDTO(n.asText(), null));
+                    out.add(new CameraAssignedSpotDTO(n.asString(), null));
                 }
                 return out;
             }
-            return objectMapper.readValue(json,
+            return jsonMapper.readValue(json,
                     new TypeReference<List<CameraAssignedSpotDTO>>() {});
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.warn("Error deserializando assignedSpots: {}", e.getMessage());
             return List.of();
         }

@@ -1,6 +1,6 @@
 package com.usco.parqueaderos_api.parking.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.usco.parqueaderos_api.parking.dto.config.CameraAssignedSpotDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +22,7 @@ class AssignedSpotsReaderTest {
 
     @BeforeEach
     void setUp() {
-        codec = new ParkingConfigCodec(new ObjectMapper());
+        codec = new ParkingConfigCodec(JsonMapper.builderWithJackson2Defaults().build());
     }
 
     @Test

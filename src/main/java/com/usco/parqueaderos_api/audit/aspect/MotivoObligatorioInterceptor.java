@@ -26,6 +26,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 public class MotivoObligatorioInterceptor implements HandlerInterceptor {
 
     private static final int MIN_LEN = 10;
+    // Sigue en Jackson 2 sin módulo java.time: cambiarlo altera la respuesta cuando falta el header
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
