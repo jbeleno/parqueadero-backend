@@ -27,14 +27,16 @@ public class ReporteFacturacionService {
              JOIN vehiculo v ON v.id = t.vehiculo_id
              JOIN tipo_vehiculo tv ON tv.id = v.tipo_vehiculo_id
              LEFT JOIN factura f ON f.ticket_id = t.id AND f.estado <> 'ANULADA'
+             LEFT JOIN LATERAL (SELECT SUM(p.monto) AS cobrado FROM pago p
+                                 WHERE p.factura_id = f.id AND p.estado = 'COMPLETADO' AND f.estado <> 'PAGADA') a ON TRUE
             WHERE t.parqueadero_id = :parqueadero
               AND t.fecha_hora_entrada >= :desde AND t.fecha_hora_entrada < :hasta
             """;
     private static final String CANTIDADES = "COUNT(f.id), COUNT(DISTINCT t.id), COUNT(DISTINCT t.vehiculo_id)";
     private static final String IMPORTES = """
             COALESCE(SUM(f.valor_total), 0),
-            COALESCE(SUM(f.valor_total) FILTER (WHERE f.estado = 'PAGADA'), 0),
-            COALESCE(SUM(f.valor_total) FILTER (WHERE f.estado <> 'PAGADA'), 0),
+            COALESCE(SUM(CASE WHEN f.estado = 'PAGADA' THEN f.valor_total ELSE a.cobrado END), 0),
+            COALESCE(SUM(f.valor_total - COALESCE(a.cobrado, 0)) FILTER (WHERE f.estado <> 'PAGADA'), 0),
             """ + CANTIDADES;
 
     private final AccesoReportes acceso;

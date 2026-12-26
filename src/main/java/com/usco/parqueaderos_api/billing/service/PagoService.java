@@ -64,9 +64,7 @@ public class PagoService {
         if (Factura.PAGADA.equals(factura.getEstado())) {
             throw new BusinessException("La factura ya esta pagada", "ERR_INVOICE_ALREADY_PAID");
         }
-        if (Factura.ANULADA.equals(factura.getEstado())) {
-            throw new BusinessException("La factura esta anulada", "ERR_INVOICE_VOID");
-        }
+        exigirSinAnular(factura);
         if (dto.getMonto() == null || dto.getMonto() <= 0) {
             throw new BusinessException("El monto debe ser mayor a cero", "ERR_INVALID_AMOUNT");
         }
@@ -128,12 +126,21 @@ public class PagoService {
 
     private void cambiarEstado(Pago pago, String nuevo) {
         Factura factura = bloqueada(pago.getFactura().getId());
-        if (Pago.COMPLETADO.equals(nuevo) && !nuevo.equals(pago.getEstado())) exigirQueQuepa(pago.getMonto(), factura);
+        if (Pago.COMPLETADO.equals(nuevo) && !nuevo.equals(pago.getEstado())) {
+            exigirSinAnular(factura);
+            exigirQueQuepa(pago.getMonto(), factura);
+        }
         boolean estabaEnCaja = pago.esEfectivoCobrado();
         pago.setEstado(nuevo);
         if (estabaEnCaja && !pago.esEfectivoCobrado()) caja.devolverPagoEfectivo(pago);
         if (!estabaEnCaja && pago.esEfectivoCobrado()) caja.ingresarPagoEfectivo(pago);
         recalcular(factura);
+    }
+
+    private static void exigirSinAnular(Factura factura) {
+        if (Factura.ANULADA.equals(factura.getEstado())) {
+            throw new BusinessException("La factura esta anulada", "ERR_INVOICE_VOID");
+        }
     }
 
     private void exigirQueQuepa(double monto, Factura factura) {

@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.flujos;
 
+import tools.jackson.databind.JsonNode;
 import com.usco.parqueaderos_api.soporte.ApiTestBase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -126,6 +127,10 @@ class PagosTest extends ApiTestBase {
         assertThat(get("/api/vehiculos/" + vehiculo + "/deuda", root).data().path("totalAdeudado").asDouble()).isEqualTo(4_000);
         assertThat(get("/api/vehiculos/morosos", cuenta(a.empresa(), ADMIN)).data().path(0).path("totalAdeudado").asDouble())
                 .isEqualTo(4_000);
+        JsonNode facturacion = get("/api/reportes/facturacion?parqueaderoId=" + a.parqueadero() + "&desde="
+                + LocalDate.now().minusDays(1) + "&hasta=" + LocalDate.now(), root).data();
+        assertThat(facturacion.path("totalPagado").asDouble()).isEqualTo(6_000);
+        assertThat(facturacion.path("totalPendiente").asDouble()).isEqualTo(4_000);
         assertThat(link(TOTAL).error()).isEqualTo("ERR_INVALID_AMOUNT");
         assertThat(link(4_000).status()).isEqualTo(200);
         Respuesta cierre = llamar("POST", "/api/reportes/cierre-dia/generar?parqueaderoId=" + a.parqueadero()
@@ -141,6 +146,16 @@ class PagosTest extends ApiTestBase {
         assertThat(conciliar(otra, "COMPLETADO").error()).isEqualTo("ERR_INSUFFICIENT_FUNDS");
         assertThat(conciliar(otra, "FALLIDO").status()).isEqualTo(200);
         assertThat(estado()).isEqualTo("PAGADA");
+    }
+
+    @Test
+    void unaTransferenciaNoSeConfirmaSobreUnaFacturaAnulada() throws Exception {
+        long pago = porConfirmar();
+        assertThat(llamar("PATCH", "/api/tickets/" + ticket() + "/anular", root,
+                Map.of("motivo", "se cobró al vehículo equivocado")).status()).isEqualTo(200);
+
+        assertThat(conciliar(pago, "COMPLETADO").error()).isEqualTo("ERR_INVOICE_VOID");
+        assertThat(conciliar(pago, "FALLIDO").status()).isEqualTo(200);
     }
 
     private long porConfirmar() throws Exception {
