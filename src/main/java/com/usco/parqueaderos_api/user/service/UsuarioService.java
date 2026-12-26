@@ -109,6 +109,11 @@ public class UsuarioService {
                 if (!existing.getId().equals(currentUser.getCurrentUserId())) {
                     throw new AccessDeniedException("Solo puedes editar tu propio usuario");
                 }
+                if (cambia(dto.getPersonaId(), existing.getPersona() != null ? existing.getPersona().getId() : null)
+                        || cambia(dto.getEstadoId(), existing.getEstado() != null ? existing.getEstado().getId() : null)
+                        || cambia(dto.getConfirmado(), existing.getConfirmado())) {
+                    throw new AccessDeniedException("No puedes cambiar tu persona, estado ni confirmacion");
+                }
             }
         }
         // R-4: Solo SUPER_ADMIN puede cambiar la empresa de un usuario
@@ -140,6 +145,10 @@ public class UsuarioService {
                 .orElseThrow(() -> new ResourceNotFoundException("Estado ARCHIVADO no encontrado"));
         existing.setEstado(archivado);
         usuarioRepository.save(existing);
+    }
+
+    private static boolean cambia(Object pedido, Object actual) {
+        return pedido != null && !pedido.equals(actual);
     }
 
     private UsuarioDTO toDTO(Usuario e) {

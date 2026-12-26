@@ -55,6 +55,10 @@ public class PersonaService {
     public PersonaDTO update(Long id, PersonaDTO dto) {
         Persona existing = personaRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Persona", id));
+        if (!currentUser.isSuperAdmin() && !currentUser.isAdmin()
+                && !existing.getId().equals(currentUser.getCurrentPersonaId())) {
+            throw new AccessDeniedException("Solo puedes editar tu propia persona");
+        }
         existing.setNombre(dto.getNombre());
         existing.setApellido(dto.getApellido());
         existing.setTelefono(dto.getTelefono());
