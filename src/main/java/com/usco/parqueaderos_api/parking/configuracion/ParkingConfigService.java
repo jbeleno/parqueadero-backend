@@ -95,7 +95,7 @@ public class ParkingConfigService {
 
     private ParkingLotConfigDTO config(Parqueadero parqueadero, List<FloorConfigDTO> pisos) {
         ParkingLotConfigDTO config = new ParkingLotConfigDTO();
-        config.setParkingLot(mapper.toParkingLotInfo(parqueadero));
+        config.setParkingLot(mapper.toParkingLotInfo(parqueadero, pisos.size()));
         config.setFloors(pisos);
         return config;
     }

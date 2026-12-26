@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.caja.dto;
 
+import com.usco.parqueaderos_api.caja.entity.Caja;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -25,4 +26,11 @@ public class CajaDTO {
     private LocalDateTime cerradaEn;
     private String observacionesApertura;
     private String observacionesCierre;
+
+    public static CajaDTO de(Caja caja) {
+        return new CajaDTO(caja.getId(), caja.getParqueadero().getId(), caja.getParqueadero().getNombre(),
+                caja.getUsuario().getId(), caja.getUsuario().getCorreo(), caja.getNombre(), caja.getFondoInicial(),
+                caja.getSaldoCalculado(), caja.getSaldoContado(), caja.getDiferencia(), caja.getEstado(),
+                caja.getAbiertaEn(), caja.getCerradaEn(), caja.getObservacionesApertura(), caja.getObservacionesCierre());
+    }
 }

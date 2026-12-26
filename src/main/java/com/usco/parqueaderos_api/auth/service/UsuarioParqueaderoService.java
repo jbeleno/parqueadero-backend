@@ -3,6 +3,7 @@ package com.usco.parqueaderos_api.auth.service;
 import com.usco.parqueaderos_api.audit.service.AuditService;
 import com.usco.parqueaderos_api.auth.acceso.Alcance;
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
+import com.usco.parqueaderos_api.auth.dto.AsignacionDTO;
 import com.usco.parqueaderos_api.auth.entity.UsuarioParqueadero;
 import com.usco.parqueaderos_api.auth.repository.UsuarioParqueaderoRepository;
 import com.usco.parqueaderos_api.catalog.entity.Rol;
@@ -87,9 +88,10 @@ public class UsuarioParqueaderoService {
 
     /** Solo las de los parqueaderos que alcanza quien pregunta. */
     @Transactional(readOnly = true)
-    public List<UsuarioParqueadero> asignacionesDeUsuario(Long usuarioId) {
+    public List<AsignacionDTO> asignacionesDeUsuario(Long usuarioId) {
         return repository.findByUsuarioId(usuarioId).stream()
-                .filter(asignacion -> acceso.gestiona(asignacion.getParqueadero())).toList();
+                .filter(asignacion -> acceso.gestiona(asignacion.getParqueadero()))
+                .map(AsignacionDTO::de).toList();
     }
 
     /** Quien administra un solo parqueadero nombra cajeros, pero no a otro como él. */

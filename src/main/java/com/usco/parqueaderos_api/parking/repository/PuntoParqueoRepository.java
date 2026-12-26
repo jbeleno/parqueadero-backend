@@ -33,6 +33,7 @@ public interface PuntoParqueoRepository extends JpaRepository<PuntoParqueo, Long
 
     List<PuntoParqueo> findBySubSeccionId(Long subSeccionId);
     List<PuntoParqueo> findBySubSeccionIdIn(List<Long> subSeccionIds);
+    @EntityGraph(attributePaths = {"tipoPuntoParqueo", "estado"})
     List<PuntoParqueo> findBySubSeccionIdInAndEstadoNombreNot(List<Long> subSeccionIds, String estadoNombre);
 
     /**
@@ -49,6 +50,7 @@ public interface PuntoParqueoRepository extends JpaRepository<PuntoParqueo, Long
            "AND pp.estado.nombre <> 'ARCHIVADO' GROUP BY pp.subSeccion.seccion.parqueadero.id")
     List<Conteo> contarPorParqueadero(@Param("parqueaderoIds") Collection<Long> parqueaderoIds);
 
+    @EntityGraph(attributePaths = {"subSeccion", "tipoPuntoParqueo", "estado"})
     @Query("SELECT pp FROM PuntoParqueo pp WHERE pp.subSeccion.seccion.parqueadero.id = :parqueaderoId " +
            "AND pp.estado.nombre <> 'ARCHIVADO' ORDER BY pp.id")
     List<PuntoParqueo> findActiveByParqueaderoId(@Param("parqueaderoId") Long parqueaderoId);

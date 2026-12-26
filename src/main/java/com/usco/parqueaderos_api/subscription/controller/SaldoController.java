@@ -4,9 +4,7 @@ import com.usco.parqueaderos_api.common.dto.ApiResponse;
 import com.usco.parqueaderos_api.subscription.dto.AbonarSaldoRequest;
 import com.usco.parqueaderos_api.subscription.dto.MovimientoSaldoDTO;
 import com.usco.parqueaderos_api.subscription.dto.SuscripcionDTO;
-import com.usco.parqueaderos_api.subscription.entity.Suscripcion;
 import com.usco.parqueaderos_api.subscription.service.SaldoService;
-import com.usco.parqueaderos_api.subscription.service.SuscripcionMapper;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -24,19 +22,16 @@ import java.util.List;
 public class SaldoController {
 
     private final SaldoService saldoService;
-    private final SuscripcionMapper mapper;
 
     @PostMapping("/abonar")
     public ResponseEntity<ApiResponse<SuscripcionDTO>> abonar(@Valid @RequestBody AbonarSaldoRequest req) {
-        Suscripcion abono = saldoService.abonar(
-                req.getVehiculoId(), req.getParqueaderoId(), req.getTarifaId(), req.getMonto());
-        return ResponseEntity.ok(ApiResponse.ok(mapper.resumen(abono), "Saldo abonado"));
+        return ResponseEntity.ok(ApiResponse.ok(saldoService.abonar(
+                req.getVehiculoId(), req.getParqueaderoId(), req.getTarifaId(), req.getMonto()), "Saldo abonado"));
     }
 
     @GetMapping("/suscripcion/{id}/movimientos")
     public ResponseEntity<ApiResponse<List<MovimientoSaldoDTO>>> historial(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(
-                saldoService.historial(id).stream().map(mapper::movimiento).toList()));
+        return ResponseEntity.ok(ApiResponse.ok(saldoService.historial(id)));
     }
 
     /** Corrección manual, con motivo. */
@@ -45,7 +40,7 @@ public class SaldoController {
     public ResponseEntity<ApiResponse<MovimientoSaldoDTO>> ajustar(
             @PathVariable Long id, @Valid @RequestBody AjusteSaldoRequest req) {
         return ResponseEntity.ok(ApiResponse.ok(
-                mapper.movimiento(saldoService.ajustar(id, req.getMonto(), req.getMotivo())), "Ajuste registrado"));
+                saldoService.ajustar(id, req.getMonto(), req.getMotivo()), "Ajuste registrado"));
     }
 
     @Data

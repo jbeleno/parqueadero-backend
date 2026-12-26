@@ -3,6 +3,7 @@ package com.usco.parqueaderos_api.caja.service;
 import com.usco.parqueaderos_api.audit.aspect.Auditable;
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import com.usco.parqueaderos_api.billing.entity.Pago;
+import com.usco.parqueaderos_api.caja.dto.MovimientoCajaDTO;
 import com.usco.parqueaderos_api.caja.entity.Caja;
 import com.usco.parqueaderos_api.caja.entity.MovimientoCaja;
 import com.usco.parqueaderos_api.caja.entity.TipoMovimientoCaja;
@@ -34,29 +35,29 @@ public class MovimientosCajaService {
 
     @Transactional
     @Auditable(tabla = "movimiento_caja", accion = "RETIRO")
-    public MovimientoCaja retirar(Long cajaId, Double monto, String motivo) {
+    public MovimientoCajaDTO retirar(Long cajaId, Double monto, String motivo) {
         Caja caja = manual(cajaId, monto, motivo);
         if (monto > caja.getSaldoCalculado()) {
             throw new BusinessException("Monto " + monto + " excede el saldo actual " + caja.getSaldoCalculado(),
                     "ERR_MONTO_EXCEDE_SALDO");
         }
-        return sumar(caja, TipoMovimientoCaja.RETIRO, -monto, motivo, null);
+        return MovimientoCajaDTO.de(sumar(caja, TipoMovimientoCaja.RETIRO, -monto, motivo, null));
     }
 
     @Transactional
     @Auditable(tabla = "movimiento_caja", accion = "DEPOSITO")
-    public MovimientoCaja depositar(Long cajaId, Double monto, String motivo) {
-        return sumar(manual(cajaId, monto, motivo), TipoMovimientoCaja.DEPOSITO, monto, motivo, null);
+    public MovimientoCajaDTO depositar(Long cajaId, Double monto, String motivo) {
+        return MovimientoCajaDTO.de(sumar(manual(cajaId, monto, motivo), TipoMovimientoCaja.DEPOSITO, monto, motivo, null));
     }
 
     /** Corrección a favor o en contra, también con la caja ya cerrada. */
     @Transactional
     @Auditable(tabla = "movimiento_caja", accion = "AJUSTE")
-    public MovimientoCaja ajustar(Long cajaId, Double monto, String motivo) {
+    public MovimientoCajaDTO ajustar(Long cajaId, Double monto, String motivo) {
         acceso.exigirSuperAdmin();
         exigirMotivo(motivo);
         if (monto == null) throw new BusinessException("monto es obligatorio", "ERR_MISSING_FIELDS");
-        return sumar(bloqueada(cajaId), TipoMovimientoCaja.AJUSTE, monto, motivo, null);
+        return MovimientoCajaDTO.de(sumar(bloqueada(cajaId), TipoMovimientoCaja.AJUSTE, monto, motivo, null));
     }
 
     /** El efectivo entra en la caja abierta de quien cobra. Sin caja abierta el pago vale igual, pero no se arquea. */

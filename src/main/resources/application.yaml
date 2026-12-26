@@ -15,7 +15,7 @@ spring:
     driver-class-name: org.postgresql.Driver
 
   jpa:
-    open-in-view: true
+    open-in-view: false
     hibernate:
       ddl-auto: ${JPA_DDL_AUTO:none}
     show-sql: ${JPA_SHOW_SQL:false}
@@ -47,8 +47,10 @@ spring:
 
 server:
   port: ${PORT:8080}
+  compression:
+    enabled: true
+    mime-types: application/json,text/csv,text/html,text/css,application/javascript
 
-# Auth config
 app:
   jwt:
     secret: ${JWT_SECRET}

@@ -2,8 +2,9 @@ package com.usco.parqueaderos_api.caja.service;
 
 import com.usco.parqueaderos_api.audit.aspect.Auditable;
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
+import com.usco.parqueaderos_api.caja.dto.CajaDTO;
+import com.usco.parqueaderos_api.caja.dto.MovimientoCajaDTO;
 import com.usco.parqueaderos_api.caja.entity.Caja;
-import com.usco.parqueaderos_api.caja.entity.MovimientoCaja;
 import com.usco.parqueaderos_api.caja.entity.TipoMovimientoCaja;
 import com.usco.parqueaderos_api.caja.repository.CajaRepository;
 import com.usco.parqueaderos_api.caja.repository.MovimientoCajaRepository;
@@ -36,7 +37,7 @@ public class CajaService {
 
     @Transactional
     @Auditable(tabla = "caja", accion = "ABRIR")
-    public Caja abrir(Long parqueaderoId, Double fondoInicial, String nombre, String observaciones) {
+    public CajaDTO abrir(Long parqueaderoId, Double fondoInicial, String nombre, String observaciones) {
         if (fondoInicial == null || fondoInicial < 0) {
             throw new BusinessException("fondoInicial debe ser >= 0", "ERR_INVALID_AMOUNT");
         }
@@ -63,13 +64,13 @@ public class CajaService {
         }
         movimientos.sumar(caja, TipoMovimientoCaja.APERTURA, fondoInicial,
                 "Apertura de caja con fondo $" + fondoInicial, null);
-        return caja;
+        return CajaDTO.de(caja);
     }
 
     /** Arqueo: deja escrita la diferencia entre lo contado y lo calculado. */
     @Transactional
     @Auditable(tabla = "caja", accion = "CERRAR")
-    public Caja cerrar(Long id, Double saldoContado, String observaciones) {
+    public CajaDTO cerrar(Long id, Double saldoContado, String observaciones) {
         Caja caja = movimientos.bloqueada(id);
         exigirMiaOEncargado(caja);
         MovimientosCajaService.exigirAbierta(caja);
@@ -84,32 +85,32 @@ public class CajaService {
         caja.setObservacionesCierre(observaciones);
         movimientos.anotarCierre(caja, "Cierre. Calculado=" + caja.getSaldoCalculado() + " contado=" + saldoContado
                 + " diferencia=" + diferencia);
-        return caja;
+        return CajaDTO.de(caja);
     }
 
     @Transactional(readOnly = true)
-    public Optional<Caja> miCajaAbierta() {
-        return cajaRepository.findFirstByUsuarioIdAndEstado(acceso.miUsuarioId(), Caja.ABIERTA);
+    public Optional<CajaDTO> miCajaAbierta() {
+        return cajaRepository.findFirstByUsuarioIdAndEstado(acceso.miUsuarioId(), Caja.ABIERTA).map(CajaDTO::de);
     }
 
     @Transactional(readOnly = true)
-    public Caja findById(Long id) {
+    public CajaDTO findById(Long id) {
         Caja caja = porId(cajaRepository, "Caja", id);
         acceso.exigirGestionOCuenta(caja.getParqueadero(), caja.getUsuario().getId());
-        return caja;
+        return CajaDTO.de(caja);
     }
 
     @Transactional(readOnly = true)
-    public List<MovimientoCaja> movimientos(Long id) {
+    public List<MovimientoCajaDTO> movimientos(Long id) {
         cajaRepository.findById(id).ifPresent(caja ->
                 acceso.exigirGestionOCuenta(caja.getParqueadero(), caja.getUsuario().getId()));
-        return movimientoRepository.findByCajaIdOrderByFechaHoraAsc(id);
+        return movimientoRepository.findByCajaIdOrderByFechaHoraAsc(id).stream().map(MovimientoCajaDTO::de).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<Caja> listarPorParqueadero(Long parqueaderoId) {
+    public List<CajaDTO> listarPorParqueadero(Long parqueaderoId) {
         parqueaderoRepository.findById(parqueaderoId).ifPresent(acceso::exigirGestion);
-        return cajaRepository.findByParqueaderoIdOrderByAbiertaEnDesc(parqueaderoId);
+        return cajaRepository.findByParqueaderoIdOrderByAbiertaEnDesc(parqueaderoId).stream().map(CajaDTO::de).toList();
     }
 
     /** El cajero cierra la suya; la de otra persona, solo quien administra el parqueadero. */

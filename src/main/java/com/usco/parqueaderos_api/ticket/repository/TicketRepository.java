@@ -26,6 +26,10 @@ public interface TicketRepository extends JpaRepository<Ticket, Long>, JpaSpecif
     @EntityGraph(attributePaths = {"parqueadero", "vehiculo", "puntoParqueo", "tarifa"})
     Page<Ticket> findAll(Specification<Ticket> filtro, Pageable pagina);
 
+    @Override
+    @EntityGraph(attributePaths = {"parqueadero", "vehiculo", "puntoParqueo", "tarifa"})
+    Optional<Ticket> findById(Long id);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM Ticket t WHERE t.id = :id")
     Optional<Ticket> findByIdForUpdate(@Param("id") Long id);

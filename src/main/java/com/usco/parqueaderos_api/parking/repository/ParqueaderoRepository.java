@@ -20,6 +20,10 @@ public interface ParqueaderoRepository extends JpaRepository<Parqueadero, Long>,
     @EntityGraph(attributePaths = {"ciudad", "empresa", "tipoParqueadero", "estado"})
     List<Parqueadero> findAll(Specification<Parqueadero> filtro, Sort orden);
 
+    @Override
+    @EntityGraph(attributePaths = {"ciudad", "empresa", "tipoParqueadero", "estado"})
+    Optional<Parqueadero> findById(Long id);
+
     List<Parqueadero> findByEmpresaId(Long empresaId);
 
     @Query("SELECT p.id FROM Parqueadero p WHERE p.empresa.id = :empresaId")

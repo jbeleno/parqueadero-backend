@@ -7,6 +7,7 @@ import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.entity.PuntoParqueo;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
 import com.usco.parqueaderos_api.parking.repository.PuntoParqueoRepository;
+import com.usco.parqueaderos_api.subscription.dto.SuscripcionDTO;
 import com.usco.parqueaderos_api.subscription.entity.EstadoSuscripcion;
 import com.usco.parqueaderos_api.subscription.entity.Suscripcion;
 import com.usco.parqueaderos_api.subscription.entity.TipoSuscripcion;
@@ -43,13 +44,14 @@ public class SuscripcionService {
     private final ParqueaderoRepository parqueaderoRepo;
     private final TarifaRepository tarifaRepo;
     private final PuntoParqueoRepository puntoParqueoRepo;
+    private final SuscripcionMapper mapper;
     private final ApplicationEventPublisher eventos;
     private final ControlAcceso acceso;
 
     /** Quien llama ya cobró {@code montoPagado}: queda fijo aunque la tarifa cambie después. */
     @Transactional
     @Auditable(tabla = "suscripcion", accion = "CREATE")
-    public Suscripcion crear(Long vehiculoId, Long parqueaderoId, Long tarifaId, TipoSuscripcion tipo,
+    public SuscripcionDTO crear(Long vehiculoId, Long parqueaderoId, Long tarifaId, TipoSuscripcion tipo,
                              Double montoPagado, Long puntoReservadoId) {
         Vehiculo vehiculo = porId(vehiculoRepo, "Vehiculo", vehiculoId);
         Parqueadero parqueadero = porId(parqueaderoRepo, "Parqueadero", parqueaderoId);
@@ -76,7 +78,7 @@ public class SuscripcionService {
         suscripcion.setFechaCreacion(inicio);
         suscripcion.setCreadoPorUsuarioId(acceso.miUsuarioId());
         try {
-            return suscripcionRepo.saveAndFlush(suscripcion);
+            return mapper.completa(suscripcionRepo.saveAndFlush(suscripcion));
         } catch (DataIntegrityViolationException e) {
             throw duplicada(tipo);
         }
@@ -84,9 +86,9 @@ public class SuscripcionService {
 
     @Transactional
     @Auditable(tabla = "suscripcion", accion = "CANCELAR")
-    public Suscripcion cancelar(Long id, boolean reembolsar) {
-        Suscripcion suscripcion = findById(id);
-        if (suscripcion.getEstado() == EstadoSuscripcion.CANCELADA) return suscripcion;
+    public SuscripcionDTO cancelar(Long id, boolean reembolsar) {
+        Suscripcion suscripcion = gestionable(id);
+        if (suscripcion.getEstado() == EstadoSuscripcion.CANCELADA) return mapper.completa(suscripcion);
 
         suscripcion.setEstado(EstadoSuscripcion.CANCELADA);
         suscripcion.setCanceladoPorUsuarioId(acceso.miUsuarioId());
@@ -97,27 +99,33 @@ public class SuscripcionService {
         if (reservado != null) {
             eventos.publishEvent(new SuscripcionCanceladaEvent(id, reservado.getId(), suscripcion.getParqueadero().getId()));
         }
-        return suscripcion;
+        return mapper.completa(suscripcion);
     }
 
     @Transactional(readOnly = true)
-    public Suscripcion findById(Long id) {
-        Suscripcion suscripcion = porId(suscripcionRepo, "Suscripcion", id);
-        acceso.exigirGestion(suscripcion.getParqueadero());
-        return suscripcion;
+    public SuscripcionDTO findById(Long id) {
+        return mapper.completa(gestionable(id));
     }
 
     /** Solo las de los parqueaderos que alcanza quien pregunta. */
     @Transactional(readOnly = true)
-    public List<Suscripcion> findByVehiculo(Long vehiculoId) {
+    public List<SuscripcionDTO> findByVehiculo(Long vehiculoId) {
         return suscripcionRepo.findByVehiculoId(vehiculoId).stream()
-                .filter(suscripcion -> acceso.gestiona(suscripcion.getParqueadero())).toList();
+                .filter(suscripcion -> acceso.gestiona(suscripcion.getParqueadero()))
+                .map(mapper::completa).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<Suscripcion> findActivasPorParqueadero(Long parqueaderoId) {
+    public List<SuscripcionDTO> findActivasPorParqueadero(Long parqueaderoId) {
         parqueaderoRepo.findById(parqueaderoId).ifPresent(acceso::exigirGestion);
-        return suscripcionRepo.findByParqueaderoIdAndEstado(parqueaderoId, EstadoSuscripcion.ACTIVA);
+        return suscripcionRepo.findByParqueaderoIdAndEstado(parqueaderoId, EstadoSuscripcion.ACTIVA).stream()
+                .map(mapper::completa).toList();
+    }
+
+    private Suscripcion gestionable(Long id) {
+        Suscripcion suscripcion = porId(suscripcionRepo, "Suscripcion", id);
+        acceso.exigirGestion(suscripcion.getParqueadero());
+        return suscripcion;
     }
 
     private static void exigirTarifaValida(Tarifa tarifa, TipoSuscripcion tipo, Parqueadero parqueadero) {

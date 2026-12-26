@@ -2,8 +2,6 @@ package com.usco.parqueaderos_api.caja.controller;
 
 import com.usco.parqueaderos_api.caja.dto.CajaDTO;
 import com.usco.parqueaderos_api.caja.dto.MovimientoCajaDTO;
-import com.usco.parqueaderos_api.caja.entity.Caja;
-import com.usco.parqueaderos_api.caja.entity.MovimientoCaja;
 import com.usco.parqueaderos_api.caja.service.CajaService;
 import com.usco.parqueaderos_api.caja.service.MovimientosCajaService;
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
@@ -15,7 +13,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/cajas")
@@ -28,76 +25,55 @@ public class CajaController {
 
     @PostMapping("/abrir")
     public ResponseEntity<ApiResponse<CajaDTO>> abrir(@RequestBody AbrirRequest req) {
-        Caja c = service.abrir(req.getParqueaderoId(), req.getFondoInicial(),
-                req.getNombre(), req.getObservaciones());
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(toDTO(c)));
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(service.abrir(
+                req.getParqueaderoId(), req.getFondoInicial(), req.getNombre(), req.getObservaciones())));
     }
 
     @PostMapping("/{id}/cerrar")
     public ResponseEntity<ApiResponse<CajaDTO>> cerrar(@PathVariable Long id,
                                                        @RequestBody CerrarRequest req) {
-        Caja c = service.cerrar(id, req.getSaldoContado(), req.getObservaciones());
-        return ResponseEntity.ok(ApiResponse.ok(toDTO(c)));
+        return ResponseEntity.ok(ApiResponse.ok(service.cerrar(id, req.getSaldoContado(), req.getObservaciones())));
     }
 
     @PostMapping("/{id}/retirar")
     @PreAuthorize("hasAnyRole('ADMIN_PARQUEADERO','ADMIN','SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<MovimientoCajaDTO>> retirar(@PathVariable Long id,
                                                                    @RequestBody MontoMotivoRequest req) {
-        MovimientoCaja m = movimientos.retirar(id, req.getMonto(), req.getMotivo());
-        return ResponseEntity.ok(ApiResponse.ok(toMovDTO(m)));
+        return ResponseEntity.ok(ApiResponse.ok(movimientos.retirar(id, req.getMonto(), req.getMotivo())));
     }
 
     @PostMapping("/{id}/depositar")
     @PreAuthorize("hasAnyRole('ADMIN_PARQUEADERO','ADMIN','SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<MovimientoCajaDTO>> depositar(@PathVariable Long id,
                                                                      @RequestBody MontoMotivoRequest req) {
-        MovimientoCaja m = movimientos.depositar(id, req.getMonto(), req.getMotivo());
-        return ResponseEntity.ok(ApiResponse.ok(toMovDTO(m)));
+        return ResponseEntity.ok(ApiResponse.ok(movimientos.depositar(id, req.getMonto(), req.getMotivo())));
     }
 
     @PostMapping("/{id}/ajustar")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<MovimientoCajaDTO>> ajustar(@PathVariable Long id,
                                                                    @RequestBody MontoMotivoRequest req) {
-        MovimientoCaja m = movimientos.ajustar(id, req.getMonto(), req.getMotivo());
-        return ResponseEntity.ok(ApiResponse.ok(toMovDTO(m)));
+        return ResponseEntity.ok(ApiResponse.ok(movimientos.ajustar(id, req.getMonto(), req.getMotivo())));
     }
 
     @GetMapping("/mi-caja-abierta")
     public ResponseEntity<ApiResponse<CajaDTO>> miCajaAbierta() {
-        Optional<Caja> c = service.miCajaAbierta();
-        return ResponseEntity.ok(ApiResponse.ok(c.map(this::toDTO).orElse(null)));
+        return ResponseEntity.ok(ApiResponse.ok(service.miCajaAbierta().orElse(null)));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<CajaDTO>> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(toDTO(service.findById(id))));
+        return ResponseEntity.ok(ApiResponse.ok(service.findById(id)));
     }
 
     @GetMapping("/{id}/movimientos")
     public ResponseEntity<ApiResponse<List<MovimientoCajaDTO>>> movimientos(@PathVariable Long id) {
-        List<MovimientoCajaDTO> list = service.movimientos(id).stream().map(this::toMovDTO).toList();
-        return ResponseEntity.ok(ApiResponse.ok(list));
+        return ResponseEntity.ok(ApiResponse.ok(service.movimientos(id)));
     }
 
     @GetMapping("/parqueadero/{parqueaderoId}")
     public ResponseEntity<ApiResponse<List<CajaDTO>>> listarPorParqueadero(@PathVariable Long parqueaderoId) {
-        List<CajaDTO> list = service.listarPorParqueadero(parqueaderoId).stream().map(this::toDTO).toList();
-        return ResponseEntity.ok(ApiResponse.ok(list));
-    }
-
-    private CajaDTO toDTO(Caja c) {
-        return new CajaDTO(c.getId(), c.getParqueadero().getId(), c.getParqueadero().getNombre(),
-                c.getUsuario().getId(), c.getUsuario().getCorreo(), c.getNombre(), c.getFondoInicial(),
-                c.getSaldoCalculado(), c.getSaldoContado(), c.getDiferencia(), c.getEstado(), c.getAbiertaEn(),
-                c.getCerradaEn(), c.getObservacionesApertura(), c.getObservacionesCierre());
-    }
-
-    private MovimientoCajaDTO toMovDTO(MovimientoCaja m) {
-        return new MovimientoCajaDTO(m.getId(), m.getCaja().getId(), m.getTipo().name(), m.getMonto(),
-                m.getPago() == null ? null : m.getPago().getId(), m.getMotivo(), m.getUsuario().getId(),
-                m.getSaldoResultante(), m.getFechaHora());
+        return ResponseEntity.ok(ApiResponse.ok(service.listarPorParqueadero(parqueaderoId)));
     }
 
     @Data public static class AbrirRequest {

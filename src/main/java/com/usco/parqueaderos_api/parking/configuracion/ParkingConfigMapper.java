@@ -2,7 +2,6 @@ package com.usco.parqueaderos_api.parking.configuracion;
 
 import com.usco.parqueaderos_api.parking.dto.config.*;
 import com.usco.parqueaderos_api.parking.entity.*;
-import com.usco.parqueaderos_api.parking.repository.NivelRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -18,12 +17,9 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ParkingConfigMapper {
 
-    private static final String ARCHIVADO = "ARCHIVADO";
-
     private final ParkingConfigCodec codec;
-    private final NivelRepository nivelRepo;
 
-    public ParkingLotInfoDTO toParkingLotInfo(Parqueadero p) {
+    public ParkingLotInfoDTO toParkingLotInfo(Parqueadero p, int pisos) {
         ParkingLotInfoDTO dto = new ParkingLotInfoDTO();
         dto.setId(p.getId());
         dto.setName(p.getNombre());
@@ -57,9 +53,7 @@ public class ParkingConfigMapper {
             dto.setEstadoId(p.getEstado().getId());
             dto.setEstadoNombre(p.getEstado().getNombre());
         }
-        dto.setNumeroPisos(
-                nivelRepo.findByParqueaderoIdAndEstadoNombreNot(p.getId(), ARCHIVADO).size()
-        );
+        dto.setNumeroPisos(pisos);
         return dto;
     }
 

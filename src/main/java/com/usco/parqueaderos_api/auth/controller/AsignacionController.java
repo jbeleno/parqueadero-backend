@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.auth.controller;
 
+import com.usco.parqueaderos_api.auth.dto.AsignacionDTO;
 import com.usco.parqueaderos_api.auth.entity.UsuarioParqueadero;
 import com.usco.parqueaderos_api.auth.service.UsuarioParqueaderoService;
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
@@ -47,22 +48,8 @@ public class AsignacionController {
 
     /** Lista todas las asignaciones de un usuario (activas e historicas). */
     @GetMapping("/usuario/{usuarioId}")
-    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> deUsuario(@PathVariable Long usuarioId) {
-        List<Map<String, Object>> out = service.asignacionesDeUsuario(usuarioId).stream()
-                .map(up -> {
-                    Map<String, Object> m = new java.util.HashMap<>();
-                    m.put("parqueaderoId", up.getParqueadero() != null ? up.getParqueadero().getId() : null);
-                    m.put("parqueaderoNombre", up.getParqueadero() != null ? up.getParqueadero().getNombre() : null);
-                    m.put("rolId", up.getRol() != null ? up.getRol().getId() : null);
-                    m.put("rolNombre", up.getRol() != null ? up.getRol().getNombre() : null);
-                    m.put("activo", up.getActivo());
-                    m.put("asignadoEn", up.getAsignadoEn() != null ? up.getAsignadoEn().toString() : null);
-                    m.put("desasignadoEn", up.getDesasignadoEn() != null ? up.getDesasignadoEn().toString() : null);
-                    m.put("motivoDesasignacion", up.getMotivoDesasignacion());
-                    return m;
-                })
-                .toList();
-        return ResponseEntity.ok(ApiResponse.ok(out));
+    public ResponseEntity<ApiResponse<List<AsignacionDTO>>> deUsuario(@PathVariable Long usuarioId) {
+        return ResponseEntity.ok(ApiResponse.ok(service.asignacionesDeUsuario(usuarioId)));
     }
 
     @Data
