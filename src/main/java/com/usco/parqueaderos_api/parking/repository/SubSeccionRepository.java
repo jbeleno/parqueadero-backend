@@ -26,6 +26,6 @@ public interface SubSeccionRepository extends JpaRepository<SubSeccion, Long>, J
 
     /** Bulk soft-delete: archiva todas las subsecciones de las secciones del nivel. */
     @Modifying
-    @Query("UPDATE SubSeccion ss SET ss.estado.id = :archivadoId WHERE ss.seccion.nivel.id = :nivelId")
+    @Query("UPDATE SubSeccion ss SET ss.archivadoEn = LOCAL DATETIME, ss.estado.id = :archivadoId WHERE ss.seccion.nivel.id = :nivelId")
     int archivarPorNivelId(@Param("nivelId") Long nivelId, @Param("archivadoId") Long archivadoId);
 }

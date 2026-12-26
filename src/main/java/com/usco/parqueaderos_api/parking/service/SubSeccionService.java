@@ -51,7 +51,7 @@ public class SubSeccionService {
     /** Baja lógica: pasa a ARCHIVADO. */
     @Transactional
     public void archivar(Long id) {
-        gestionable(id).setEstado(estadoRepository.archivado());
+        gestionable(id).archivar(estadoRepository.archivado());
     }
 
     private SubSeccion gestionable(Long id) {

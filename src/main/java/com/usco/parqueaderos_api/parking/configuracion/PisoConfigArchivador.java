@@ -43,7 +43,7 @@ class PisoConfigArchivador {
     /** El piso con todo lo que cuelga de él. */
     void archivar(Nivel nivel) {
         Estado archivado = estadoRepo.archivado();
-        nivel.setEstado(archivado);
+        nivel.archivar(archivado);
         seccionRepo.archivarPorNivelId(nivel.getId(), archivado.getId());
         subSeccionRepo.archivarPorNivelId(nivel.getId(), archivado.getId());
         puntoRepo.archivarPorNivelId(nivel.getId(), archivado.getId());
@@ -55,20 +55,20 @@ class PisoConfigArchivador {
     void archivarFaltantes(Long nivelId, FloorConfigDTO piso) {
         Estado archivado = estadoRepo.archivado();
         PisoConfigLector.Contenido vigente = lector.vigente(nivelId);
-        faltantes(vigente.puntos(), PuntoParqueo::getId, PuntoParqueo::setEstado, archivado,
+        faltantes(vigente.puntos(), PuntoParqueo::getId, PuntoParqueo::archivar, archivado,
                 IdsConfig.deBase(piso.getParkingSpots(), ParkingSpotConfigDTO::getId));
-        faltantes(vigente.subSecciones(), SubSeccion::getId, SubSeccion::setEstado, archivado,
+        faltantes(vigente.subSecciones(), SubSeccion::getId, SubSeccion::archivar, archivado,
                 IdsConfig.deBase(piso.getSubsections(), SubsectionConfigDTO::getId));
-        faltantes(vigente.secciones(), Seccion::getId, Seccion::setEstado, archivado,
+        faltantes(vigente.secciones(), Seccion::getId, Seccion::archivar, archivado,
                 IdsConfig.deBase(piso.getSections(), SectionConfigDTO::getId));
         faltantes(vigente.caminos(), Camino::getId, Camino::setEstado, archivado,
                 IdsConfig.deBase(piso.getPaths(), PathConfigDTO::getId));
-        faltantes(vigente.camaras(), Camara::getId, Camara::setEstado, archivado,
+        faltantes(vigente.camaras(), Camara::getId, Camara::archivar, archivado,
                 IdsConfig.deBase(piso.getCameras(), CameraConfigDTO::getId));
     }
 
-    private static <T> void faltantes(List<T> vigentes, Function<T, Long> id, BiConsumer<T, Estado> ponerEstado,
+    private static <T> void faltantes(List<T> vigentes, Function<T, Long> id, BiConsumer<T, Estado> archivar,
                                       Estado archivado, Set<Long> pedidos) {
-        vigentes.stream().filter(e -> !pedidos.contains(id.apply(e))).forEach(e -> ponerEstado.accept(e, archivado));
+        vigentes.stream().filter(e -> !pedidos.contains(id.apply(e))).forEach(e -> archivar.accept(e, archivado));
     }
 }

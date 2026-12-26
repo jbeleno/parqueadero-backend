@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.parking.entity;
 
+import com.usco.parqueaderos_api.common.entity.Archivable;
 import com.usco.parqueaderos_api.catalog.entity.Estado;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -10,13 +11,15 @@ import lombok.NoArgsConstructor;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.Polygon;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "sub_seccion")
 @Data
 @EqualsAndHashCode(callSuper = false)
 @NoArgsConstructor
 @AllArgsConstructor
-public class SubSeccion extends BaseEntity {
+public class SubSeccion extends BaseEntity implements Archivable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -53,11 +56,10 @@ public class SubSeccion extends BaseEntity {
     @Column(name = "cantidad_puntos")
     private Integer cantidadPuntos;
 
-    // v49 Fase 10: soft-delete uniforme (archivado_en + actor)
-    @jakarta.persistence.Column(name = "archivado_en")
-    private java.time.LocalDateTime archivadoEn;
+    @Column(name = "archivado_en")
+    private LocalDateTime archivadoEn;
 
-    @jakarta.persistence.Column(name = "archivado_por_usuario_id")
+    @Column(name = "archivado_por_usuario_id")
     private Long archivadoPorUsuarioId;
 
     public Parqueadero parqueadero() {

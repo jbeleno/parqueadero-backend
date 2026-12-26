@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.parking.entity;
 
+import com.usco.parqueaderos_api.common.entity.Archivable;
 import com.usco.parqueaderos_api.catalog.entity.Estado;
 import com.usco.parqueaderos_api.catalog.entity.TipoPuntoParqueo;
 import jakarta.persistence.*;
@@ -11,13 +12,15 @@ import lombok.NoArgsConstructor;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.Polygon;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "punto_parqueo")
 @Data
 @EqualsAndHashCode(callSuper = false)
 @NoArgsConstructor
 @AllArgsConstructor
-public class PuntoParqueo extends BaseEntity {
+public class PuntoParqueo extends BaseEntity implements Archivable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -54,36 +57,35 @@ public class PuntoParqueo extends BaseEntity {
     @Column(name = "coordenadas", columnDefinition = "TEXT")
     private String coordenadas;
 
-    // v49 Fase 10: soft-delete uniforme (archivado_en + actor)
-    @jakarta.persistence.Column(name = "archivado_en")
-    private java.time.LocalDateTime archivadoEn;
+    @Column(name = "archivado_en")
+    private LocalDateTime archivadoEn;
 
-    @jakarta.persistence.Column(name = "archivado_por_usuario_id")
+    @Column(name = "archivado_por_usuario_id")
     private Long archivadoPorUsuarioId;
 
-    @jakarta.persistence.Column
+    @Column
     private Boolean reservable;
-    @jakarta.persistence.Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String observaciones;
 
     // v49 Fase 5 (completar): cols faltantes
-    @jakarta.persistence.Column(name = "numero_visible", length = 20)
+    @Column(name = "numero_visible", length = 20)
     private String numeroVisible;
-    @jakarta.persistence.Column(name = "coordenadas_layout_x", precision = 10, scale = 2)
+    @Column(name = "coordenadas_layout_x", precision = 10, scale = 2)
     private java.math.BigDecimal coordenadasLayoutX;
-    @jakarta.persistence.Column(name = "coordenadas_layout_y", precision = 10, scale = 2)
+    @Column(name = "coordenadas_layout_y", precision = 10, scale = 2)
     private java.math.BigDecimal coordenadasLayoutY;
-    @jakarta.persistence.Column(name = "ancho_metros", precision = 5, scale = 2)
+    @Column(name = "ancho_metros", precision = 5, scale = 2)
     private java.math.BigDecimal anchoMetros;
-    @jakarta.persistence.Column(name = "largo_metros", precision = 5, scale = 2)
+    @Column(name = "largo_metros", precision = 5, scale = 2)
     private java.math.BigDecimal largoMetros;
-    @jakarta.persistence.Column(name = "con_techo")
+    @Column(name = "con_techo")
     private Boolean conTecho;
-    @jakarta.persistence.Column(name = "con_carga_electrica")
+    @Column(name = "con_carga_electrica")
     private Boolean conCargaElectrica;
-    @jakarta.persistence.Column(name = "cerca_de_acceso")
+    @Column(name = "cerca_de_acceso")
     private Boolean cercaDeAcceso;
-    @jakarta.persistence.Column(name = "para_discapacitados")
+    @Column(name = "para_discapacitados")
     private Boolean paraDiscapacitados;
 
     public Parqueadero parqueadero() {

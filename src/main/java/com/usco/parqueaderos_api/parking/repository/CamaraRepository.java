@@ -15,6 +15,6 @@ public interface CamaraRepository extends JpaRepository<Camara, Long> {
     List<Camara> findByNivelIdAndEstadoNombreNot(Long nivelId, String estadoNombre);
 
     @Modifying
-    @Query("UPDATE Camara c SET c.estado.id = :archivadoId WHERE c.nivel.id = :nivelId")
+    @Query("UPDATE Camara c SET c.archivadoEn = LOCAL DATETIME, c.estado.id = :archivadoId WHERE c.nivel.id = :nivelId")
     int archivarPorNivelId(@Param("nivelId") Long nivelId, @Param("archivadoId") Long archivadoId);
 }

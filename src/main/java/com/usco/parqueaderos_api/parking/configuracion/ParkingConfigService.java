@@ -67,7 +67,7 @@ public class ParkingConfigService {
     @Transactional
     public void archivarParqueadero(Long parqueaderoId) {
         deleteConfig(parqueaderoId);
-        porId(parqueaderoRepo, "Parqueadero", parqueaderoId).setEstado(estadoRepo.archivado());
+        porId(parqueaderoRepo, "Parqueadero", parqueaderoId).archivar(estadoRepo.archivado());
     }
 
     @Transactional

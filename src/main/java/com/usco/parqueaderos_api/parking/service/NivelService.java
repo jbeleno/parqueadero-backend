@@ -58,7 +58,7 @@ public class NivelService {
     /** Baja lógica: pasa a ARCHIVADO. */
     @Transactional
     public void archivar(Long id) {
-        gestionable(id).setEstado(estadoRepository.archivado());
+        gestionable(id).archivar(estadoRepository.archivado());
     }
 
     private List<NivelDTO> listar(Specification<Nivel> filtro) {

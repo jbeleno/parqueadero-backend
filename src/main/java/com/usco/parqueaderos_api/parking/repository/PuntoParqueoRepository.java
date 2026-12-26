@@ -79,7 +79,7 @@ public interface PuntoParqueoRepository extends JpaRepository<PuntoParqueo, Long
 
     /** Bulk soft-delete: archiva todos los puntos del nivel via subquery por subseccion->seccion. */
     @Modifying
-    @Query("UPDATE PuntoParqueo pp SET pp.estado.id = :archivadoId WHERE pp.subSeccion.id IN " +
+    @Query("UPDATE PuntoParqueo pp SET pp.archivadoEn = LOCAL DATETIME, pp.estado.id = :archivadoId WHERE pp.subSeccion.id IN " +
            "(SELECT ss.id FROM SubSeccion ss WHERE ss.seccion.nivel.id = :nivelId)")
     int archivarPorNivelId(@Param("nivelId") Long nivelId, @Param("archivadoId") Long archivadoId);
 

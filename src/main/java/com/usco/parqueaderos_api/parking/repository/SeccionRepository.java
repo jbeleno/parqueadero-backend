@@ -26,6 +26,6 @@ public interface SeccionRepository extends JpaRepository<Seccion, Long>, JpaSpec
 
     /** Bulk soft-delete: archiva todas las secciones de un nivel en un solo UPDATE. */
     @Modifying
-    @Query("UPDATE Seccion s SET s.estado.id = :archivadoId WHERE s.nivel.id = :nivelId")
+    @Query("UPDATE Seccion s SET s.archivadoEn = LOCAL DATETIME, s.estado.id = :archivadoId WHERE s.nivel.id = :nivelId")
     int archivarPorNivelId(@Param("nivelId") Long nivelId, @Param("archivadoId") Long archivadoId);
 }

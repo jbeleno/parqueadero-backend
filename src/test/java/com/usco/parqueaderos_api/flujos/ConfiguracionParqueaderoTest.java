@@ -63,6 +63,8 @@ class ConfiguracionParqueaderoTest extends ApiTestBase {
 
         assertThat(get(ruta(guardada), root).data().path("floors")).isEmpty();
         assertThat(get("/api/puntos-parqueo/" + punto, root).data().path("estadoNombre").asString()).isEqualTo("ARCHIVADO");
+        assertThat(jdbc.queryForObject("SELECT archivado_en IS NOT NULL FROM punto_parqueo WHERE id = ?", Boolean.class,
+                Long.valueOf(punto))).isTrue();
     }
 
     @Test

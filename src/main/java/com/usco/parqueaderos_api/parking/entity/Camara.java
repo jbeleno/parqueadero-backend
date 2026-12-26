@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.parking.entity;
 
+import com.usco.parqueaderos_api.common.entity.Archivable;
 import com.usco.parqueaderos_api.catalog.entity.Estado;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -8,13 +9,15 @@ import lombok.EqualsAndHashCode;
 import com.usco.parqueaderos_api.common.entity.BaseEntity;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "camara")
 @Data
 @EqualsAndHashCode(callSuper = false)
 @NoArgsConstructor
 @AllArgsConstructor
-public class Camara extends BaseEntity {
+public class Camara extends BaseEntity implements Archivable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -64,46 +67,45 @@ public class Camara extends BaseEntity {
     @JoinColumn(name = "estado_id", nullable = false)
     private Estado estado;
 
-    // v49 Fase 10: soft-delete uniforme (archivado_en + actor)
-    @jakarta.persistence.Column(name = "archivado_en")
-    private java.time.LocalDateTime archivadoEn;
+    @Column(name = "archivado_en")
+    private LocalDateTime archivadoEn;
 
-    @jakarta.persistence.Column(name = "archivado_por_usuario_id")
+    @Column(name = "archivado_por_usuario_id")
     private Long archivadoPorUsuarioId;
 
-    @jakarta.persistence.Column(length = 100)
+    @Column(length = 100)
     private String marca;
-    @jakarta.persistence.Column(length = 100)
+    @Column(length = 100)
     private String modelo;
-    @jakarta.persistence.Column(length = 45)
+    @Column(length = 45)
     private String ip;
-    @jakarta.persistence.Column(length = 17)
+    @Column(length = 17)
     private String mac;
-    @jakarta.persistence.Column(length = 20)
+    @Column(length = 20)
     private String resolucion;
 
     // v49 Fase 5 (completar): cols faltantes del plan
-    @jakarta.persistence.Column(name = "numero_serie", length = 100)
+    @Column(name = "numero_serie", length = 100)
     private String numeroSerie;
-    @jakarta.persistence.Column(name = "fecha_instalacion")
+    @Column(name = "fecha_instalacion")
     private java.time.LocalDate fechaInstalacion;
-    @jakarta.persistence.Column(name = "fecha_ultima_revision")
+    @Column(name = "fecha_ultima_revision")
     private java.time.LocalDate fechaUltimaRevision;
-    @jakarta.persistence.Column(name = "tipo_lente", length = 50)
+    @Column(name = "tipo_lente", length = 50)
     private String tipoLente;
-    @jakarta.persistence.Column(name = "proteccion_ip", length = 10)
+    @Column(name = "proteccion_ip", length = 10)
     private String proteccionIp;
-    @jakarta.persistence.Column(name = "ubicacion_descripcion", columnDefinition = "TEXT")
+    @Column(name = "ubicacion_descripcion", columnDefinition = "TEXT")
     private String ubicacionDescripcion;
-    @jakarta.persistence.Column(name = "url_stream_rtsp", length = 500)
+    @Column(name = "url_stream_rtsp", length = 500)
     private String urlStreamRtsp;
-    @jakarta.persistence.Column(name = "url_stream_http", length = 500)
+    @Column(name = "url_stream_http", length = 500)
     private String urlStreamHttp;
-    @jakarta.persistence.Column(name = "usuario_acceso", length = 100)
+    @Column(name = "usuario_acceso", length = 100)
     private String usuarioAcceso;
-    @jakarta.persistence.Column(name = "password_acceso_cifrado", length = 500)
+    @Column(name = "password_acceso_cifrado", length = 500)
     private String passwordAccesoCifrado;
-    @jakarta.persistence.Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String observaciones;
 
     public Parqueadero parqueadero() {
