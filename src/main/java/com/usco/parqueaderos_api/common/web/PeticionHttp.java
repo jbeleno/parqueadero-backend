@@ -30,7 +30,7 @@ public final class PeticionHttp {
     }
 
     /** Un error con la forma de siempre desde un filtro, donde no llega el manejador de excepciones. */
-    static void rechazar(HttpServletResponse respuesta, JsonMapper json, HttpStatus estado, String mensaje, String codigo)
+    public static void rechazar(HttpServletResponse respuesta, JsonMapper json, HttpStatus estado, String mensaje, String codigo)
             throws IOException {
         respuesta.setStatus(estado.value());
         respuesta.setContentType(MediaType.APPLICATION_JSON_VALUE);

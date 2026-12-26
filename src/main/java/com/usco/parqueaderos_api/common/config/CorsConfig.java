@@ -40,7 +40,7 @@ public class CorsConfig {
         ));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setExposedHeaders(List.of("Authorization", Pagina.TOTAL, IdPeticionFilter.CABECERA));
+        config.setExposedHeaders(List.of("Authorization", Pagina.TOTAL, IdPeticionFilter.CABECERA, "Idempotent-Replayed"));
         config.setMaxAge(3600L);
 
         source.registerCorsConfiguration("/**", config);
