@@ -57,6 +57,10 @@ public class DispositivoService {
 
     @Transactional
     public DispositivoDTO save(DispositivoDTO dto) {
+        if (currentUser.isPersonalParqueadero()) {
+            currentUser.requireParqueadero(dto.getParqueaderoId());
+            requireDestinoAsignado(dto);
+        }
         return toDTO(dispositivoRepository.save(toEntity(dto)));
     }
 
@@ -64,6 +68,11 @@ public class DispositivoService {
     public DispositivoDTO update(Long id, DispositivoDTO dto) {
         Dispositivo existing = dispositivoRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Dispositivo", id));
+        if (currentUser.isPersonalParqueadero()) {
+            currentUser.requireParqueadero(
+                    existing.getParqueadero() != null ? existing.getParqueadero().getId() : null);
+            requireDestinoAsignado(dto);
+        }
         existing.setNombre(dto.getNombre());
         existing.setUrlEndpoint(dto.getUrlEndpoint());
         if (dto.getTipoDispositivoId() != null) existing.setTipoDispositivo(findTipo(dto.getTipoDispositivoId()));
@@ -77,6 +86,14 @@ public class DispositivoService {
     public void delete(Long id) {
         dispositivoRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Dispositivo", id));
         dispositivoRepository.deleteById(id);
+    }
+
+    private void requireDestinoAsignado(DispositivoDTO dto) {
+        if (dto.getParqueaderoId() != null) currentUser.requireParqueadero(dto.getParqueaderoId());
+        if (dto.getSubSeccionId() != null) {
+            currentUser.requireParqueadero(
+                    findSubSeccion(dto.getSubSeccionId()).getSeccion().getParqueadero().getId());
+        }
     }
 
     private DispositivoDTO toDTO(Dispositivo e) {

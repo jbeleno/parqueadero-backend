@@ -159,6 +159,13 @@ public class TarifaService {
     public TarifaDTO desarchivar(Long id) {
         Tarifa t = tarifaRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Tarifa", id));
+        if (!currentUser.isSuperAdmin()
+                && t.getParqueadero() != null && t.getParqueadero().getEmpresa() != null) {
+            currentUser.requireEmpresa(t.getParqueadero().getEmpresa().getId());
+        }
+        if (currentUser.isAdminParqueadero() && t.getParqueadero() != null) {
+            currentUser.requireParqueadero(t.getParqueadero().getId());
+        }
         t.setActivo(true);
         t.setArchivadoEn(null);
         t.setMotivoArchivado(null);

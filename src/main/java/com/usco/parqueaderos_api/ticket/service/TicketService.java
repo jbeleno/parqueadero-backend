@@ -154,6 +154,9 @@ public class TicketService {
                 .orElseThrow(() -> new ResourceNotFoundException("PuntoParqueo", dto.getPuntoParqueoId()));
 
         // 4) Validar que el punto NO tenga ticket EN_CURSO
+        if (currentUser.isPersonalParqueadero() && !parqueadero.getId().equals(parqueaderoIdDe(punto))) {
+            throw new AccessDeniedException("El punto no pertenece al parqueadero del ticket");
+        }
         if (ticketRepository.existsByPuntoParqueoIdAndEstado(punto.getId(), "EN_CURSO")) {
             throw new BusinessException(
                     "El punto de parqueo ya esta ocupado por un vehiculo en curso",
@@ -631,6 +634,12 @@ public class TicketService {
         dto.setOperadorEntradaNombreSnapshot(e.getOperadorEntradaNombreSnapshot());
         dto.setOperadorSalidaNombreSnapshot(e.getOperadorSalidaNombreSnapshot());
         return dto;
+    }
+
+    private Long parqueaderoIdDe(PuntoParqueo p) {
+        return p.getSubSeccion() != null && p.getSubSeccion().getSeccion() != null
+                && p.getSubSeccion().getSeccion().getParqueadero() != null
+                ? p.getSubSeccion().getSeccion().getParqueadero().getId() : null;
     }
 
     private Parqueadero findParqueadero(Long id) {

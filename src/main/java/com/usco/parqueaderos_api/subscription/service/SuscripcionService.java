@@ -237,7 +237,12 @@ public class SuscripcionService {
 
     @Transactional(readOnly = true)
     public List<Suscripcion> findByVehiculo(Long vehiculoId) {
-        return suscripcionRepo.findByVehiculoId(vehiculoId);
+        List<Suscripcion> todas = suscripcionRepo.findByVehiculoId(vehiculoId);
+        if (!currentUser.isPersonalParqueadero()) return todas;
+        List<Long> parqIds = currentUser.getParqueaderoIds();
+        return todas.stream()
+                .filter(s -> s.getParqueadero() != null && parqIds.contains(s.getParqueadero().getId()))
+                .toList();
     }
 
     @Transactional(readOnly = true)

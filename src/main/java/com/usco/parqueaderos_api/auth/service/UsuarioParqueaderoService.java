@@ -131,7 +131,13 @@ public class UsuarioParqueaderoService {
 
     @Transactional(readOnly = true)
     public List<UsuarioParqueadero> asignacionesDeUsuario(Long usuarioId) {
-        return repository.findByUsuarioId(usuarioId);
+        List<UsuarioParqueadero> todas = repository.findByUsuarioId(usuarioId);
+        if (!currentUser.isPersonalParqueadero()) return todas;
+        Long empresaId = currentUser.getCurrentEmpresaId().orElse(null);
+        return todas.stream()
+                .filter(up -> up.getParqueadero() != null && up.getParqueadero().getEmpresa() != null
+                        && up.getParqueadero().getEmpresa().getId().equals(empresaId))
+                .toList();
     }
 
     private void validarPuedeGestionar(Long parqueaderoId, String rolDestino) {

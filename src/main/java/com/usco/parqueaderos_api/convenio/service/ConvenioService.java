@@ -32,6 +32,7 @@ public class ConvenioService {
 
     @Transactional(readOnly = true)
     public List<ConvenioDTO> findByParqueadero(Long parqueaderoId) {
+        if (currentUser.isPersonalParqueadero()) currentUser.requireParqueadero(parqueaderoId);
         return repository.findByParqueaderoId(parqueaderoId).stream()
                 .map(this::toDTO).collect(Collectors.toList());
     }

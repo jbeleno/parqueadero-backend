@@ -79,7 +79,10 @@ public class AuditLogController {
     public ResponseEntity<ApiResponse<List<AuditLogDTO>>> historiaDeRegistro(
             @PathVariable String tabla, @PathVariable Long registroId) {
         List<AuditLogDTO> list = repository.findByTablaAndRegistroIdOrderByFechaHoraDesc(tabla, registroId)
-                .stream().map(this::toDTO).toList();
+                .stream()
+                .filter(a -> !currentUser.isPersonalParqueadero()
+                        || currentUser.getCurrentUserId().equals(a.getUsuarioId()))
+                .map(this::toDTO).toList();
         return ResponseEntity.ok(ApiResponse.ok(list));
     }
 
