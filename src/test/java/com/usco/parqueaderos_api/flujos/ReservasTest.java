@@ -59,6 +59,17 @@ class ReservasTest extends ApiTestBase {
         assertThat(get("/api/reservas/" + id, sinRolUsuario(personal(a, OPERARIO_CAJA))).status()).isEqualTo(200);
     }
 
+    @Test
+    void alCambiarDeParqueaderoSueltaElPuntoDelAnterior() throws Exception {
+        String ruta = "/api/reservas/" + crear("/api/reservas", cliente, reserva(a.punto(), 0, null));
+        Map<String, Object> cambio = reserva(null, 0, null);
+        assertThat(llamar("PUT", ruta, cliente, cambio).data().path("puntoParqueoId").asLong())
+                .as("en el mismo se queda").isEqualTo(a.punto());
+
+        cambio.put("parqueaderoId", b.parqueadero());
+        assertThat(llamar("PUT", ruta, root, cambio).data().path("puntoParqueoId").isNull()).isTrue();
+    }
+
     private Map<String, Object> reserva(Long punto, int horas, String estado) {
         Map<String, Object> dto = new HashMap<>(Map.of("fechaHoraInicio", inicio.plusHours(horas).toString(),
                 "fechaHoraFin", inicio.plusHours(horas + 2).toString(), "usuarioId", cliente.id(),

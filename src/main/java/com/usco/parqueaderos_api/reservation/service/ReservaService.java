@@ -121,7 +121,12 @@ public class ReservaService {
         reserva.setUsuario(porId(usuarioRepository, "Usuario", dto.getUsuarioId()));
         reserva.setFechaHoraInicio(dto.getFechaHoraInicio());
         reserva.setFechaHoraFin(dto.getFechaHoraFin());
-        if (dto.getPuntoParqueoId() != null) reserva.setPuntoParqueo(punto(dto.getPuntoParqueoId(), parqueadero));
+        if (dto.getPuntoParqueoId() != null) {
+            reserva.setPuntoParqueo(punto(dto.getPuntoParqueoId(), parqueadero));
+        } else if (reserva.getPuntoParqueo() != null
+                && !reserva.getPuntoParqueo().parqueadero().getId().equals(parqueadero.getId())) {
+            reserva.setPuntoParqueo(null);
+        }
     }
 
     /** Bloquea el punto: dos reservas a la vez sobre él se comprueban de una en una. */
