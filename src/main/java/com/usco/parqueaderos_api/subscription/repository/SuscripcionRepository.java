@@ -24,7 +24,7 @@ public interface SuscripcionRepository extends JpaRepository<Suscripcion, Long> 
     List<Suscripcion> findByVehiculoId(Long vehiculoId);
 
     @EntityGraph(attributePaths = {"vehiculo", "parqueadero", "puntoParqueoReservado"})
-    List<Suscripcion> findByParqueaderoIdAndEstado(Long parqueaderoId, EstadoSuscripcion estado);
+    List<Suscripcion> findByParqueaderoIdAndEstadoOrderById(Long parqueaderoId, EstadoSuscripcion estado);
 
     /** Suscripcion ACTIVA de un tipo especifico para (vehiculo, parqueadero). */
     Optional<Suscripcion> findFirstByVehiculoIdAndParqueaderoIdAndTipoAndEstado(
@@ -58,14 +58,14 @@ public interface SuscripcionRepository extends JpaRepository<Suscripcion, Long> 
             @Param("limite") LocalDateTime limite,
             @Param("parqueaderoId") Long parqueaderoId);
 
-    /** Suscripcion ACTIVA que tiene reservado un punto especifico. */
-    @Query("SELECT s FROM Suscripcion s WHERE s.estado = 'ACTIVA' " +
-           "AND s.puntoParqueoReservado.id = :puntoId")
+    /** La que tiene un punto fijo ahora mismo. La que ya venció no cuenta, aunque el job aún no la haya marcado. */
+    @Query("SELECT s FROM Suscripcion s WHERE s.estado = 'ACTIVA' AND s.fechaFin > local datetime " +
+           "AND s.puntoParqueoReservado.id = :puntoId ORDER BY s.id LIMIT 1")
     Optional<Suscripcion> findActivaByPuntoReservado(@Param("puntoId") Long puntoId);
 
     /** IDs de puntos reservados por suscripcion ACTIVA entre los dados. Batch O(1). */
     @Query("SELECT s.puntoParqueoReservado.id FROM Suscripcion s " +
-           "WHERE s.estado = 'ACTIVA' " +
+           "WHERE s.estado = 'ACTIVA' AND s.fechaFin > local datetime " +
            "AND s.puntoParqueoReservado.id IN :puntoIds")
     Set<Long> idsReservadosPorSuscripcionEntre(
             @Param("puntoIds") Collection<Long> puntoIds);

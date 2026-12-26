@@ -31,6 +31,6 @@ public class CrearSuscripcionRequest {
     @Schema(example = "120000")
     private Double montoPagado;
 
-    /** Punto fijo mientras dure. Solo en MENSUAL y si no lo tiene ya otra suscripción activa. */
+    /** Punto fijo mientras dure, si no lo tiene ya otra suscripción activa. */
     private Long puntoParqueoReservadoId;
 }

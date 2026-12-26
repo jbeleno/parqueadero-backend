@@ -3,6 +3,7 @@ package com.usco.parqueaderos_api.subscription.service;
 import com.usco.parqueaderos_api.audit.aspect.Auditable;
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
+import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.entity.PuntoParqueo;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
@@ -58,10 +59,8 @@ public class SuscripcionService {
         Tarifa tarifa = porId(tarifaRepo, "Tarifa", tarifaId);
         acceso.exigirGestion(parqueadero);
         exigirTarifaValida(tarifa, tipo, parqueadero);
-        if (suscripcionRepo.findFirstByVehiculoIdAndParqueaderoIdAndTipoAndEstado(
-                vehiculoId, parqueaderoId, tipo, EstadoSuscripcion.ACTIVA).isPresent()) {
-            throw duplicada(tipo);
-        }
+        suscripcionRepo.findFirstByVehiculoIdAndParqueaderoIdAndTipoAndEstado(
+                vehiculoId, parqueaderoId, tipo, EstadoSuscripcion.ACTIVA).ifPresent(this::exigirVencida);
 
         LocalDateTime inicio = LocalDateTime.now();
         Suscripcion suscripcion = new Suscripcion();
@@ -118,7 +117,7 @@ public class SuscripcionService {
     @Transactional(readOnly = true)
     public List<SuscripcionDTO> findActivasPorParqueadero(Long parqueaderoId) {
         parqueaderoRepo.findById(parqueaderoId).ifPresent(acceso::exigirGestion);
-        return suscripcionRepo.findByParqueaderoIdAndEstado(parqueaderoId, EstadoSuscripcion.ACTIVA).stream()
+        return suscripcionRepo.findByParqueaderoIdAndEstadoOrderById(parqueaderoId, EstadoSuscripcion.ACTIVA).stream()
                 .map(mapper::completa).toList();
     }
 
@@ -140,8 +139,17 @@ public class SuscripcionService {
         }
     }
 
+    /** El job que las marca VENCIDA pasa cada hora: renovar no espera por él. */
+    private void exigirVencida(Suscripcion anterior) {
+        if (anterior.getFechaFin().isAfter(LocalDateTime.now())) throw duplicada(anterior.getTipo());
+        anterior.setEstado(EstadoSuscripcion.VENCIDA);
+        suscripcionRepo.flush();
+    }
+
+    /** Bloquea el punto: dos ventas a la vez del mismo se comprueban de una en una. */
     private PuntoParqueo puntoLibre(Long puntoId, Parqueadero parqueadero) {
-        PuntoParqueo punto = porId(puntoParqueoRepo, "PuntoParqueo", puntoId);
+        PuntoParqueo punto = puntoParqueoRepo.findByIdForUpdate(puntoId)
+                .orElseThrow(() -> new ResourceNotFoundException("PuntoParqueo", puntoId));
         if (!punto.parqueadero().getId().equals(parqueadero.getId())) {
             throw new BusinessException("El punto reservado no pertenece al parqueadero", "ERR_PUNTO_OTRO_PARQUEADERO");
         }
@@ -152,7 +160,7 @@ public class SuscripcionService {
         return punto;
     }
 
-    private static LocalDateTime fin(LocalDateTime inicio, TipoSuscripcion tipo) {
+    static LocalDateTime fin(LocalDateTime inicio, TipoSuscripcion tipo) {
         return switch (tipo) {
             case MENSUAL -> inicio.plusDays(DIAS_MENSUALIDAD);
             case PASE_DIA -> inicio.plusHours(HORAS_PASE_DIA);
