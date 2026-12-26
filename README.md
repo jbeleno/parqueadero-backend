@@ -67,7 +67,7 @@ El registro de cuentas y la recuperación de contraseña envían un PIN por corr
 | El registro responde `ERR_EMAIL_DELIVERY` | falta la configuración SMTP |
 | 400 `ERR_MOTIVO_OBLIGATORIO` al escribir | falta la cabecera `X-Motivo-Operacion` (10 caracteres o más) |
 | 403 sin cuerpo | la petición va sin token o con uno vencido |
-| 403 `ERR_FORBIDDEN` | tu rol no alcanza o el dato no es tuyo ([reglas](docs/permisos.md)) |
+| 403 `ERR_FORBIDDEN` | tu rol no alcanza o el dato no es tuyo |
 
 ## Usar la API
 
