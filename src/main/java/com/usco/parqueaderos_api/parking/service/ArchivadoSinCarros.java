@@ -15,7 +15,7 @@ public class ArchivadoSinCarros {
 
     private final TicketRepository ticketRepository;
 
-    /** Se mira después del cambio, con los puntos ya bloqueados por él. Lo que ya estaba así no lo impide. */
+    /** Se mira después del cambio. Lo que ya estaba así no lo impide. */
     public <T> T exigir(Long parqueaderoId, Supplier<T> cambio) {
         Set<Long> deAntes = ticketRepository.idsEnPuntosArchivados(parqueaderoId);
         T resultado = cambio.get();

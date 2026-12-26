@@ -62,6 +62,10 @@ public class SubSeccion extends BaseEntity implements Archivable {
     @Column(name = "archivado_por_usuario_id")
     private Long archivadoPorUsuarioId;
 
+    public boolean archivada() {
+        return estado.archivado() || seccion.archivada();
+    }
+
     public Parqueadero parqueadero() {
         return seccion == null ? null : seccion.getParqueadero();
     }

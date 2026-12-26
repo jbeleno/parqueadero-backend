@@ -26,6 +26,11 @@ import java.util.Set;
 @Repository
 public interface PuntoParqueoRepository extends JpaRepository<PuntoParqueo, Long>, JpaSpecificationExecutor<PuntoParqueo> {
 
+    /** Ni el punto (alias pp) ni lo que lo contiene están archivados. */
+    String EN_EL_PLANO = "pp.estado.nombre <> 'ARCHIVADO' AND pp.subSeccion.estado.nombre <> 'ARCHIVADO' " +
+            "AND pp.subSeccion.seccion.estado.nombre <> 'ARCHIVADO' " +
+            "AND pp.subSeccion.seccion.nivel.estado.nombre <> 'ARCHIVADO'";
+
     @Override
     @EntityGraph(attributePaths = {"subSeccion", "tipoPuntoParqueo", "estado"})
     List<PuntoParqueo> findAll(Specification<PuntoParqueo> filtro, Sort orden);
@@ -60,15 +65,17 @@ public interface PuntoParqueoRepository extends JpaRepository<PuntoParqueo, Long
                       FROM punto_parqueo p
                       JOIN sub_seccion ss ON ss.id = p.sub_seccion_id
                       JOIN seccion s ON s.id = ss.seccion_id
-                      JOIN estado e ON e.id = p.estado_id
-                     WHERE s.parqueadero_id IN (:parqueaderoIds) AND e.nombre <> 'ARCHIVADO') puntos
+                      JOIN nivel n ON n.id = s.nivel_id
+                     WHERE s.parqueadero_id IN (:parqueaderoIds)
+                       AND NOT EXISTS (SELECT 1 FROM estado e WHERE e.nombre = 'ARCHIVADO'
+                                          AND e.id IN (p.estado_id, ss.estado_id, s.estado_id, n.estado_id))) puntos
              GROUP BY parqueadero_id
             """)
     List<Cupo> cupos(@Param("parqueaderoIds") Collection<Long> parqueaderoIds, @Param("ahora") LocalDateTime ahora);
 
     @EntityGraph(attributePaths = {"subSeccion", "tipoPuntoParqueo", "estado"})
     @Query("SELECT pp FROM PuntoParqueo pp WHERE pp.subSeccion.seccion.parqueadero.id = :parqueaderoId " +
-           "AND pp.estado.nombre <> 'ARCHIVADO' ORDER BY pp.id")
+           "AND " + EN_EL_PLANO + " ORDER BY pp.id")
     List<PuntoParqueo> findActiveByParqueaderoId(@Param("parqueaderoId") Long parqueaderoId);
 
     /**
@@ -78,7 +85,7 @@ public interface PuntoParqueoRepository extends JpaRepository<PuntoParqueo, Long
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(@QueryHint(name = SpecHints.HINT_SPEC_LOCK_TIMEOUT, value = "-2"))
     @Query("SELECT pp FROM PuntoParqueo pp " +
-           "WHERE pp.subSeccion.seccion.parqueadero.id = :parqueaderoId AND pp.estado.nombre <> 'ARCHIVADO' " +
+           "WHERE pp.subSeccion.seccion.parqueadero.id = :parqueaderoId AND " + EN_EL_PLANO + " " +
            "AND (LOWER(pp.tipoPuntoParqueo.nombre) LIKE '%plac%' OR LOWER(pp.tipoPuntoParqueo.nombre) LIKE '%publi%' " +
            "  OR LOWER(pp.tipoPuntoParqueo.nombre) LIKE '%general%' OR LOWER(pp.tipoPuntoParqueo.nombre) LIKE '%normal%') " +
            "AND NOT EXISTS (SELECT t.id FROM Ticket t WHERE t.puntoParqueo = pp AND t.estado = 'EN_CURSO') " +

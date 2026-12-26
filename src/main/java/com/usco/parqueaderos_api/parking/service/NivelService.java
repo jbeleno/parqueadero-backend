@@ -24,6 +24,7 @@ public class NivelService {
     private final NivelRepository nivelRepository;
     private final ParqueaderoRepository parqueaderoRepository;
     private final EstadoRepository estadoRepository;
+    private final ArchivadoSinCarros archivadoSinCarros;
     private final ControlAcceso acceso;
 
     @Transactional(readOnly = true)
@@ -52,13 +53,15 @@ public class NivelService {
 
     @Transactional
     public NivelDTO update(Long id, NivelDTO dto) {
-        return guardar(gestionable(id), dto);
+        Nivel nivel = gestionable(id);
+        return archivadoSinCarros.exigir(nivel.getParqueadero().getId(), () -> guardar(nivel, dto));
     }
 
     /** Baja lógica: pasa a ARCHIVADO. */
     @Transactional
     public void archivar(Long id) {
-        gestionable(id).pasarA(estadoRepository.archivado());
+        Nivel nivel = gestionable(id);
+        archivadoSinCarros.exigir(nivel.getParqueadero().getId(), () -> nivel.pasarA(estadoRepository.archivado()));
     }
 
     private List<NivelDTO> listar(Specification<Nivel> filtro) {

@@ -8,4 +8,8 @@ import jakarta.persistence.Table;
 public class Estado extends CatalogoSistema {
 
     public static final String ARCHIVADO = "ARCHIVADO";
+
+    public boolean archivado() {
+        return ARCHIVADO.equals(getNombre());
+    }
 }

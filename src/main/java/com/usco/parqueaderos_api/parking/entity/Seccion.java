@@ -61,4 +61,8 @@ public class Seccion extends BaseEntity implements Archivable {
 
     @Column(name = "archivado_por_usuario_id")
     private Long archivadoPorUsuarioId;
+
+    public boolean archivada() {
+        return estado.archivado() || nivel.getEstado().archivado();
+    }
 }

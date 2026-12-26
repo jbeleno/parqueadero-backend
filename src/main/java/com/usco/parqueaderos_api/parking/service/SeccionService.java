@@ -26,6 +26,7 @@ public class SeccionService {
     private final ParqueaderoRepository parqueaderoRepository;
     private final NivelRepository nivelRepository;
     private final EstadoRepository estadoRepository;
+    private final ArchivadoSinCarros archivadoSinCarros;
     private final ControlAcceso acceso;
 
     @Transactional(readOnly = true)
@@ -48,13 +49,15 @@ public class SeccionService {
 
     @Transactional
     public SeccionDTO update(Long id, SeccionDTO dto) {
-        return guardar(gestionable(id), dto);
+        Seccion seccion = gestionable(id);
+        return archivadoSinCarros.exigir(seccion.getParqueadero().getId(), () -> guardar(seccion, dto));
     }
 
     /** Baja lógica: pasa a ARCHIVADO. */
     @Transactional
     public void archivar(Long id) {
-        gestionable(id).pasarA(estadoRepository.archivado());
+        Seccion seccion = gestionable(id);
+        archivadoSinCarros.exigir(seccion.getParqueadero().getId(), () -> seccion.pasarA(estadoRepository.archivado()));
     }
 
     private Seccion gestionable(Long id) {

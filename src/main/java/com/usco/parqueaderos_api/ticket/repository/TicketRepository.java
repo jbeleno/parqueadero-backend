@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.ticket.repository;
 
+import com.usco.parqueaderos_api.parking.repository.PuntoParqueoRepository;
 import com.usco.parqueaderos_api.ticket.entity.Ticket;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
@@ -54,8 +55,8 @@ public interface TicketRepository extends JpaRepository<Ticket, Long>, JpaSpecif
     boolean existsByVehiculoPersonaIdAndParqueaderoEmpresaIdNot(Long personaId, Long empresaId);
 
     /** Carros que siguen dentro de un punto que ya no está en el plano. */
-    @Query("SELECT t.id FROM Ticket t WHERE t.parqueadero.id = :parqueaderoId AND t.estado = 'EN_CURSO' " +
-           "AND t.puntoParqueo.estado.nombre = 'ARCHIVADO'")
+    @Query("SELECT t.id FROM Ticket t JOIN t.puntoParqueo pp WHERE t.parqueadero.id = :parqueaderoId " +
+           "AND t.estado = 'EN_CURSO' AND NOT (" + PuntoParqueoRepository.EN_EL_PLANO + ")")
     Set<Long> idsEnPuntosArchivados(@Param("parqueaderoId") Long parqueaderoId);
 
     long countByVehiculoId(Long vehiculoId);

@@ -61,8 +61,9 @@ public class PuntoParqueo extends BaseEntity implements Archivable {
     @Column(name = "archivado_en")
     private LocalDateTime archivadoEn;
 
+    /** También lo está si se archivó la subsección, la sección o el piso donde está. */
     public boolean archivado() {
-        return estado != null && Estado.ARCHIVADO.equals(estado.getNombre());
+        return estado.archivado() || subSeccion.archivada();
     }
 
     @Column(name = "archivado_por_usuario_id")

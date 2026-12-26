@@ -23,6 +23,7 @@ public class SubSeccionService {
     private final SubSeccionRepository subSeccionRepository;
     private final SeccionRepository seccionRepository;
     private final EstadoRepository estadoRepository;
+    private final ArchivadoSinCarros archivadoSinCarros;
     private final ControlAcceso acceso;
 
     @Transactional(readOnly = true)
@@ -45,13 +46,15 @@ public class SubSeccionService {
 
     @Transactional
     public SubSeccionDTO update(Long id, SubSeccionDTO dto) {
-        return guardar(gestionable(id), dto);
+        SubSeccion subSeccion = gestionable(id);
+        return archivadoSinCarros.exigir(subSeccion.parqueadero().getId(), () -> guardar(subSeccion, dto));
     }
 
     /** Baja lógica: pasa a ARCHIVADO. */
     @Transactional
     public void archivar(Long id) {
-        gestionable(id).pasarA(estadoRepository.archivado());
+        SubSeccion subSeccion = gestionable(id);
+        archivadoSinCarros.exigir(subSeccion.parqueadero().getId(), () -> subSeccion.pasarA(estadoRepository.archivado()));
     }
 
     private SubSeccion gestionable(Long id) {

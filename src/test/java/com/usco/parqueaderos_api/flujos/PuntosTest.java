@@ -9,6 +9,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -51,8 +52,7 @@ class PuntosTest extends ApiTestBase {
     void enUnPuntoArchivadoNiSeEntraNiSeReserva() throws Exception {
         assertThat(llamar("PATCH", archivar(a.punto()), root, null).status()).isEqualTo(200);
 
-        assertThat(llamar("POST", "/api/tickets", root, Map.of("vehiculoId", vehiculo(null), "puntoParqueoId", a.punto(),
-                "tarifaId", a.tarifa(), "parqueaderoId", a.parqueadero())).error()).isEqualTo("ERR_INVALID_STATE");
+        assertThat(entrar(a.punto()).error()).isEqualTo("ERR_INVALID_STATE");
         assertThat(pedirReserva(vehiculo(null), a.punto(), 24).error()).isEqualTo("ERR_INVALID_STATE");
     }
 
@@ -69,6 +69,38 @@ class PuntosTest extends ApiTestBase {
 
         assertThat(salida(ticket).status()).isEqualTo(200);
         assertThat(llamar("PUT", plano, root, sinPisos).status()).isEqualTo(200);
+    }
+
+    @Test
+    void archivarLoQueContieneElPuntoTambienLoSacaDelPlano() throws Exception {
+        Map<String, Map<String, Object>> contenedores = Map.of(
+                "/api/sub-secciones/" + a.subSeccion(), Map.of("nombre", "SS", "seccionId", a.seccion()),
+                "/api/secciones/" + a.seccion(), Map.of("nombre", "S", "parqueaderoId", a.parqueadero(), "nivelId", a.nivel()),
+                "/api/niveles/" + a.nivel(), Map.of("nombre", "N", "parqueaderoId", a.parqueadero()));
+        for (var contenedor : contenedores.entrySet()) {
+            String ruta = contenedor.getKey();
+            Map<String, Object> datos = new HashMap<>(contenedor.getValue());
+            long ticket = ticketDeHaceDosHoras(vehiculo(null));
+            datos.put("estadoId", 3);
+            assertThat(llamar("PATCH", ruta + "/archivar", root, null).error()).as(ruta).isEqualTo("ERR_POINT_OCCUPIED");
+            assertThat(llamar("PUT", ruta, root, datos).error()).as(ruta).isEqualTo("ERR_POINT_OCCUPIED");
+
+            salida(ticket);
+            assertThat(llamar("PATCH", ruta + "/archivar", root, null).status()).as(ruta).isEqualTo(200);
+            assertThat(total()).as(ruta).isZero();
+            assertThat(entrar(a.punto()).error()).as(ruta).isEqualTo("ERR_INVALID_STATE");
+
+            datos.put("estadoId", 1);
+            assertThat(llamar("PUT", ruta, root, datos).status()).as(ruta).isEqualTo(200);
+            assertThat(total()).as(ruta).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void unPuntoConUnCarroDentroNoSeArchivaAunqueALaVezCambieDeParqueadero() throws Exception {
+        ticket(a, vehiculo(null));
+        assertThat(llamar("PUT", "/api/puntos-parqueo/" + a.punto(), root, Map.of("nombre", "P", "subSeccionId", b.subSeccion(),
+                "tipoPuntoParqueoId", 1, "estadoId", 3)).error()).isEqualTo("ERR_POINT_OCCUPIED");
     }
 
     @Test
@@ -97,6 +129,15 @@ class PuntosTest extends ApiTestBase {
         JsonNode cupo = get("/api/parqueaderos/" + a.parqueadero() + "/disponibilidad", root).data();
         assertThat(List.of(cupo.path("total").asInt(), cupo.path("disponibles").asInt(), cupo.path("ocupados").asInt(),
                 cupo.path("reservados").asInt())).containsExactly(2, libres, ocupados, reservados);
+    }
+
+    private int total() throws Exception {
+        return get("/api/parqueaderos/" + a.parqueadero() + "/disponibilidad", root).data().path("total").asInt();
+    }
+
+    private Respuesta entrar(long punto) throws Exception {
+        return llamar("POST", "/api/tickets", root, Map.of("vehiculoId", vehiculo(null), "puntoParqueoId", punto,
+                "tarifaId", a.tarifa(), "parqueaderoId", a.parqueadero()));
     }
 
     private long otroPunto() throws Exception {
