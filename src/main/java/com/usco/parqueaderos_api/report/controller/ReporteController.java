@@ -1,8 +1,18 @@
 package com.usco.parqueaderos_api.report.controller;
 
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
-import com.usco.parqueaderos_api.report.dto.*;
-import com.usco.parqueaderos_api.report.service.ReporteService;
+import com.usco.parqueaderos_api.report.dto.BucketFacturacionDTO;
+import com.usco.parqueaderos_api.report.dto.CierreDiaDTO;
+import com.usco.parqueaderos_api.report.dto.ComparativaPeriodoDTO;
+import com.usco.parqueaderos_api.report.dto.DuracionEstadiaDTO;
+import com.usco.parqueaderos_api.report.dto.OcupacionHoraDTO;
+import com.usco.parqueaderos_api.report.dto.ResumenFacturacionDTO;
+import com.usco.parqueaderos_api.report.dto.ResumenSuscripcionesDTO;
+import com.usco.parqueaderos_api.report.dto.TopVehiculoDTO;
+import com.usco.parqueaderos_api.report.service.CierreDiaService;
+import com.usco.parqueaderos_api.report.service.ReporteFacturacionService;
+import com.usco.parqueaderos_api.report.service.ReporteOperacionService;
+import com.usco.parqueaderos_api.report.service.ReporteSuscripcionesService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -21,9 +31,10 @@ import java.util.List;
 @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')")
 public class ReporteController {
 
-    private final ReporteService service;
-    private final com.usco.parqueaderos_api.report.service.ReporteOperacionService operacionService;
-    private final com.usco.parqueaderos_api.report.service.CierreDiaService cierreDiaService;
+    private final ReporteFacturacionService facturacionService;
+    private final ReporteSuscripcionesService suscripcionesService;
+    private final ReporteOperacionService operacionService;
+    private final CierreDiaService cierreDiaService;
 
     /** Facturacion en un rango, agrupada por dia/semana/mes. */
     @GetMapping("/facturacion")
@@ -33,7 +44,7 @@ public class ReporteController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             @RequestParam(defaultValue = "dia") String agruparPor) {
         return ResponseEntity.ok(ApiResponse.ok(
-                service.facturacion(parqueaderoId, desde, hasta, agruparPor)));
+                facturacionService.facturacion(parqueaderoId, desde, hasta, agruparPor)));
     }
 
     /** Facturacion segmentada por tipo de vehiculo. */
@@ -43,7 +54,7 @@ public class ReporteController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
         return ResponseEntity.ok(ApiResponse.ok(
-                service.porTipoVehiculo(parqueaderoId, desde, hasta)));
+                facturacionService.porTipoVehiculo(parqueaderoId, desde, hasta)));
     }
 
     /** Facturacion segregada por fuente: TICKET_NORMAL vs SUSCRIPCION. */
@@ -53,7 +64,7 @@ public class ReporteController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
         return ResponseEntity.ok(ApiResponse.ok(
-                service.porFuente(parqueaderoId, desde, hasta)));
+                facturacionService.porFuente(parqueaderoId, desde, hasta)));
     }
 
     /** Top vehiculos por visitas / facturacion. */
@@ -64,7 +75,7 @@ public class ReporteController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             @RequestParam(defaultValue = "10") int limit) {
         return ResponseEntity.ok(ApiResponse.ok(
-                service.topVehiculos(parqueaderoId, desde, hasta, limit)));
+                facturacionService.topVehiculos(parqueaderoId, desde, hasta, limit)));
     }
 
     /** Comparativa mes actual vs mes anterior. */
@@ -73,7 +84,7 @@ public class ReporteController {
             @RequestParam Long parqueaderoId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaReferencia) {
         return ResponseEntity.ok(ApiResponse.ok(
-                service.comparativaMensual(parqueaderoId, fechaReferencia)));
+                facturacionService.comparativaMensual(parqueaderoId, fechaReferencia)));
     }
 
     /** Resumen de suscripciones por parqueadero. */
@@ -81,12 +92,12 @@ public class ReporteController {
     public ResponseEntity<ApiResponse<ResumenSuscripcionesDTO>> resumenSuscripciones(
             @RequestParam Long parqueaderoId) {
         return ResponseEntity.ok(ApiResponse.ok(
-                service.resumenSuscripciones(parqueaderoId)));
+                suscripcionesService.resumen(parqueaderoId)));
     }
 
     /** Percentiles de duracion de estadia. */
     @GetMapping("/operacion/duracion")
-    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> duracion(
+    public ResponseEntity<ApiResponse<DuracionEstadiaDTO>> duracion(
             @RequestParam Long parqueaderoId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
@@ -96,7 +107,7 @@ public class ReporteController {
 
     /** Tickets agrupados por hora del dia para detectar picos. */
     @GetMapping("/operacion/ocupacion-horaria")
-    public ResponseEntity<ApiResponse<List<java.util.Map<String, Object>>>> ocupacionHoraria(
+    public ResponseEntity<ApiResponse<List<OcupacionHoraDTO>>> ocupacionHoraria(
             @RequestParam Long parqueaderoId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
         return ResponseEntity.ok(ApiResponse.ok(
@@ -105,7 +116,7 @@ public class ReporteController {
 
     /** Cierre de caja diario (existente). Si no hay, devuelve 404. */
     @GetMapping("/cierre-dia")
-    public ResponseEntity<ApiResponse<com.usco.parqueaderos_api.report.dto.CierreDiaDTO>> cierreDia(
+    public ResponseEntity<ApiResponse<CierreDiaDTO>> cierreDia(
             @RequestParam Long parqueaderoId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
         return ResponseEntity.ok(ApiResponse.ok(cierreDiaService.obtener(parqueaderoId, fecha)));
@@ -118,7 +129,7 @@ public class ReporteController {
      *   recalcula. Util tras un backfill de facturas que cambia los totales.
      */
     @PostMapping("/cierre-dia/generar")
-    public ResponseEntity<ApiResponse<com.usco.parqueaderos_api.report.dto.CierreDiaDTO>> generarCierre(
+    public ResponseEntity<ApiResponse<CierreDiaDTO>> generarCierre(
             @RequestParam Long parqueaderoId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             @RequestParam(defaultValue = "false") boolean forzar) {

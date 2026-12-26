@@ -3,50 +3,42 @@ package com.usco.parqueaderos_api.report.universal.export;
 import com.usco.parqueaderos_api.report.universal.ReporteSpec;
 import org.springframework.stereotype.Component;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+/** CSV en UTF-8 con BOM, que es como Excel reconoce las tildes. */
 @Component
 public class CsvExporter {
 
-    public byte[] exportar(ReporteSpec spec, List<Map<String, Object>> filas) {
-        try (ByteArrayOutputStream baos = new ByteArrayOutputStream();
-             Writer w = new OutputStreamWriter(baos, StandardCharsets.UTF_8)) {
-            // BOM para que Excel detecte UTF-8
-            w.write('﻿');
-            // Encabezado de columnas
-            Map<String, String> cols = spec.columnas();
-            w.write(String.join(",", cols.values().stream().map(this::escape).toList()));
-            w.write("\n");
-            // Filas
-            for (Map<String, Object> fila : filas) {
-                StringBuilder sb = new StringBuilder();
-                boolean first = true;
-                for (String key : cols.keySet()) {
-                    if (!first) sb.append(',');
-                    Object v = fila.get(key);
-                    sb.append(escape(v == null ? "" : v.toString()));
-                    first = false;
-                }
-                w.write(sb.toString());
-                w.write("\n");
-            }
-            w.flush();
-            return baos.toByteArray();
-        } catch (IOException e) {
-            throw new RuntimeException("Error generando CSV", e);
+    private static final String BOM = "\uFEFF";
+    private static final String INICIO_DE_FORMULA = "=+-@\t\r";
+
+    public byte[] exportar(ReporteSpec reporte, List<Map<String, Object>> filas) {
+        StringBuilder csv = new StringBuilder(BOM);
+        linea(csv, reporte.columnas().values().stream());
+        for (Map<String, Object> fila : filas) {
+            linea(csv, reporte.columnas().keySet().stream().map(columna -> texto(fila.get(columna))));
         }
+        return csv.toString().getBytes(StandardCharsets.UTF_8);
     }
 
-    private String escape(String s) {
-        if (s == null) return "";
-        boolean necesitaQuotes = s.contains(",") || s.contains("\"") || s.contains("\n") || s.contains("\r");
-        String escaped = s.replace("\"", "\"\"");
-        return necesitaQuotes ? "\"" + escaped + "\"" : escaped;
+    private static void linea(StringBuilder csv, Stream<String> celdas) {
+        csv.append(celdas.map(CsvExporter::entreComillas).collect(Collectors.joining(","))).append('\n');
+    }
+
+    /** Un texto escrito por una persona no puede llegar a la hoja de cálculo como fórmula. */
+    private static String texto(Object valor) {
+        if (valor == null) return "";
+        String texto = valor.toString();
+        boolean esFormula = valor instanceof String && !texto.isEmpty() && INICIO_DE_FORMULA.indexOf(texto.charAt(0)) >= 0;
+        return esFormula ? "'" + texto : texto;
+    }
+
+    private static String entreComillas(String texto) {
+        boolean hacenFalta = texto.chars().anyMatch(c -> c == ',' || c == '"' || c == '\n' || c == '\r');
+        return hacenFalta ? '"' + texto.replace("\"", "\"\"") + '"' : texto;
     }
 }

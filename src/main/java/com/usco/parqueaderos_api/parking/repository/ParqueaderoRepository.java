@@ -20,8 +20,15 @@ public interface ParqueaderoRepository extends JpaRepository<Parqueadero, Long>,
     List<Parqueadero> findAll(Specification<Parqueadero> filtro, Sort orden);
 
     List<Parqueadero> findByEmpresaId(Long empresaId);
+
+    @Query("SELECT p.id FROM Parqueadero p WHERE p.empresa.id = :empresaId")
+    List<Long> findIdsByEmpresaId(@Param("empresaId") Long empresaId);
+
     List<Parqueadero> findByIdIn(List<Long> ids);
     List<Parqueadero> findByCiudadId(Long ciudadId);
+
+    @Query("SELECT p.id FROM Parqueadero p WHERE p.estado IS NULL OR LOWER(p.estado.nombre) <> 'archivado' ORDER BY p.id")
+    List<Long> findIdsNoArchivados();
 
     /** Los no archivados de la empresa «Público» y los de la empresa indicada, si hay. */
     @EntityGraph(attributePaths = {"ciudad", "empresa", "tipoParqueadero", "estado"})

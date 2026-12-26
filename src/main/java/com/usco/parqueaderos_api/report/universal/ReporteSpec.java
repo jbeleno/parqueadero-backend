@@ -1,44 +1,76 @@
 package com.usco.parqueaderos_api.report.universal;
 
-import jakarta.persistence.EntityManager;
-
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Define un tipo de reporte universal. Cada recurso (tickets, pagos, ...)
- * implementa esta interfaz con: clave, titulo, columnas, query SQL parametrizada.
- *
- * El ReporteUniversalService toma un spec + filtros y produce JSON, CSV o PDF.
+ * Un listado exportable: sus columnas con la expresión SQL de cada una, de dónde salen y cómo se filtran.
+ * La clave es la de la URL y el orden de las columnas es el del JSON, el CSV y el PDF.
  */
-public interface ReporteSpec {
+public record ReporteSpec(String clave, String titulo, Set<String> rolesPermitidos, Map<String, String> columnas,
+                          List<String> expresiones, String origen, String porParqueadero, String porEmpresa,
+                          String fecha, String orden) {
 
-    /** Clave de URL: "tickets", "pagos", "cajas", etc. */
-    String clave();
+    public record Filtros(Long parqueaderoId, Long empresaId, LocalDate desde, LocalDate hasta,
+                          Integer limite, Long usuarioFiltro) {}
 
-    /** Titulo legible para encabezado de PDF/CSV: "Tickets cerrados". */
-    String titulo();
+    public static Definicion reporte(String clave, String titulo, Set<String> roles) {
+        return new Definicion(clave, titulo, roles);
+    }
 
-    /** Columnas en orden: { "col_id_en_sql": "Label legible" }. */
-    Map<String, String> columnas();
+    public static final class Definicion {
 
-    /**
-     * Devuelve filas como lista de mapas (col -> valor).
-     * Implementacion usa EntityManager nativo para libertad de SQL.
-     */
-    List<Map<String, Object>> ejecutar(EntityManager em, Filtros filtros);
+        private final String clave;
+        private final String titulo;
+        private final Set<String> roles;
+        private final Map<String, String> columnas = new LinkedHashMap<>();
+        private final List<String> expresiones = new ArrayList<>();
+        private String origen;
+        private String porParqueadero;
+        private String porEmpresa;
+        private String fecha;
 
-    /** Roles permitidos para consultar este reporte. */
-    java.util.Set<String> rolesPermitidos();
+        private Definicion(String clave, String titulo, Set<String> roles) {
+            this.clave = clave;
+            this.titulo = titulo;
+            this.roles = roles;
+        }
 
-    /** Filtros estandar. */
-    record Filtros(
-            Long parqueaderoId,
-            Long empresaId,
-            LocalDate desde,
-            LocalDate hasta,
-            Integer limite,
-            Long usuarioFiltro
-    ) {}
+        public Definicion columna(String nombre, String etiqueta, String expresion) {
+            columnas.put(nombre, etiqueta);
+            expresiones.add(expresion);
+            return this;
+        }
+
+        public Definicion origen(String sql) {
+            this.origen = sql;
+            return this;
+        }
+
+        /** La columna que dice a qué parqueadero pertenece la fila. */
+        public Definicion parqueadero(String columna) {
+            return filtros(columna + " = :parqueaderoId",
+                    columna + " IN (SELECT id FROM parqueadero WHERE empresa_id = :empresaId)");
+        }
+
+        public Definicion filtros(String porParqueadero, String porEmpresa) {
+            this.porParqueadero = porParqueadero;
+            this.porEmpresa = porEmpresa;
+            return this;
+        }
+
+        public Definicion fecha(String columna) {
+            this.fecha = columna;
+            return this;
+        }
+
+        public ReporteSpec orden(String orden) {
+            return new ReporteSpec(clave, titulo, roles, columnas, expresiones, origen,
+                    porParqueadero, porEmpresa, fecha, orden);
+        }
+    }
 }

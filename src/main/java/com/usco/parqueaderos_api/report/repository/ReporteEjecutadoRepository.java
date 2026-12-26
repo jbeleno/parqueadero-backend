@@ -7,5 +7,5 @@ import java.util.List;
 
 public interface ReporteEjecutadoRepository extends JpaRepository<ReporteEjecutado, Long> {
     List<ReporteEjecutado> findTop100ByEmpresaIdOrderByFechaHoraDesc(Long empresaId);
-    List<ReporteEjecutado> findTop100ByClaveReporteOrderByFechaHoraDesc(String claveReporte);
+    List<ReporteEjecutado> findTop100ByOrderByFechaHoraDesc();
 }

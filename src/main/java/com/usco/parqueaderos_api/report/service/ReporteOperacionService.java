@@ -1,116 +1,60 @@
 package com.usco.parqueaderos_api.report.service;
 
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
+import com.usco.parqueaderos_api.parking.entity.Parqueadero;
+import com.usco.parqueaderos_api.report.dto.DuracionEstadiaDTO;
+import com.usco.parqueaderos_api.report.dto.OcupacionHoraDTO;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Metricas operacionales (no facturacion): duracion de estadia, ocupacion horaria,
- * vehiculos unicos, picos del dia.
- */
+import static com.usco.parqueaderos_api.report.service.ConsultaTickets.decimal;
+import static com.usco.parqueaderos_api.report.service.ConsultaTickets.entero;
+
+/** Cuánto se quedan los vehículos y a qué hora llegan. */
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ReporteOperacionService {
 
-    @PersistenceContext
-    private EntityManager em;
+    private static final String DURACION = """
+            SELECT percentile_cont(0.50) WITHIN GROUP (ORDER BY minutos),
+                   percentile_cont(0.75) WITHIN GROUP (ORDER BY minutos),
+                   percentile_cont(0.95) WITHIN GROUP (ORDER BY minutos),
+                   AVG(minutos), COUNT(*)
+              FROM (SELECT EXTRACT(EPOCH FROM (fecha_hora_salida - fecha_hora_entrada)) / 60 AS minutos
+                      FROM ticket
+                     WHERE parqueadero_id = :parqueadero AND estado = 'CERRADO' AND fecha_hora_salida IS NOT NULL
+                       AND fecha_hora_entrada >= :desde AND fecha_hora_entrada < :hasta) estadias
+            """;
+    private static final String ENTRADAS_POR_HORA = """
+            SELECT EXTRACT(HOUR FROM fecha_hora_entrada) AS hora, COUNT(*)
+              FROM ticket
+             WHERE parqueadero_id = :parqueadero
+               AND fecha_hora_entrada >= :desde AND fecha_hora_entrada < :hasta
+             GROUP BY hora ORDER BY hora
+            """;
 
-    private final CurrentUserService currentUser;
+    private final AccesoReportes acceso;
+    private final ConsultaTickets tickets;
 
-    /**
-     * Percentiles de duracion de estadia (CERRADO) en minutos.
-     */
-    @Transactional(readOnly = true)
-    public Map<String, Object> duracionEstadia(Long parqueaderoId, LocalDate desde, LocalDate hasta) {
-        requireAdmin();
-        LocalDateTime ini = desde.atStartOfDay();
-        LocalDateTime fin = hasta.atTime(23, 59, 59);
-
-        String sql = "SELECT " +
-                "  percentile_cont(0.50) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (fecha_hora_salida - fecha_hora_entrada))/60) AS p50, " +
-                "  percentile_cont(0.75) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (fecha_hora_salida - fecha_hora_entrada))/60) AS p75, " +
-                "  percentile_cont(0.95) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (fecha_hora_salida - fecha_hora_entrada))/60) AS p95, " +
-                "  AVG(EXTRACT(EPOCH FROM (fecha_hora_salida - fecha_hora_entrada))/60) AS promedio, " +
-                "  COUNT(*) AS tickets " +
-                "FROM ticket " +
-                "WHERE parqueadero_id = :parqueaderoId " +
-                "  AND estado = 'CERRADO' " +
-                "  AND fecha_hora_entrada BETWEEN :ini AND :fin " +
-                "  AND fecha_hora_salida IS NOT NULL";
-        Object[] row = (Object[]) em.createNativeQuery(sql)
-                .setParameter("parqueaderoId", parqueaderoId)
-                .setParameter("ini", ini)
-                .setParameter("fin", fin)
-                .getSingleResult();
-
-        Map<String, Object> out = new HashMap<>();
-        out.put("parqueaderoId", parqueaderoId);
-        out.put("desde", desde.toString());
-        out.put("hasta", hasta.toString());
-        out.put("p50Minutos", row[0] != null ? ((Number) row[0]).doubleValue() : 0.0);
-        out.put("p75Minutos", row[1] != null ? ((Number) row[1]).doubleValue() : 0.0);
-        out.put("p95Minutos", row[2] != null ? ((Number) row[2]).doubleValue() : 0.0);
-        out.put("promedioMinutos", row[3] != null ? ((Number) row[3]).doubleValue() : 0.0);
-        out.put("ticketsAnalizados", row[4] != null ? ((Number) row[4]).intValue() : 0);
-        return out;
+    public DuracionEstadiaDTO duracionEstadia(Long parqueaderoId, LocalDate desde, LocalDate hasta) {
+        acceso.exigir(parqueaderoId);
+        Object[] f = tickets.fila(DURACION, parqueaderoId, desde, hasta);
+        return new DuracionEstadiaDTO(parqueaderoId, desde, hasta,
+                decimal(f[0]), decimal(f[1]), decimal(f[2]), decimal(f[3]), entero(f[4]));
     }
 
-    /**
-     * Ocupacion por hora del dia: cuantos tickets se crearon en cada hora
-     * y % ocupacion promedio = entradas_hora / capacidad_parqueadero.
-     */
-    @Transactional(readOnly = true)
-    public List<Map<String, Object>> ocupacionHoraria(Long parqueaderoId, LocalDate fecha) {
-        requireAdmin();
-        LocalDateTime ini = fecha.atStartOfDay();
-        LocalDateTime fin = fecha.atTime(23, 59, 59);
-        String sql = "SELECT EXTRACT(HOUR FROM fecha_hora_entrada) AS h, COUNT(*) AS tickets " +
-                "FROM ticket " +
-                "WHERE parqueadero_id = :parqueaderoId " +
-                "  AND fecha_hora_entrada BETWEEN :ini AND :fin " +
-                "GROUP BY EXTRACT(HOUR FROM fecha_hora_entrada) " +
-                "ORDER BY h";
-        @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery(sql)
-                .setParameter("parqueaderoId", parqueaderoId)
-                .setParameter("ini", ini)
-                .setParameter("fin", fin)
-                .getResultList();
-
-        // Capacidad para %
-        Number capacidadNum = (Number) em.createNativeQuery(
-                "SELECT COALESCE(numero_puntos_parqueo, 0) FROM parqueadero WHERE id = :id")
-                .setParameter("id", parqueaderoId)
-                .getSingleResult();
-        int capacidad = capacidadNum != null ? capacidadNum.intValue() : 0;
-
-        List<Map<String, Object>> result = new ArrayList<>();
-        for (Object[] r : rows) {
-            Map<String, Object> bucket = new HashMap<>();
-            int hora = ((Number) r[0]).intValue();
-            int tickets = ((Number) r[1]).intValue();
-            bucket.put("hora", hora);
-            bucket.put("tickets", tickets);
-            bucket.put("ocupacionPct", capacidad > 0 ? Math.min(1.0, (double) tickets / capacidad) : 0.0);
-            result.add(bucket);
-        }
-        return result;
-    }
-
-    private void requireAdmin() {
-        if (!currentUser.isAdmin() && !currentUser.isSuperAdmin()) {
-            throw new AccessDeniedException("Solo ADMIN/SUPER_ADMIN");
-        }
+    public List<OcupacionHoraDTO> ocupacionHoraria(Long parqueaderoId, LocalDate fecha) {
+        Parqueadero parqueadero = acceso.exigir(parqueaderoId);
+        Integer puntos = parqueadero.getNumeroPuntosParqueo();
+        int capacidad = puntos == null ? 0 : puntos;
+        return tickets.filas(ENTRADAS_POR_HORA, parqueaderoId, fecha, fecha, Map.of()).stream()
+                .map(f -> new OcupacionHoraDTO((int) entero(f[0]), entero(f[1]),
+                        capacidad > 0 ? Math.min(1.0, (double) entero(f[1]) / capacidad) : 0.0))
+                .toList();
     }
 }

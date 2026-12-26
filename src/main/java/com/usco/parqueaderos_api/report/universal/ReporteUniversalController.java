@@ -1,6 +1,7 @@
 package com.usco.parqueaderos_api.report.universal;
 
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
+import com.usco.parqueaderos_api.report.universal.ReporteUniversalService.Formato;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
@@ -10,25 +11,12 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
-/**
- * Endpoints universales de reportes:
- *
- *   GET /api/reportes/listado/catalogo
- *       -> lista de reportes disponibles para el usuario actual
- *
- *   GET /api/reportes/listado/{recurso}?formato=json|csv|pdf
- *                                       &parqueaderoId=&empresaId=
- *                                       &desde=YYYY-MM-DD&hasta=YYYY-MM-DD
- *                                       &limite=5000
- *       -> reporte en el formato pedido (default json)
- *
- * RBAC por recurso (declarado en cada ReporteSpec).
- * Filtros multi-tenant forzados: ADMIN->su empresa, ADMIN_PARQ/OPERARIO->parq asignado.
- * Cada exportacion queda registrada en audit_log.
- */
+/** Los listados exportables: {@code GET /api/reportes/listado/{recurso}?formato=json|csv|pdf}. */
 @RestController
 @RequestMapping("/api/reportes/listado")
 @RequiredArgsConstructor
@@ -55,24 +43,18 @@ public class ReporteUniversalController {
     ) {
         ReporteSpec.Filtros filtros = new ReporteSpec.Filtros(
                 parqueaderoId, empresaId, desde, hasta, limite, usuarioFiltro);
-
         if ("json".equalsIgnoreCase(formato)) {
-            List<Map<String, Object>> rows = service.generarJson(recurso, filtros);
-            return ResponseEntity.ok(ApiResponse.ok(rows));
+            return ResponseEntity.ok(ApiResponse.ok(service.filas(recurso, filtros)));
         }
-
-        ReporteUniversalService.Formato f;
-        try {
-            f = ReporteUniversalService.Formato.valueOf(formato.toUpperCase());
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(
-                    ApiResponse.error("formato invalido: " + formato + " (usar json|csv|pdf)",
-                            "ERR_FORMATO_INVALIDO"));
+        Optional<Formato> archivo = Arrays.stream(Formato.values())
+                .filter(f -> f.name().equalsIgnoreCase(formato)).findFirst();
+        if (archivo.isEmpty()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(
+                    "formato invalido: " + formato + " (usar json|csv|pdf)", "ERR_FORMATO_INVALIDO"));
         }
-        ReporteUniversalService.Resultado res = service.generar(recurso, filtros, f);
+        ReporteUniversalService.Archivo res = service.exportar(recurso, filtros, archivo.get());
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"" + res.filename() + "\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + res.filename() + "\"")
                 .contentType(MediaType.parseMediaType(res.contentType()))
                 .header("X-Reporte-Filas", String.valueOf(res.filas()))
                 .body(res.bytes());

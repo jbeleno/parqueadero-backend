@@ -5,7 +5,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
-import java.util.Optional;
 
 public interface ReporteDefinicionRepository extends JpaRepository<ReporteDefinicion, Long> {
 
@@ -20,6 +19,4 @@ public interface ReporteDefinicionRepository extends JpaRepository<ReporteDefini
     @Query("SELECT r FROM ReporteDefinicion r WHERE (r.empresaId = :empresaId OR r.empresaId IS NULL) " +
            "AND r.activo = true ORDER BY r.nombre")
     List<ReporteDefinicion> findDisponiblesPara(Long empresaId);
-
-    Optional<ReporteDefinicion> findByClaveAndEmpresaIdIsNull(String clave);
 }

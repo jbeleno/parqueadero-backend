@@ -1,0 +1,90 @@
+package com.usco.parqueaderos_api.flujos;
+
+import com.usco.parqueaderos_api.report.service.CierreDiaJob;
+import com.usco.parqueaderos_api.soporte.ApiTestBase;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import tools.jackson.databind.JsonNode;
+
+import java.time.LocalDate;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class ReportesTest extends ApiTestBase {
+
+    @Autowired private CierreDiaJob cierreDiaJob;
+
+    @Test
+    void laMedianocheSiguienteEsDeOtroDia() throws Exception {
+        LocalDate dia = LocalDate.now().minusDays(3);
+        long ticket = ticket(b, vehiculo(null));
+        jdbc.update("UPDATE ticket SET fecha_hora_entrada = ?, estado = 'ANULADO' WHERE id = ?",
+                dia.plusDays(1).atStartOfDay(), ticket);
+        String de = "/api/reportes/facturacion?parqueaderoId=" + b.parqueadero() + "&desde=%s&hasta=%s";
+
+        assertThat(get(de.formatted(dia, dia), root).data().path("cantidadTickets").asInt()).isZero();
+        assertThat(get(de.formatted(dia.plusDays(1), dia.plusDays(1)), root).data().path("cantidadTickets").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void elAdminSoloSumaLoDeSuEmpresaAunqueLaPlantillaNoFiltre() throws Exception {
+        LocalDate hoy = LocalDate.now();
+        facturaDeHoy(5000, "PENDIENTE");
+        long factura = jdbc.queryForObject("SELECT MAX(id) FROM factura WHERE parqueadero_id = ?", Long.class, b.parqueadero());
+        assertThat(llamar("POST", "/api/pagos", root, Map.of("facturaId", factura, "monto", 5000, "metodo", "NEQUI",
+                "fechaHora", hoy.atTime(12, 0).toString(), "estado", "COMPLETADO")).status()).isIn(200, 201);
+        Map<String, Object> rango = Map.of("desde", hoy + "T00:00:00", "hasta", hoy.plusDays(1) + "T00:00:00");
+        String ruta = "/api/reportes-parametrizables/ingresos_por_metodo/ejecutar";
+
+        assertThat(llamar("POST", ruta, cuenta(a.empresa(), ADMIN), rango).data().path("filas")).isEmpty();
+        JsonNode deB = llamar("POST", ruta, cuenta(b.empresa(), ADMIN), rango).data().path("filas");
+        assertThat(deB).hasSize(1);
+        assertThat(deB.path(0).path("total").asDouble()).isEqualTo(5000);
+    }
+
+    @Test
+    void unReporteQueFallaQuedaEnElHistorial() throws Exception {
+        Cuenta admin = cuenta(b.empresa(), ADMIN);
+
+        assertThat(llamar("POST", "/api/reportes-parametrizables/ingresos_por_metodo/ejecutar", admin, Map.of()).status())
+                .isEqualTo(422);
+
+        JsonNode historial = get("/api/reportes-historial", admin).data();
+        assertThat(historial).hasSize(1);
+        assertThat(historial.path(0).path("estado").asString()).isEqualTo("ERROR");
+    }
+
+    @Test
+    void elAdminSoloExportaLosVehiculosQuePasaronPorSuEmpresa() throws Exception {
+        long deB = vehiculo(null);
+        ticket(b, deB);
+
+        assertThat(get("/api/reportes/listado/vehiculos", cuenta(a.empresa(), ADMIN)).ids()).doesNotContain(deB);
+        assertThat(get("/api/reportes/listado/vehiculos", cuenta(b.empresa(), ADMIN)).ids()).containsExactly(deB);
+    }
+
+    @Test
+    void elJobCierraUnaSolaVezYSoloLoQueSigueEnUso() {
+        jdbc.update("UPDATE parqueadero SET estado_id = 3 WHERE id = ?", a.parqueadero());
+
+        cierreDiaJob.cerrarElDia();
+        cierreDiaJob.cerrarElDia();
+
+        assertThat(cierres(b.parqueadero())).isEqualTo(1);
+        assertThat(cierres(a.parqueadero())).isZero();
+    }
+
+    private int cierres(long parqueadero) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM cierre_dia WHERE parqueadero_id = ?", Integer.class, parqueadero);
+    }
+
+    private void facturaDeHoy(int valor, String estado) throws Exception {
+        long vehiculo = vehiculo(null);
+        long ticket = ticket(b, vehiculo);
+        jdbc.update("UPDATE ticket SET fecha_hora_entrada = ?, estado = 'CERRADO', fecha_hora_salida = ? WHERE id = ?",
+                LocalDate.now().atStartOfDay(), LocalDate.now().atStartOfDay().plusSeconds(1), ticket);
+        jdbc.update("INSERT INTO factura (fecha_hora, valor_total, estado, parqueadero_id, vehiculo_id, ticket_id) "
+                + "VALUES (now(), ?, ?, ?, ?, ?)", valor, estado, b.parqueadero(), vehiculo, ticket);
+    }
+}
