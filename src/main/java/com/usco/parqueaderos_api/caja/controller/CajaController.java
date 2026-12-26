@@ -5,6 +5,7 @@ import com.usco.parqueaderos_api.caja.dto.MovimientoCajaDTO;
 import com.usco.parqueaderos_api.caja.entity.Caja;
 import com.usco.parqueaderos_api.caja.entity.MovimientoCaja;
 import com.usco.parqueaderos_api.caja.service.CajaService;
+import com.usco.parqueaderos_api.caja.service.MovimientosCajaService;
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ import java.util.Optional;
 public class CajaController {
 
     private final CajaService service;
+    private final MovimientosCajaService movimientos;
 
     @PostMapping("/abrir")
     public ResponseEntity<ApiResponse<CajaDTO>> abrir(@RequestBody AbrirRequest req) {
@@ -42,7 +44,7 @@ public class CajaController {
     @PreAuthorize("hasAnyRole('ADMIN_PARQUEADERO','ADMIN','SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<MovimientoCajaDTO>> retirar(@PathVariable Long id,
                                                                    @RequestBody MontoMotivoRequest req) {
-        MovimientoCaja m = service.retirar(id, req.getMonto(), req.getMotivo());
+        MovimientoCaja m = movimientos.retirar(id, req.getMonto(), req.getMotivo());
         return ResponseEntity.ok(ApiResponse.ok(toMovDTO(m)));
     }
 
@@ -50,7 +52,7 @@ public class CajaController {
     @PreAuthorize("hasAnyRole('ADMIN_PARQUEADERO','ADMIN','SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<MovimientoCajaDTO>> depositar(@PathVariable Long id,
                                                                      @RequestBody MontoMotivoRequest req) {
-        MovimientoCaja m = service.depositar(id, req.getMonto(), req.getMotivo());
+        MovimientoCaja m = movimientos.depositar(id, req.getMonto(), req.getMotivo());
         return ResponseEntity.ok(ApiResponse.ok(toMovDTO(m)));
     }
 
@@ -58,7 +60,7 @@ public class CajaController {
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<MovimientoCajaDTO>> ajustar(@PathVariable Long id,
                                                                    @RequestBody MontoMotivoRequest req) {
-        MovimientoCaja m = service.ajustar(id, req.getMonto(), req.getMotivo());
+        MovimientoCaja m = movimientos.ajustar(id, req.getMonto(), req.getMotivo());
         return ResponseEntity.ok(ApiResponse.ok(toMovDTO(m)));
     }
 
@@ -85,43 +87,18 @@ public class CajaController {
         return ResponseEntity.ok(ApiResponse.ok(list));
     }
 
-    // ── Mapeo a DTO ──
-
     private CajaDTO toDTO(Caja c) {
-        return new CajaDTO(
-                c.getId(),
-                c.getParqueadero() != null ? c.getParqueadero().getId() : null,
-                c.getParqueadero() != null ? c.getParqueadero().getNombre() : null,
-                c.getUsuario() != null ? c.getUsuario().getId() : null,
-                c.getUsuario() != null ? c.getUsuario().getCorreo() : null,
-                c.getNombre(),
-                c.getFondoInicial(),
-                c.getSaldoCalculado(),
-                c.getSaldoContado(),
-                c.getDiferencia(),
-                c.getEstado(),
-                c.getAbiertaEn(),
-                c.getCerradaEn(),
-                c.getObservacionesApertura(),
-                c.getObservacionesCierre()
-        );
+        return new CajaDTO(c.getId(), c.getParqueadero().getId(), c.getParqueadero().getNombre(),
+                c.getUsuario().getId(), c.getUsuario().getCorreo(), c.getNombre(), c.getFondoInicial(),
+                c.getSaldoCalculado(), c.getSaldoContado(), c.getDiferencia(), c.getEstado(), c.getAbiertaEn(),
+                c.getCerradaEn(), c.getObservacionesApertura(), c.getObservacionesCierre());
     }
 
     private MovimientoCajaDTO toMovDTO(MovimientoCaja m) {
-        return new MovimientoCajaDTO(
-                m.getId(),
-                m.getCaja() != null ? m.getCaja().getId() : null,
-                m.getTipo() != null ? m.getTipo().name() : null,
-                m.getMonto(),
-                m.getPago() != null ? m.getPago().getId() : null,
-                m.getMotivo(),
-                m.getUsuario() != null ? m.getUsuario().getId() : null,
-                m.getSaldoResultante(),
-                m.getFechaHora()
-        );
+        return new MovimientoCajaDTO(m.getId(), m.getCaja().getId(), m.getTipo().name(), m.getMonto(),
+                m.getPago() == null ? null : m.getPago().getId(), m.getMotivo(), m.getUsuario().getId(),
+                m.getSaldoResultante(), m.getFechaHora());
     }
-
-    // ── Requests ──
 
     @Data public static class AbrirRequest {
         private Long parqueaderoId;

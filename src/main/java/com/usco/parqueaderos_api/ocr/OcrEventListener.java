@@ -1,12 +1,13 @@
 package com.usco.parqueaderos_api.ocr;
 
-import com.usco.parqueaderos_api.parking.event.CamaraImagenActualizadaEvent;
-import com.usco.parqueaderos_api.ocr.event.PlacaDetectadaEvent;
 import com.usco.parqueaderos_api.common.storage.ImageStorageService;
+import com.usco.parqueaderos_api.ocr.event.PlacaDetectadaEvent;
 import com.usco.parqueaderos_api.parking.entity.Camara;
 import com.usco.parqueaderos_api.parking.entity.TipoCamara;
+import com.usco.parqueaderos_api.parking.event.CamaraImagenActualizadaEvent;
 import com.usco.parqueaderos_api.parking.repository.CamaraRepository;
-import com.usco.parqueaderos_api.ticket.service.TicketAutoService;
+import com.usco.parqueaderos_api.ticket.service.PlacaDetectadaService;
+import com.usco.parqueaderos_api.ticket.service.ResultadoCamara;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -18,93 +19,45 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import java.time.LocalDateTime;
 
 /**
- * Cuando una camara recibe un frame nuevo, dispara la lectura de placa
- * contra el sidecar OCR en background. Si detecta una o mas placas
- * publica PlacaDetectadaEvent por cada una (el listener de notificaciones
- * los convierte en WS PLACA_DETECTADA).
- *
- * Async para no bloquear el response del POST /imagen: el operador
- * sube la foto y devuelve 200 inmediato; las lecturas llegan via WS
- * 2-3 segundos despues.
+ * Lee las placas de cada imagen nueva de una cámara y actúa con ellas. Va aparte de la petición que subió la imagen:
+ * el resultado llega por el aviso en vivo.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
-@Slf4j
 public class OcrEventListener {
 
-    private final PlateReaderClient plateReader;
-    private final CamaraRepository camaraRepo;
-    private final ImageStorageService imageStorage;
-    private final ApplicationEventPublisher publisher;
-    private final TicketAutoService ticketAutoService;
+    private final PlateReaderClient lector;
+    private final CamaraRepository camaraRepository;
+    private final ImageStorageService imagenes;
+    private final PlacaDetectadaService placas;
+    private final ApplicationEventPublisher eventos;
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onImagenActualizada(CamaraImagenActualizadaEvent event) {
-        // AFTER_COMMIT: solo se ejecuta si la transaccion que persistio la imagen
-        // hizo commit exitoso. Evita procesar imagenes fantasma en caso de rollback.
-        // No @Transactional aqui: TicketAutoService.procesarPlacaDetectada abre la
-        // suya propia (REQUIRED) y los INSERT funcionan sin heredar readOnly.
-        if (event.getCamaraId() == null) return;
+        camaraRepository.findById(event.getCamaraId())
+                .filter(camara -> camara.getImagenPath() != null)
+                .ifPresent(camara -> leer(camara, event.getParqueaderoId()));
+    }
 
-        Camara camara = camaraRepo.findById(event.getCamaraId()).orElse(null);
-        if (camara == null) {
-            log.debug("OCR skip: camara {} no existe", event.getCamaraId());
-            return;
-        }
-        if (camara.getImagenPath() == null) {
-            log.debug("OCR skip: camara {} sin imagenPath", event.getCamaraId());
-            return;
-        }
-
-        byte[] bytes;
+    private void leer(Camara camara, Long parqueaderoId) {
+        byte[] imagen;
         try {
-            bytes = imageStorage.read("camaras/" + camara.getId());
-        } catch (Exception e) {
-            log.warn("OCR: no se pudo leer la imagen de camara {}: {}",
-                    camara.getId(), e.getMessage());
+            imagen = imagenes.read("camaras/" + camara.getId());
+        } catch (RuntimeException e) {
+            log.warn("OCR: no se pudo leer la imagen de la camara {}", camara.getId(), e);
             return;
         }
-
-        var placas = plateReader.readPlates(
-                camara.getId(), bytes, camara.getImagenContentType());
-
-        if (placas.isEmpty()) {
-            log.debug("OCR: camara {} sin placas detectadas", camara.getId());
-            return;
-        }
-
-        String tipoCamaraStr = camara.getTipo() != null
-                ? camara.getTipo().name() : TipoCamara.SEGURIDAD.name();
-        LocalDateTime now = LocalDateTime.now();
-
-        for (var p : placas) {
-            log.info("OCR: camara {} ({}) detecto placa {} conf={}",
-                    camara.getId(), tipoCamaraStr, p.placa(), p.confianza());
-
-            // Aplicar logica de negocio (crear/cerrar ticket auto)
-            TicketAutoService.AutoActionResult result = ticketAutoService.procesarPlacaDetectada(
-                    camara.getId(), event.getParqueaderoId(), tipoCamaraStr, p.placa());
-
-            log.info("OCR: accion={} ticket={} vehiculo={} mensaje={}",
-                    result.accion(), result.ticketId(), result.vehiculoId(), result.mensaje());
-
-            publisher.publishEvent(new PlacaDetectadaEvent(
-                    this,
-                    camara.getId(),
-                    event.getParqueaderoId(),
-                    tipoCamaraStr,
-                    p.placa(),
-                    p.confianza(),
-                    now,
-                    result.accion().name(),
-                    result.ticketId(),
-                    result.vehiculoId(),
-                    result.vehiculoCreado(),
-                    result.puntoParqueoId(),
-                    result.montoCalculado(),
-                    result.mensaje()
-            ));
+        LocalDateTime cuando = LocalDateTime.now();
+        TipoCamara tipo = camara.getTipo() == null ? TipoCamara.SEGURIDAD : camara.getTipo();
+        for (var leida : lector.readPlates(camara.getId(), imagen, camara.getImagenContentType())) {
+            ResultadoCamara resultado = placas.procesar(parqueaderoId, tipo, leida.placa());
+            log.info("OCR: camara={} tipo={} placa={} confianza={} accion={} ticket={}", camara.getId(), tipo,
+                    leida.placa(), leida.confianza(), resultado.accion(), resultado.ticketId());
+            eventos.publishEvent(new PlacaDetectadaEvent(this, camara.getId(), parqueaderoId, tipo.name(), leida.placa(),
+                    leida.confianza(), cuando, resultado.accion().name(), resultado.ticketId(), resultado.vehiculoId(),
+                    resultado.vehiculoCreado(), resultado.puntoParqueoId(), resultado.montoCalculado(), resultado.mensaje()));
         }
     }
 }

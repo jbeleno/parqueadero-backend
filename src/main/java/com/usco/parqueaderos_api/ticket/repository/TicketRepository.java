@@ -2,22 +2,40 @@ package com.usco.parqueaderos_api.ticket.repository;
 
 import com.usco.parqueaderos_api.common.dto.Conteo;
 import com.usco.parqueaderos_api.ticket.entity.Ticket;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
-public interface TicketRepository extends JpaRepository<Ticket, Long> {
-    List<Ticket> findByParqueaderoId(Long parqueaderoId);
-    List<Ticket> findByParqueaderoIdIn(List<Long> parqueaderoIds);
-    List<Ticket> findByParqueaderoEmpresaId(Long empresaId);
-    List<Ticket> findByVehiculoId(Long vehiculoId);
-    List<Ticket> findByVehiculoPersonaId(Long personaId);
-    List<Ticket> findByEstado(String estado);
+public interface TicketRepository extends JpaRepository<Ticket, Long>, JpaSpecificationExecutor<Ticket> {
+
+    @Override
+    @EntityGraph(attributePaths = {"parqueadero", "vehiculo", "puntoParqueo", "tarifa"})
+    List<Ticket> findAll(Specification<Ticket> filtro, Sort orden);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Ticket t WHERE t.id = :id")
+    Optional<Ticket> findByIdForUpdate(@Param("id") Long id);
+
+    /** A lo sumo hay uno: lo garantiza un índice único. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Ticket t WHERE t.vehiculo.placa = :placa AND t.parqueadero.id = :parqueaderoId " +
+           "AND t.estado = 'EN_CURSO'")
+    Optional<Ticket> findEnCursoForUpdate(@Param("placa") String placa, @Param("parqueaderoId") Long parqueaderoId);
+
+    Optional<Ticket> findFirstByVehiculoPlacaAndParqueaderoIdOrderByFechaHoraEntradaDesc(String placa, Long parqueaderoId);
 
     @Query("SELECT new com.usco.parqueaderos_api.common.dto.Conteo(t.parqueadero.id, COUNT(t)) FROM Ticket t " +
            "WHERE t.parqueadero.id IN :parqueaderoIds AND t.estado = 'EN_CURSO' GROUP BY t.parqueadero.id")
@@ -25,42 +43,24 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
 
     boolean existsByPuntoParqueoIdAndEstado(Long puntoParqueoId, String estado);
 
-    /** Existe un ticket del vehiculo en el parqueadero con el estado dado (EN_CURSO tipico). */
     boolean existsByVehiculoIdAndParqueaderoIdAndEstado(Long vehiculoId, Long parqueaderoId, String estado);
 
-    /** El ticket EN_CURSO mas reciente del vehiculo en el parqueadero. */
-    java.util.Optional<Ticket> findFirstByVehiculoIdAndParqueaderoIdAndEstadoOrderByFechaHoraEntradaDesc(
-            Long vehiculoId, Long parqueaderoId, String estado);
+    boolean existsByVehiculoIdAndEstado(Long vehiculoId, String estado);
 
-    /**
-     * Ultimo ticket (de cualquier estado) del vehiculo en el parqueadero,
-     * ordenado por fechaHoraEntrada desc. Sirve para diferenciar entre:
-     * - salida fisica esperada (ticket recien cerrado),
-     * - alerta de salida fantasma (sin ticket reciente).
-     */
-    java.util.Optional<Ticket> findFirstByVehiculoIdAndParqueaderoIdOrderByFechaHoraEntradaDesc(
-            Long vehiculoId, Long parqueaderoId);
-
-    /** Tickets EN_CURSO con entrada anterior a la fecha dada (candidatos a abandono). */
-    @Query("SELECT t FROM Ticket t WHERE t.estado = 'EN_CURSO' " +
-           "AND t.fechaHoraEntrada < :fechaCorte")
-    List<Ticket> findEnCursoEntradaAntesDe(@Param("fechaCorte") java.time.LocalDateTime fechaCorte);
+    @EntityGraph(attributePaths = {"parqueadero", "vehiculo"})
+    @Query("SELECT t FROM Ticket t WHERE t.estado = 'EN_CURSO' AND t.fechaHoraEntrada < :corte ORDER BY t.fechaHoraEntrada")
+    List<Ticket> findEnCursoDesdeAntesDe(@Param("corte") LocalDateTime corte);
 
     long countByVehiculoId(Long vehiculoId);
 
-    /**
-     * Tickets CERRADOS con monto > 0, sin suscripcion, cuyo fecha_hora_salida
-     * esta dentro del rango. Para backfill de facturas faltantes.
-     * Si parqueaderoId es null, busca en todos.
-     */
+    /** Tickets con algo por cobrar, descontado lo que pagó el saldo prepago, y sin factura vigente. */
+    @EntityGraph(attributePaths = {"parqueadero", "vehiculo.persona", "tarifa"})
     @Query("SELECT t FROM Ticket t WHERE t.estado = 'CERRADO' " +
-           "AND t.montoCalculado > 0 " +
-           "AND t.suscripcionId IS NULL " +
            "AND (:parqueaderoId IS NULL OR t.parqueadero.id = :parqueaderoId) " +
            "AND t.fechaHoraSalida BETWEEN :desde AND :hasta " +
-           "ORDER BY t.fechaHoraSalida ASC")
-    List<Ticket> findCerradosFacturables(
-            @Param("parqueaderoId") Long parqueaderoId,
-            @Param("desde") java.time.LocalDateTime desde,
-            @Param("hasta") java.time.LocalDateTime hasta);
+           "AND t.montoCalculado + COALESCE((SELECT SUM(m.monto) FROM MovimientoSaldo m WHERE m.ticket = t), 0) > 0.01 " +
+           "AND NOT EXISTS (SELECT f.id FROM Factura f WHERE f.ticket = t AND f.estado <> 'ANULADA') " +
+           "ORDER BY t.fechaHoraSalida, t.id")
+    List<Ticket> findCobrablesSinFactura(@Param("parqueaderoId") Long parqueaderoId,
+                                         @Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta);
 }

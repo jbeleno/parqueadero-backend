@@ -42,7 +42,7 @@ public class VehiculoAbandonadoJob {
     @Transactional(readOnly = true)
     public void detectarAbandonados() {
         LocalDateTime corte = LocalDateTime.now().minusDays(umbralDias);
-        List<Ticket> candidatos = ticketRepository.findEnCursoEntradaAntesDe(corte);
+        List<Ticket> candidatos = ticketRepository.findEnCursoDesdeAntesDe(corte);
         if (candidatos.isEmpty()) {
             log.info("VehiculoAbandonadoJob: 0 candidatos (umbral={}d)", umbralDias);
             return;

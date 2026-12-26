@@ -1,9 +1,7 @@
 package com.usco.parqueaderos_api.billing.service;
 
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
 import com.usco.parqueaderos_api.billing.entity.Factura;
 import com.usco.parqueaderos_api.billing.entity.Pago;
-import com.usco.parqueaderos_api.billing.repository.FacturaRepository;
 import com.usco.parqueaderos_api.billing.repository.PagoRepository;
 import com.usco.parqueaderos_api.parking.entity.Empresa;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
@@ -16,25 +14,21 @@ import org.mockito.Mockito;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 class ReciboServiceTest {
 
-    private FacturaRepository facturaRepo;
+    private FacturaService facturas;
     private PagoRepository pagoRepo;
-    private CurrentUserService user;
     private ReciboService service;
 
     @BeforeEach
     void setup() {
-        facturaRepo = Mockito.mock(FacturaRepository.class);
+        facturas = Mockito.mock(FacturaService.class);
         pagoRepo = Mockito.mock(PagoRepository.class);
-        user = Mockito.mock(CurrentUserService.class);
-        when(user.isSuperAdmin()).thenReturn(true);
-        service = new ReciboService(facturaRepo, pagoRepo, user);
+        service = new ReciboService(facturas, pagoRepo);
     }
 
     @Test
@@ -59,7 +53,7 @@ class ReciboServiceTest {
         f.setIvaPorcentaje(19.0);
         f.setEstado("PAGADA");
         f.setFechaHora(LocalDateTime.of(2026, 5, 1, 11, 30));
-        when(facturaRepo.findById(99L)).thenReturn(Optional.of(f));
+        when(facturas.legible(99L)).thenReturn(f);
 
         Pago pago = new Pago();
         pago.setId(1L); pago.setMonto(11900.0); pago.setMetodo("EFECTIVO");

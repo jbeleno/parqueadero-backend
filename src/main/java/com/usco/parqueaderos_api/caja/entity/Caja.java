@@ -1,12 +1,12 @@
 package com.usco.parqueaderos_api.caja.entity;
 
+import com.usco.parqueaderos_api.common.entity.BaseEntity;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.user.entity.Usuario;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import com.usco.parqueaderos_api.common.entity.BaseEntity;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
@@ -26,6 +26,9 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Caja extends BaseEntity {
+
+    public static final String ABIERTA = "ABIERTA";
+    public static final String CERRADA = "CERRADA";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -54,7 +57,6 @@ public class Caja extends BaseEntity {
     @Column
     private Double diferencia;
 
-    /** ABIERTA | CERRADA */
     @Column(nullable = false, length = 20)
     private String estado;
 

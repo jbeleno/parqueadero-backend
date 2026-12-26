@@ -10,6 +10,8 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @Entity
 @Table(name = "tarifa")
@@ -92,7 +94,7 @@ public class Tarifa extends BaseEntity {
     private Boolean activo = true;
 
     @Column(name = "archivado_en")
-    private java.time.LocalDateTime archivadoEn;
+    private LocalDateTime archivadoEn;
 
     @Column(name = "archivado_por_usuario_id")
     private Long archivadoPorUsuarioId;
@@ -108,17 +110,21 @@ public class Tarifa extends BaseEntity {
     @Column(name = "iva_porcentaje")
     private Double ivaPorcentaje = 0.0;
 
-    // v49 Fase 5 (completar): franjas horarias + unidad FK
-    @jakarta.persistence.Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String descripcion;
-    @jakarta.persistence.Column(name = "dias_semana_aplica")
+    @Column(name = "dias_semana_aplica")
     private Integer diasSemanaAplica;
-    @jakarta.persistence.Column(name = "hora_inicio_aplica")
-    private java.time.LocalTime horaInicioAplica;
-    @jakarta.persistence.Column(name = "hora_fin_aplica")
-    private java.time.LocalTime horaFinAplica;
-    @jakarta.persistence.Column(name = "usar_franjas")
+    @Column(name = "hora_inicio_aplica")
+    private LocalTime horaInicioAplica;
+    @Column(name = "hora_fin_aplica")
+    private LocalTime horaFinAplica;
+    @Column(name = "usar_franjas")
     private Boolean usarFranjas;
-    @jakarta.persistence.Column(name = "unidad_id")
+    @Column(name = "unidad_id")
     private Long unidadId;
+
+    public boolean vigente(LocalDate dia) {
+        return (fechaInicioVigencia == null || !dia.isBefore(fechaInicioVigencia))
+                && (fechaFinVigencia == null || !dia.isAfter(fechaFinVigencia));
+    }
 }

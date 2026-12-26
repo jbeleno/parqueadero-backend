@@ -17,6 +17,11 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class Pago extends BaseEntity {
 
+    public static final String COMPLETADO = "COMPLETADO";
+    public static final String PENDIENTE = "PENDIENTE";
+    public static final String FALLIDO = "FALLIDO";
+    public static final String ANULADO = "ANULADO";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -70,4 +75,8 @@ public class Pago extends BaseEntity {
     private String codigoAutorizacion;
     @jakarta.persistence.Column(name = "archivo_comprobante_url", length = 500)
     private String archivoComprobanteUrl;
+
+    public boolean esEfectivoCobrado() {
+        return "EFECTIVO".equals(metodo) && COMPLETADO.equals(estado);
+    }
 }

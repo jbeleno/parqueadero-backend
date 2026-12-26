@@ -1,11 +1,12 @@
 package com.usco.parqueaderos_api.billing.service;
 
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
 import com.usco.parqueaderos_api.billing.entity.Factura;
 import com.usco.parqueaderos_api.billing.entity.Pago;
-import com.usco.parqueaderos_api.billing.repository.FacturaRepository;
+import com.usco.parqueaderos_api.billing.entity.ResolucionDian;
 import com.usco.parqueaderos_api.billing.repository.PagoRepository;
-import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
+import com.usco.parqueaderos_api.common.util.HojaTermica;
+import com.usco.parqueaderos_api.parking.entity.Empresa;
+import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.ticket.entity.Ticket;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -14,162 +15,86 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
-/**
- * Genera recibo en texto plano (80 columnas) para impresora termica o
- * visualizacion directa. NO es factura electronica DIAN (eso es alcance separado).
- */
 @Service
 @RequiredArgsConstructor
 public class ReciboService {
 
-    private static final int COLS = 48;
-    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-    private final FacturaRepository facturaRepository;
+    private final FacturaService facturas;
     private final PagoRepository pagoRepository;
-    private final CurrentUserService currentUser;
 
     @Transactional(readOnly = true)
     public String generarTxt(Long facturaId) {
-        Factura f = facturaRepository.findById(facturaId)
-                .orElseThrow(() -> new ResourceNotFoundException("Factura", facturaId));
-        if (!currentUser.isSuperAdmin() && f.getParqueadero() != null
-                && f.getParqueadero().getEmpresa() != null) {
-            // Soft check: USER puede ver sus propios recibos; ADMIN su empresa
-            if (currentUser.isAdmin()) {
-                currentUser.requireEmpresa(f.getParqueadero().getEmpresa().getId());
-            } else {
-                Long personaId = f.getVehiculo() != null && f.getVehiculo().getPersona() != null
-                        ? f.getVehiculo().getPersona().getId() : null;
-                currentUser.requireOwnerOrAnyAdmin(personaId);
-            }
-        }
-
-        StringBuilder sb = new StringBuilder();
-        line(sb, "");
-        com.usco.parqueaderos_api.parking.entity.Parqueadero parq = f.getParqueadero();
-        center(sb, parq != null && parq.getEmpresa() != null
-                ? parq.getEmpresa().getNombre() : "PARQUEADERO");
-        if (parq != null && parq.getEmpresa() != null && parq.getEmpresa().getNit() != null) {
-            center(sb, "NIT " + parq.getEmpresa().getNit());
-        }
-        center(sb, parq != null ? parq.getNombre() : "");
-        if (parq != null && parq.getDireccion() != null) {
-            center(sb, parq.getDireccion());
-        }
-        if (parq != null && parq.getTelefono() != null) {
-            center(sb, "Tel: " + parq.getTelefono());
-        }
-        // Regimen tributario (editable)
-        if (parq != null && parq.getRegimenTributario() != null && !parq.getRegimenTributario().isBlank()) {
-            center(sb, parq.getRegimenTributario());
-        }
-        // Encabezado personalizado (editable, multilinea)
-        if (parq != null && parq.getEncabezadoRecibo() != null && !parq.getEncabezadoRecibo().isBlank()) {
-            separator(sb);
-            for (String l : parq.getEncabezadoRecibo().split("\n")) center(sb, l);
-        }
-        separator(sb);
-        center(sb, "RECIBO DE PARQUEO");
-        line(sb, "Factura #" + f.getId());
-        line(sb, "Fecha:  " + (f.getFechaHora() != null ? f.getFechaHora().format(FMT) : ""));
-        separator(sb);
-
-        Ticket t = f.getTicket();
-        if (t != null) {
-            line(sb, "Ticket #" + t.getId());
-            line(sb, "Vehiculo: " + (t.getVehiculo() != null ? t.getVehiculo().getPlaca() : "?"));
-            if (t.getFechaHoraEntrada() != null) {
-                line(sb, "Entrada: " + t.getFechaHoraEntrada().format(FMT));
-            }
-            if (t.getFechaHoraSalida() != null) {
-                line(sb, "Salida:  " + t.getFechaHoraSalida().format(FMT));
-                long mins = Duration.between(t.getFechaHoraEntrada(), t.getFechaHoraSalida()).toMinutes();
-                long h = mins / 60;
-                long m = mins % 60;
-                line(sb, "Duracion: " + h + "h " + m + "min");
-            }
-        }
-        separator(sb);
-
-        // Detalle monetario
-        if (f.getBaseImponible() != null && f.getIvaMonto() != null) {
-            keyValue(sb, "Base imponible", money(f.getBaseImponible()));
-            String pct = f.getIvaPorcentaje() != null
-                    ? String.format("%.0f", f.getIvaPorcentaje()) : "";
-            keyValue(sb, "IVA " + pct + "%", money(f.getIvaMonto()));
-        }
-        keyValue(sb, "TOTAL", money(f.getValorTotal()));
-        keyValue(sb, "Estado", f.getEstado());
-
-        // Pagos COMPLETADO asociados
-        List<Pago> pagos = pagoRepository.findByFacturaId(f.getId()).stream()
-                .filter(p -> "COMPLETADO".equals(p.getEstado()))
-                .toList();
-        if (!pagos.isEmpty()) {
-            separator(sb);
-            center(sb, "PAGOS");
-            for (Pago p : pagos) {
-                keyValue(sb, p.getMetodo() + " " + p.getFechaHora().format(FMT),
-                        money(p.getMonto()));
-            }
-        }
-
-        separator(sb);
-        // Pie editable + Resolucion DIAN (auditados via ConfiguracionReciboService).
-        // Prioridad: snapshot FK en factura (v47+) > texto libre Parqueadero (legacy).
-        com.usco.parqueaderos_api.billing.entity.ResolucionDian resol = f.getResolucionDian();
-        if (resol != null) {
-            center(sb, "Resolucion DIAN: "
-                    + (resol.getNumeroResolucion() == null ? "" : resol.getNumeroResolucion()));
-            if (resol.getFechaResolucion() != null) {
-                center(sb, "Emitida: " + resol.getFechaResolucion());
-            }
-            if (resol.getVigenteDesde() != null && resol.getVigenteHasta() != null) {
-                center(sb, "Vigencia: " + resol.getVigenteDesde() + " a " + resol.getVigenteHasta());
-            }
-            String pre = resol.getPrefijo() == null ? "" : resol.getPrefijo();
-            center(sb, "Numeracion: " + pre + resol.getRangoInicial()
-                    + " a " + pre + resol.getRangoFinal());
-            if (resol.getRegimenTributario() != null && !resol.getRegimenTributario().isBlank()) {
-                center(sb, resol.getRegimenTributario());
-            }
-            if (resol.getDescripcion() != null && !resol.getDescripcion().isBlank()) {
-                for (String l : resol.getDescripcion().split("\n")) center(sb, l);
-            }
-            line(sb, "");
-        } else if (parq != null && parq.getResolucionDian() != null && !parq.getResolucionDian().isBlank()) {
-            // Fallback legacy: texto libre del parqueadero
-            for (String l : parq.getResolucionDian().split("\n")) center(sb, l);
-            line(sb, "");
-        }
-        if (parq != null && parq.getPieRecibo() != null && !parq.getPieRecibo().isBlank()) {
-            for (String l : parq.getPieRecibo().split("\n")) center(sb, l);
-            line(sb, "");
-        }
-        center(sb, "Gracias por su preferencia");
-        line(sb, "");
-        return sb.toString();
+        Factura factura = facturas.legible(facturaId);
+        HojaTermica hoja = new HojaTermica().linea("");
+        encabezado(hoja, factura.getParqueadero());
+        hoja.separador().centrado("RECIBO DE PARQUEO").linea("Factura #" + factura.getId());
+        if (factura.numero() != null) hoja.linea("Numero: " + factura.numero());
+        hoja.linea("Fecha:  " + factura.getFechaHora().format(FECHA)).separador();
+        estadia(hoja, factura.getTicket());
+        hoja.separador();
+        cobro(hoja, factura);
+        hoja.separador();
+        if (resolucion(hoja, factura)) hoja.linea("");
+        if (hoja.parrafo(factura.getParqueadero().getPieRecibo())) hoja.linea("");
+        return hoja.centrado("Gracias por su preferencia").linea("").toString();
     }
 
-    private void line(StringBuilder sb, String s) {
-        sb.append(s).append('\n');
+    private static void encabezado(HojaTermica hoja, Parqueadero parqueadero) {
+        Empresa empresa = parqueadero.getEmpresa();
+        hoja.centrado(empresa.getNombre());
+        if (empresa.getNit() != null) hoja.centrado("NIT " + empresa.getNit());
+        hoja.centrado(parqueadero.getNombre());
+        if (parqueadero.getDireccion() != null) hoja.centrado(parqueadero.getDireccion());
+        if (parqueadero.getTelefono() != null) hoja.centrado("Tel: " + parqueadero.getTelefono());
+        hoja.parrafo(parqueadero.getRegimenTributario());
+        String propio = parqueadero.getEncabezadoRecibo();
+        if (propio != null && !propio.isBlank()) hoja.separador().parrafo(propio);
     }
-    private void center(StringBuilder sb, String s) {
-        if (s == null) s = "";
-        int pad = Math.max(0, (COLS - s.length()) / 2);
-        sb.append(" ".repeat(pad)).append(s).append('\n');
+
+    private static void estadia(HojaTermica hoja, Ticket ticket) {
+        hoja.linea("Ticket #" + ticket.getId())
+                .linea("Vehiculo: " + ticket.getVehiculo().getPlaca())
+                .linea("Entrada: " + ticket.getFechaHoraEntrada().format(FECHA));
+        if (ticket.getFechaHoraSalida() == null) return;
+        long minutos = Duration.between(ticket.getFechaHoraEntrada(), ticket.getFechaHoraSalida()).toMinutes();
+        hoja.linea("Salida:  " + ticket.getFechaHoraSalida().format(FECHA))
+                .linea("Duracion: " + minutos / 60 + "h " + minutos % 60 + "min");
     }
-    private void separator(StringBuilder sb) {
-        sb.append("-".repeat(COLS)).append('\n');
+
+    private void cobro(HojaTermica hoja, Factura factura) {
+        if (factura.getBaseImponible() != null && factura.getIvaMonto() != null) {
+            hoja.campo("Base imponible", pesos(factura.getBaseImponible()));
+            hoja.campo("IVA " + String.format("%.0f", factura.getIvaPorcentaje()) + "%", pesos(factura.getIvaMonto()));
+        }
+        hoja.campo("TOTAL", pesos(factura.getValorTotal())).campo("Estado", factura.getEstado());
+
+        List<Pago> cobrados = pagoRepository.findByFacturaId(factura.getId()).stream()
+                .filter(pago -> Pago.COMPLETADO.equals(pago.getEstado())).toList();
+        if (cobrados.isEmpty()) return;
+        hoja.separador().centrado("PAGOS");
+        cobrados.forEach(pago -> hoja.campo(pago.getMetodo() + " " + pago.getFechaHora().format(FECHA), pesos(pago.getMonto())));
     }
-    private void keyValue(StringBuilder sb, String k, String v) {
-        int spaces = Math.max(1, COLS - k.length() - v.length());
-        sb.append(k).append(" ".repeat(spaces)).append(v).append('\n');
+
+    /** La resolución con la que se emitió o, en facturas sin ella, el texto libre del parqueadero. */
+    private static boolean resolucion(HojaTermica hoja, Factura factura) {
+        ResolucionDian resolucion = factura.getResolucionDian();
+        if (resolucion == null) return hoja.parrafo(factura.getParqueadero().getResolucionDian());
+
+        String prefijo = resolucion.getPrefijo() == null ? "" : resolucion.getPrefijo();
+        hoja.centrado("Resolucion DIAN: " + resolucion.getNumeroResolucion())
+                .centrado("Emitida: " + resolucion.getFechaResolucion())
+                .centrado("Vigencia: " + resolucion.getVigenteDesde() + " a " + resolucion.getVigenteHasta())
+                .centrado("Numeracion: " + prefijo + resolucion.getRangoInicial() + " a " + prefijo + resolucion.getRangoFinal());
+        hoja.parrafo(resolucion.getRegimenTributario());
+        hoja.parrafo(resolucion.getDescripcion());
+        return true;
     }
-    private String money(Double d) {
-        if (d == null) return "$0";
-        return String.format(java.util.Locale.US, "$%,.0f", d);
+
+    private static String pesos(double valor) {
+        return String.format(Locale.US, "$%,.0f", valor);
     }
 }

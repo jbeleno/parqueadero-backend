@@ -1,17 +1,7 @@
 package com.usco.parqueaderos_api.ticket.service.strategy;
 
 /**
- * Resultado de aplicar un CobroStrategy a un ticket que se esta cerrando.
- *
- * @param montoCobrado     monto efectivamente cobrado (puede ser 0 si cubierto por suscripcion).
- * @param suscripcionId    id de la Suscripcion que cubrio el ticket (null si fue tarifa normal).
- * @param facturaPendiente true si se debe crear una Factura PENDIENTE por monto_cobrado.
- *                         false si ya fue pagado (suscripcion o ABONO_PREPAGO).
+ * @param montoCobrado  lo que cuesta el ticket; 0 si lo cubre una mensualidad o un pase
+ * @param suscripcionId la suscripción que lo cubrió o de cuyo saldo salió; null con tarifa normal
  */
-public record CobroResult(
-        double montoCobrado,
-        Long suscripcionId,
-        boolean facturaPendiente,
-        String mensaje
-) {
-}
+public record CobroResult(double montoCobrado, Long suscripcionId, String mensaje) {}

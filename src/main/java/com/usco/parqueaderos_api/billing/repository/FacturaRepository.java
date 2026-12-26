@@ -1,31 +1,37 @@
 package com.usco.parqueaderos_api.billing.repository;
 
 import com.usco.parqueaderos_api.billing.entity.Factura;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
-public interface FacturaRepository extends JpaRepository<Factura, Long> {
-    List<Factura> findByTicketId(Long ticketId);
-    List<Factura> findByParqueaderoId(Long parqueaderoId);
-    List<Factura> findByParqueaderoEmpresaId(Long empresaId);
-    List<Factura> findByVehiculoPersonaId(Long personaId);
+public interface FacturaRepository extends JpaRepository<Factura, Long>, JpaSpecificationExecutor<Factura> {
 
+    @Override
+    @EntityGraph(attributePaths = {"ticket", "parqueadero", "vehiculo", "resolucionDian"})
+    List<Factura> findAll(Specification<Factura> filtro, Sort orden);
+
+    @EntityGraph(attributePaths = {"ticket", "parqueadero.empresa", "vehiculo"})
     List<Factura> findByVehiculoIdAndEstado(Long vehiculoId, String estado);
 
-    /** Vehiculos con al menos una factura PENDIENTE en un parqueadero. */
-    @Query("SELECT DISTINCT f.vehiculo.id FROM Factura f " +
-           "WHERE f.estado = 'PENDIENTE' AND f.parqueadero.id = :parqueaderoId")
-    List<Long> findVehiculosConDeudaEnParqueadero(@Param("parqueaderoId") Long parqueaderoId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT f FROM Factura f WHERE f.id = :id")
+    Optional<Factura> findByIdForUpdate(@Param("id") Long id);
 
-    /** Vehiculos morosos a nivel de empresa (cualquier parqueadero del operador). */
-    @Query("SELECT DISTINCT f.vehiculo.id FROM Factura f " +
-           "WHERE f.estado = 'PENDIENTE' AND f.parqueadero.empresa.id = :empresaId")
-    List<Long> findVehiculosConDeudaEnEmpresa(@Param("empresaId") Long empresaId);
+    /** A lo sumo hay una: lo garantiza un índice único. */
+    @Query("SELECT f FROM Factura f WHERE f.ticket.id = :ticketId AND f.estado <> 'ANULADA'")
+    Optional<Factura> findVigentePorTicket(@Param("ticketId") Long ticketId);
 
     long countByVehiculoId(Long vehiculoId);
 }

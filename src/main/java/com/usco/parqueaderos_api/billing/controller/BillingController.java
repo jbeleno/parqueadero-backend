@@ -3,10 +3,11 @@ package com.usco.parqueaderos_api.billing.controller;
 import com.usco.parqueaderos_api.billing.dto.FacturaDTO;
 import com.usco.parqueaderos_api.billing.dto.PagoDTO;
 import com.usco.parqueaderos_api.billing.service.FacturaService;
+import com.usco.parqueaderos_api.billing.service.LinkPagoService;
 import com.usco.parqueaderos_api.billing.service.PagoService;
+import com.usco.parqueaderos_api.billing.service.ReciboService;
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
 import jakarta.validation.Valid;
-import com.usco.parqueaderos_api.billing.service.ReciboService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +22,7 @@ public class BillingController {
     private final FacturaService facturaService;
     private final PagoService pagoService;
     private final ReciboService reciboService;
-    private final com.usco.parqueaderos_api.billing.service.LinkPagoService linkPagoService;
+    private final LinkPagoService linkPagoService;
 
     // ---- Facturas ----
     @GetMapping("/api/facturas")
@@ -100,8 +101,8 @@ public class BillingController {
 
     /** Genera link de pago (stub local; integracion real con pasarela queda en el webhook). */
     @PostMapping("/api/pagos/link-pago")
-    public ResponseEntity<ApiResponse<com.usco.parqueaderos_api.billing.service.LinkPagoService.LinkPagoResponse>> linkPago(
-            @RequestBody com.usco.parqueaderos_api.billing.service.LinkPagoService.LinkPagoRequest req) {
+    public ResponseEntity<ApiResponse<LinkPagoService.LinkPagoResponse>> linkPago(
+            @Valid @RequestBody LinkPagoService.LinkPagoRequest req) {
         return ResponseEntity.ok(ApiResponse.ok(
                 linkPagoService.generar(req.getFacturaId(), req.getMonto())));
     }

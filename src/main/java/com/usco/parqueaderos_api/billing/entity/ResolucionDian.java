@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -18,6 +19,7 @@ import java.time.LocalDateTime;
  * cambia la principal, las facturas viejas siguen apuntando a la original.
  */
 @Entity
+@DynamicUpdate
 @Table(name = "resolucion_dian",
        indexes = {
            @Index(name = "idx_resol_parq",      columnList = "parqueadero_id"),
@@ -108,4 +110,17 @@ public class ResolucionDian {
 
     @Column(name = "archivado_por_usuario_id")
     private Long archivadoPorUsuarioId;
+
+    public boolean tieneNumeros() {
+        return ultimoNumero() < rangoFinal;
+    }
+
+    public long tomarNumero() {
+        consecutivoActual = ultimoNumero() + 1;
+        return consecutivoActual;
+    }
+
+    private long ultimoNumero() {
+        return consecutivoActual == null ? 0 : consecutivoActual;
+    }
 }

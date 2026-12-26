@@ -64,6 +64,7 @@ public abstract class ApiTestBase {
 
     public record Respuesta(int status, JsonNode body) {
         public JsonNode data() { return body.path("data"); }
+        public String error() { return body.path("errorCode").asString(); }
         public List<Long> ids() {
             List<Long> ids = new ArrayList<>();
             data().forEach(n -> ids.add(n.path("id").asLong()));
@@ -175,6 +176,16 @@ public abstract class ApiTestBase {
     protected long ticket(Sede sede, long vehiculo) throws Exception {
         return crear("/api/tickets", root, Map.of("vehiculoId", vehiculo, "puntoParqueoId", sede.punto(),
                 "tarifaId", sede.tarifa(), "parqueaderoId", sede.parqueadero()));
+    }
+
+    protected long ticketDeHaceDosHoras(long vehiculo) throws Exception {
+        long ticket = ticket(a, vehiculo);
+        jdbc.update("UPDATE ticket SET fecha_hora_entrada = fecha_hora_entrada - interval '2 hours' WHERE id = ?", ticket);
+        return ticket;
+    }
+
+    protected Respuesta salida(long ticket) throws Exception {
+        return llamar("PATCH", "/api/tickets/" + ticket + "/salida", root, null);
     }
 
     /** Lanza la misma acción en dos hilos a la vez y devuelve los dos estados, ordenados. */

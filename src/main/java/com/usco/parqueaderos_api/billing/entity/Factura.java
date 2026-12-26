@@ -20,6 +20,12 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class Factura extends BaseEntity {
 
+    public static final String PENDIENTE = "PENDIENTE";
+    public static final String PAGADA = "PAGADA";
+    public static final String ANULADA = "ANULADA";
+    /** Diferencia en pesos que se da por redondeo. */
+    public static final double TOLERANCIA = 0.01;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -113,4 +119,13 @@ public class Factura extends BaseEntity {
     private java.time.LocalDateTime fechaEnvioEmail;
     @jakarta.persistence.Column(name = "archivo_pdf_url", length = 500)
     private String archivoPdfUrl;
+
+    /** Prefijo y consecutivo de la resolución, o null si salió sin numerar. */
+    public String numero() {
+        return consecutivo == null ? null : (prefijo == null ? "" : prefijo) + consecutivo;
+    }
+
+    public boolean esAutomaticaPendiente() {
+        return "AUTO".equals(origen) && PENDIENTE.equals(estado);
+    }
 }

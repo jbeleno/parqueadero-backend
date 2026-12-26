@@ -47,7 +47,7 @@ class VehiculoAbandonadoJobTest {
     @Test
     @DisplayName("Sin candidatos -> no notifica")
     void sin_candidatos() {
-        when(ticketRepo.findEnCursoEntradaAntesDe(any())).thenReturn(List.of());
+        when(ticketRepo.findEnCursoDesdeAntesDe(any())).thenReturn(List.of());
         job.detectarAbandonados();
         verifyNoInteractions(notif);
     }
@@ -55,7 +55,7 @@ class VehiculoAbandonadoJobTest {
     @Test
     @DisplayName("Candidatos -> notifica por parqueadero con tipo correcto")
     void notifica() {
-        when(ticketRepo.findEnCursoEntradaAntesDe(any())).thenReturn(List.of(
+        when(ticketRepo.findEnCursoDesdeAntesDe(any())).thenReturn(List.of(
                 ticket(1L, "AAA111", 7L, LocalDateTime.now().minusDays(45)),
                 ticket(2L, "BBB222", 7L, LocalDateTime.now().minusDays(60))
         ));

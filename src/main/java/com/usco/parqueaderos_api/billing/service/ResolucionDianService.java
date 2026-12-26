@@ -1,15 +1,18 @@
 package com.usco.parqueaderos_api.billing.service;
 
 import com.usco.parqueaderos_api.audit.aspect.Auditable;
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
+import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import com.usco.parqueaderos_api.billing.dto.ResolucionDianDTO;
 import com.usco.parqueaderos_api.billing.entity.ResolucionDian;
 import com.usco.parqueaderos_api.billing.repository.ResolucionDianRepository;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
+import com.usco.parqueaderos_api.common.validation.MotivoValidator;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
+import com.usco.parqueaderos_api.user.service.UsuarioNombreResolver;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,40 +20,29 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static com.usco.parqueaderos_api.common.util.Buscar.porId;
+
 @Service
 @RequiredArgsConstructor
 public class ResolucionDianService {
 
     private final ResolucionDianRepository repo;
     private final ParqueaderoRepository parqueaderoRepository;
-    private final CurrentUserService currentUser;
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.usco.parqueaderos_api.user.service.UsuarioNombreResolver nombreResolver;
-
-    /** Valida que el usuario tiene acceso al parqueadero (multi-tenant + assignment). */
-    private void validarAccesoParqueadero(Parqueadero p) {
-        if (p.getEmpresa() != null) {
-            currentUser.requireEmpresa(p.getEmpresa().getId());
-        }
-        if (currentUser.isAdminParqueadero()) {
-            currentUser.requireParqueadero(p.getId());
-        }
-    }
+    private final ControlAcceso acceso;
+    private final UsuarioNombreResolver nombres;
 
     @Transactional(readOnly = true)
     public List<ResolucionDianDTO> listarPorParqueadero(Long parqueaderoId) {
-        Parqueadero p = parqueaderoRepository.findById(parqueaderoId)
-                .orElseThrow(() -> new ResourceNotFoundException("Parqueadero", parqueaderoId));
-        validarAccesoParqueadero(p);
+        Parqueadero p = porId(parqueaderoRepository, "Parqueadero", parqueaderoId);
+        acceso.exigirGestion(p);
         return repo.findNoArchivadasPorParqueadero(parqueaderoId).stream()
                 .map(this::toDTO).toList();
     }
 
     @Transactional(readOnly = true)
     public ResolucionDianDTO findPrincipal(Long parqueaderoId) {
-        Parqueadero p = parqueaderoRepository.findById(parqueaderoId)
-                .orElseThrow(() -> new ResourceNotFoundException("Parqueadero", parqueaderoId));
-        validarAccesoParqueadero(p);
+        Parqueadero p = porId(parqueaderoRepository, "Parqueadero", parqueaderoId);
+        acceso.exigirGestion(p);
         return repo.findPrincipalDeParqueadero(parqueaderoId)
                 .map(this::toDTO)
                 .orElseThrow(() -> new ResourceNotFoundException(
@@ -59,18 +51,16 @@ public class ResolucionDianService {
 
     @Transactional(readOnly = true)
     public ResolucionDianDTO findById(Long id) {
-        ResolucionDian r = repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("ResolucionDian", id));
-        validarAccesoParqueadero(r.getParqueadero());
+        ResolucionDian r = porId(repo, "ResolucionDian", id);
+        acceso.exigirGestion(r.getParqueadero());
         return toDTO(r);
     }
 
     @Transactional
     @Auditable(tabla = "resolucion_dian", accion = "CREATE")
     public ResolucionDianDTO crear(ResolucionDianDTO dto) {
-        Parqueadero p = parqueaderoRepository.findById(dto.getParqueaderoId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parqueadero", dto.getParqueaderoId()));
-        validarAccesoParqueadero(p);
+        Parqueadero p = porId(parqueaderoRepository, "Parqueadero", dto.getParqueaderoId());
+        acceso.exigirGestion(p);
         validarRango(dto.getRangoInicial(), dto.getRangoFinal());
         validarVigencia(dto.getVigenteDesde(), dto.getVigenteHasta());
 
@@ -80,20 +70,16 @@ public class ResolucionDianService {
         r.setConsecutivoActual(dto.getConsecutivoActual() != null
                 ? dto.getConsecutivoActual()
                 : Math.max(0, dto.getRangoInicial() - 1));
-        r.setCreadoPorUsuarioId(currentUser.getCurrentUserId());
+        r.setCreadoPorUsuarioId(acceso.miUsuarioId());
         r.setFechaCreacion(LocalDateTime.now());
 
         // Si es la PRIMERA del parqueadero, marcar como principal auto.
         boolean esPrimera = !repo.existsByParqueaderoIdAndArchivadaEnIsNull(p.getId());
-        if (esPrimera) {
-            r.setPrincipal(true);
-        } else {
-            r.setPrincipal(false);
-        }
+        r.setPrincipal(esPrimera);
 
         try {
             return toDTO(repo.saveAndFlush(r));
-        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+        } catch (DataIntegrityViolationException ex) {
             throw new BusinessException(
                     "Ya existe otra resolucion principal activa en este parqueadero",
                     "ERR_RESOLUCION_PRINCIPAL_DUPLICADA");
@@ -103,9 +89,8 @@ public class ResolucionDianService {
     @Transactional
     @Auditable(tabla = "resolucion_dian", accion = "UPDATE")
     public ResolucionDianDTO actualizar(Long id, ResolucionDianDTO dto) {
-        ResolucionDian r = repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("ResolucionDian", id));
-        validarAccesoParqueadero(r.getParqueadero());
+        ResolucionDian r = porId(repo, "ResolucionDian", id);
+        acceso.exigirGestion(r.getParqueadero());
         if (r.getArchivadaEn() != null) {
             throw new BusinessException(
                     "No se puede editar una resolucion archivada", "ERR_RESOLUCION_ARCHIVADA");
@@ -119,9 +104,8 @@ public class ResolucionDianService {
     @Transactional
     @Auditable(tabla = "resolucion_dian", accion = "MARCAR_PRINCIPAL")
     public ResolucionDianDTO marcarPrincipal(Long id) {
-        ResolucionDian r = repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("ResolucionDian", id));
-        validarAccesoParqueadero(r.getParqueadero());
+        ResolucionDian r = porId(repo, "ResolucionDian", id);
+        acceso.exigirGestion(r.getParqueadero());
         if (r.getArchivadaEn() != null) {
             throw new BusinessException(
                     "No se puede marcar como principal una resolucion archivada",
@@ -139,46 +123,19 @@ public class ResolucionDianService {
     @Transactional
     @Auditable(tabla = "resolucion_dian", accion = "ARCHIVAR", requiereMotivo = true)
     public ResolucionDianDTO archivar(Long id, String motivo) {
-        if (motivo == null || motivo.trim().length() < com.usco.parqueaderos_api.common.validation.MotivoValidator.DEFAULT_MIN_CHARS) {
+        if (motivo == null || motivo.trim().length() < MotivoValidator.DEFAULT_MIN_CHARS) {
             throw new BusinessException(
                     "Motivo obligatorio (min 10 chars)", "ERR_MISSING_FIELDS");
         }
-        ResolucionDian r = repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("ResolucionDian", id));
-        validarAccesoParqueadero(r.getParqueadero());
+        ResolucionDian r = porId(repo, "ResolucionDian", id);
+        acceso.exigirGestion(r.getParqueadero());
         if (r.getArchivadaEn() != null) return toDTO(r);
         // Si era la principal, des-marcar
         r.setPrincipal(false);
         r.setArchivadaEn(LocalDateTime.now());
         r.setMotivoArchivado(motivo);
-        r.setArchivadoPorUsuarioId(currentUser.getCurrentUserId());
+        r.setArchivadoPorUsuarioId(acceso.miUsuarioId());
         return toDTO(repo.save(r));
-    }
-
-    /**
-     * Obtiene la resolucion principal del parqueadero y reserva el siguiente
-     * consecutivo (auto-incrementa). Usado por AutoFacturaListener al emitir.
-     * Lock pesimista garantiza serializacion de consecutivos.
-     * Devuelve null si el parqueadero no tiene resolucion principal.
-     */
-    @Transactional
-    public ResolucionDian reservarSiguienteConsecutivo(Long parqueaderoId) {
-        return repo.findPrincipalDeParqueadero(parqueaderoId)
-                .map(r -> {
-                    ResolucionDian locked = repo.findByIdForUpdate(r.getId())
-                            .orElse(r);
-                    long siguiente = (locked.getConsecutivoActual() == null ? 0L : locked.getConsecutivoActual()) + 1;
-                    if (siguiente > locked.getRangoFinal()) {
-                        // Resolucion AGOTADA: bloquea emision en lugar de seguir contando
-                        throw new BusinessException(
-                                "La resolucion DIAN principal del parqueadero esta AGOTADA. "
-                                + "Registra una nueva y marca como principal.",
-                                "ERR_RESOLUCION_AGOTADA");
-                    }
-                    locked.setConsecutivoActual(siguiente);
-                    return repo.save(locked);
-                })
-                .orElse(null);
     }
 
     // ── Helpers ──
@@ -237,9 +194,7 @@ public class ResolucionDianService {
         dto.setPrincipal(r.getPrincipal());
         dto.setEstadoCalculado(calcularEstado(r));
         dto.setCreadoPorUsuarioId(r.getCreadoPorUsuarioId());
-        if (nombreResolver != null) {
-            dto.setCreadoPorUsuarioNombre(nombreResolver.nombreOf(r.getCreadoPorUsuarioId()));
-        }
+        dto.setCreadoPorUsuarioNombre(nombres.nombreOf(r.getCreadoPorUsuarioId()));
         dto.setFechaCreacion(r.getFechaCreacion());
         dto.setArchivadaEn(r.getArchivadaEn());
         return dto;

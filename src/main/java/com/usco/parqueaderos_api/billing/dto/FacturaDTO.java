@@ -50,6 +50,9 @@ public class FacturaDTO {
     @Size(max = 50, message = "origen max 50 caracteres")
     private String origen;
 
+    /** Prefijo y consecutivo de la resolución DIAN. Null si la factura salió sin numerar. */
+    private String numeroFactura;
+
     /** ID de la resolucion DIAN usada al emitir esta factura (snapshot). Null si no aplica. */
     private Long resolucionDianId;
     private String resolucionDianNumero;
@@ -58,13 +61,11 @@ public class FacturaDTO {
     private Long emitidoPorUsuarioId;
     private String emitidoPorUsuarioNombre;
 
-    // v49 Sprint A: snapshots inmutables al momento de emision
     private String clienteNombreSnapshot;
     private String clienteDocumentoSnapshot;
     private String placaSnapshot;
     private String emitidoPorNombreSnapshot;
 
-    // v49 Fase 7: cross-field validations
     @com.fasterxml.jackson.annotation.JsonIgnore
     @jakarta.validation.constraints.AssertTrue(message = "Si hay ivaMonto, baseImponible + ivaMonto debe igualar valorTotal (tolerancia 0.01)")
     public boolean isIvaConsistente() {

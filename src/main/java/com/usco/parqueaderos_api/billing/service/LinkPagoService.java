@@ -1,16 +1,15 @@
 package com.usco.parqueaderos_api.billing.service;
 
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
 import com.usco.parqueaderos_api.billing.entity.Factura;
-import com.usco.parqueaderos_api.billing.repository.FacturaRepository;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
-import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -27,49 +26,33 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class LinkPagoService {
 
-    private final FacturaRepository facturaRepository;
-    private final CurrentUserService currentUser;
+    private final FacturaService facturas;
 
     @Value("${app.pago.base-url:https://stub.pagos.local/checkout}")
     private String baseUrlStub;
 
     @Transactional(readOnly = true)
-    public LinkPagoResponse generar(Long facturaId, Double montoSolicitado) {
-        Factura f = facturaRepository.findById(facturaId)
-                .orElseThrow(() -> new ResourceNotFoundException("Factura", facturaId));
-        if (!currentUser.isSuperAdmin()) {
-            if (currentUser.isAdmin()) {
-                if (f.getParqueadero() != null && f.getParqueadero().getEmpresa() != null) {
-                    currentUser.requireEmpresa(f.getParqueadero().getEmpresa().getId());
-                }
-            } else {
-                Long personaId = f.getVehiculo() != null && f.getVehiculo().getPersona() != null
-                        ? f.getVehiculo().getPersona().getId() : null;
-                currentUser.requireOwnerOrAnyAdmin(personaId);
-            }
-        }
-        if ("PAGADA".equals(f.getEstado()) || "ANULADA".equals(f.getEstado())) {
-            throw new BusinessException(
-                    "La factura no requiere pago (estado=" + f.getEstado() + ")",
+    public LinkPagoResponse generar(Long facturaId, double monto) {
+        Factura factura = facturas.legible(facturaId);
+        if (!Factura.PENDIENTE.equals(factura.getEstado())) {
+            throw new BusinessException("La factura no requiere pago (estado=" + factura.getEstado() + ")",
                     "ERR_INVOICE_NOT_PAYABLE");
         }
-        if (montoSolicitado == null || montoSolicitado <= 0) {
-            throw new BusinessException("monto > 0 obligatorio", "ERR_INVALID_AMOUNT");
-        }
-        if (montoSolicitado > f.getValorTotal() + 0.01) {
-            throw new BusinessException(
-                    "monto " + montoSolicitado + " excede el valor de la factura " + f.getValorTotal(),
+        if (monto <= 0) throw new BusinessException("monto > 0 obligatorio", "ERR_INVALID_AMOUNT");
+        if (monto > factura.getValorTotal() + Factura.TOLERANCIA) {
+            throw new BusinessException("monto " + monto + " excede el valor de la factura " + factura.getValorTotal(),
                     "ERR_INVALID_AMOUNT");
         }
-        // RBAC: USER pago de sus propias facturas; ADMIN cualquiera de su empresa
-        String referencia = "PARQ-" + facturaId + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        String url = baseUrlStub + "?ref=" + referencia + "&monto=" + montoSolicitado;
-        return new LinkPagoResponse(referencia, url, "STUB", "Integrar proveedor real (Wompi/PSE) en webhook");
+        String referencia = "PARQ-" + facturaId + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        return new LinkPagoResponse(referencia, baseUrlStub + "?ref=" + referencia + "&monto=" + monto,
+                "STUB", "Integrar proveedor real (Wompi/PSE) en webhook");
     }
 
     @Data
     public static class LinkPagoRequest {
+        @NotNull(message = "facturaId es obligatorio")
         private Long facturaId;
+        @NotNull(message = "monto es obligatorio")
         private Double monto;
     }
 

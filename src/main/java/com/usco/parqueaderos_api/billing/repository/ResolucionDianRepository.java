@@ -21,7 +21,7 @@ public interface ResolucionDianRepository extends JpaRepository<ResolucionDian, 
            "ORDER BY r.vigenteDesde DESC")
     List<ResolucionDian> findNoArchivadasPorParqueadero(@Param("parqueaderoId") Long parqueaderoId);
 
-    /** La marcada como principal del parqueadero (la que usa AutoFacturaListener). */
+    /** La marcada como principal del parqueadero. */
     @Query("SELECT r FROM ResolucionDian r " +
            "WHERE r.parqueadero.id = :parqueaderoId " +
            "  AND r.principal = TRUE AND r.archivadaEn IS NULL")
@@ -33,10 +33,11 @@ public interface ResolucionDianRepository extends JpaRepository<ResolucionDian, 
            "WHERE r.parqueadero.id = :parqueaderoId AND r.principal = TRUE")
     int desactivarPrincipalDeParqueadero(@Param("parqueaderoId") Long parqueaderoId);
 
-    /** Lock pesimista para auto-incrementar consecutivo de forma serial. */
+    /** La principal, bloqueada: dos facturas a la vez nunca toman el mismo número. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT r FROM ResolucionDian r WHERE r.id = :id")
-    Optional<ResolucionDian> findByIdForUpdate(@Param("id") Long id);
+    @Query("SELECT r FROM ResolucionDian r " +
+           "WHERE r.parqueadero.id = :parqueaderoId AND r.principal = TRUE AND r.archivadaEn IS NULL")
+    Optional<ResolucionDian> findPrincipalForUpdate(@Param("parqueaderoId") Long parqueaderoId);
 
     /** Saber si un parqueadero ya tiene alguna resolucion (para alertar primera vez). */
     boolean existsByParqueaderoIdAndArchivadaEnIsNull(Long parqueaderoId);

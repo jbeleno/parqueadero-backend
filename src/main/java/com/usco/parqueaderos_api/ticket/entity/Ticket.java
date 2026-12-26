@@ -21,6 +21,10 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class Ticket extends BaseEntity {
 
+    public static final String EN_CURSO = "EN_CURSO";
+    public static final String CERRADO = "CERRADO";
+    public static final String ANULADO = "ANULADO";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -105,9 +109,7 @@ public class Ticket extends BaseEntity {
     @Column(name = "tarifa_cubre_snapshot")
     private Integer tarifaCubreSnapshot;
 
-    // v49 Sprint A: snapshots de historicidad — preservan datos legibles del
-    // momento del evento, evitan que reportes muestren al dueño/operador
-    // actual cuando algo cambia tras la creacion del ticket.
+    // Datos del momento, para que un reporte viejo no cambie cuando cambia la persona, la tarifa o el punto.
     @Column(name = "placa_snapshot", length = 20)
     private String placaSnapshot;
     @Column(name = "dueno_nombre_snapshot", length = 200)
@@ -125,9 +127,55 @@ public class Ticket extends BaseEntity {
     @Column(name = "operador_salida_nombre_snapshot", length = 200)
     private String operadorSalidaNombreSnapshot;
 
-    // v49 Fase 5 (completar): observaciones + estado FK
-    @jakarta.persistence.Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String observaciones;
-    @jakarta.persistence.Column(name = "estado_ticket_id")
+    @Column(name = "estado_ticket_id")
     private Long estadoTicketId;
+
+    /** Entrada recién registrada. Copia la tarifa y los nombres de hoy: el cobro y los reportes salen de esa copia. */
+    public static Ticket abrir(PuntoParqueo punto, Vehiculo vehiculo, Tarifa tarifa, Long operadorId, String operador) {
+        Ticket ticket = new Ticket();
+        ticket.parqueadero = tarifa.getParqueadero();
+        ticket.puntoParqueo = punto;
+        ticket.vehiculo = vehiculo;
+        ticket.tarifa = tarifa;
+        ticket.fechaHoraEntrada = LocalDateTime.now();
+        ticket.estado = EN_CURSO;
+        ticket.creadoPorUsuarioId = operadorId;
+        ticket.operadorEntradaNombreSnapshot = operador;
+        ticket.tarifaValorSnapshot = tarifa.getValor();
+        ticket.tarifaUnidadSnapshot = tarifa.getUnidad();
+        ticket.tarifaMinimoSnapshot = tarifa.getValorMinimo();
+        ticket.tarifaGraciaSnapshot = tarifa.getMinutosGracia();
+        ticket.tarifaCubreSnapshot = tarifa.getMinutosCubiertosPorMinimo();
+        ticket.tarifaNombreSnapshot = tarifa.getNombre();
+        ticket.puntoParqueoNombreSnapshot = punto.getNombre();
+        ticket.placaSnapshot = vehiculo.getPlaca();
+        ticket.tipoVehiculoSnapshot = vehiculo.getTipoVehiculo().getNombre();
+        if (vehiculo.getPersona() != null) {
+            ticket.duenoNombreSnapshot = vehiculo.getPersona().nombreCompleto();
+            ticket.duenoDocumentoSnapshot = vehiculo.getPersona().getNumeroDocumento();
+        }
+        return ticket;
+    }
+
+    public void cerrar(LocalDateTime salida, double monto, Long suscripcion, Long operadorId, String operador) {
+        estado = CERRADO;
+        fechaHoraSalida = salida;
+        montoCalculado = monto;
+        suscripcionId = suscripcion;
+        cerradoPorUsuarioId = operadorId;
+        operadorSalidaNombreSnapshot = operador;
+    }
+
+    public void anular(String motivo, Long operadorId) {
+        estado = ANULADO;
+        motivoAnulacion = motivo;
+        anuladoEn = LocalDateTime.now();
+        anuladoPorUsuarioId = operadorId;
+    }
+
+    public boolean enCurso() {
+        return EN_CURSO.equals(estado);
+    }
 }
