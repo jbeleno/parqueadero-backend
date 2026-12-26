@@ -1,7 +1,5 @@
 # Parqueaderos API
 
-[![CI](https://github.com/jbeleno/parqueadero-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/jbeleno/parqueadero-backend/actions/workflows/ci.yml)
-
 API REST para administrar parqueaderos: ocupación en tiempo real por WebSocket, tickets (manuales o por lectura de
 placa), tarifas, facturación, caja y reportes. Proyecto académico de las pasantías en la Universidad Surcolombiana.
 
@@ -96,7 +94,7 @@ set -a; . ./.env; set +a
 ./mvnw verify
 ```
 
-`verify` comprueba además el estilo y la cobertura mínima, como el CI. Las del lector de placas van aparte y necesitan
+`verify` comprueba además el estilo y la cobertura mínima. Las del lector de placas van aparte y necesitan
 [uv](https://docs.astral.sh/uv/):
 
 ```bash
@@ -104,6 +102,9 @@ cd ocr
 uv run --no-project --python 3.11 --with fastapi --with httpx2 --with python-multipart --with numpy \
        --with opencv-python-headless --with pytest pytest -q
 ```
+
+El CI hace todo esto y construye la imagen, pero solo cuando se lanza a mano: en GitHub, *Actions* → *CI* →
+*Run workflow*. Antes de subir un cambio, pasa las pruebas en local.
 
 ## Estructura
 
