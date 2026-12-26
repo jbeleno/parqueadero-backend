@@ -1,8 +1,30 @@
 package com.usco.parqueaderos_api.catalog.empresa.controller;
 
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
-import com.usco.parqueaderos_api.catalog.empresa.entity.*;
-import com.usco.parqueaderos_api.catalog.empresa.repository.*;
+import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
+import com.usco.parqueaderos_api.catalog.empresa.entity.EmpresaMetodoPago;
+import com.usco.parqueaderos_api.catalog.empresa.entity.EstadoCaja;
+import com.usco.parqueaderos_api.catalog.empresa.entity.EstadoFactura;
+import com.usco.parqueaderos_api.catalog.empresa.entity.EstadoPago;
+import com.usco.parqueaderos_api.catalog.empresa.entity.EstadoSuscripcion;
+import com.usco.parqueaderos_api.catalog.empresa.entity.EstadoTicket;
+import com.usco.parqueaderos_api.catalog.empresa.entity.OpcionEmpresa;
+import com.usco.parqueaderos_api.catalog.empresa.entity.OrigenFactura;
+import com.usco.parqueaderos_api.catalog.empresa.entity.TipoDescuentoConvenio;
+import com.usco.parqueaderos_api.catalog.empresa.entity.TipoMovimientoCaja;
+import com.usco.parqueaderos_api.catalog.empresa.entity.TipoMovimientoSaldo;
+import com.usco.parqueaderos_api.catalog.empresa.entity.TipoResolucionDian;
+import com.usco.parqueaderos_api.catalog.empresa.repository.EmpresaMetodoPagoRepository;
+import com.usco.parqueaderos_api.catalog.empresa.repository.EstadoCajaRepository;
+import com.usco.parqueaderos_api.catalog.empresa.repository.EstadoFacturaRepository;
+import com.usco.parqueaderos_api.catalog.empresa.repository.EstadoPagoRepository;
+import com.usco.parqueaderos_api.catalog.empresa.repository.EstadoSuscripcionRepository;
+import com.usco.parqueaderos_api.catalog.empresa.repository.EstadoTicketRepository;
+import com.usco.parqueaderos_api.catalog.empresa.repository.OpcionEmpresaRepository;
+import com.usco.parqueaderos_api.catalog.empresa.repository.OrigenFacturaRepository;
+import com.usco.parqueaderos_api.catalog.empresa.repository.TipoDescuentoConvenioRepository;
+import com.usco.parqueaderos_api.catalog.empresa.repository.TipoMovimientoCajaRepository;
+import com.usco.parqueaderos_api.catalog.empresa.repository.TipoMovimientoSaldoRepository;
+import com.usco.parqueaderos_api.catalog.empresa.repository.TipoResolucionDianRepository;
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -13,10 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/**
- * Lectura de catalogos POR EMPRESA. v49 Fase 2.
- * El alcance lo determina el JWT del usuario (su empresa_id).
- */
+/** Los catálogos propios de la empresa de quien pregunta. */
 @RestController
 @RequestMapping("/api/catalogos/empresa")
 @RequiredArgsConstructor
@@ -33,87 +52,68 @@ public class CatalogoEmpresaController {
     private final TipoDescuentoConvenioRepository tipoDescuentoConvenioRepo;
     private final OrigenFacturaRepository origenFacturaRepo;
     private final TipoResolucionDianRepository tipoResolucionDianRepo;
-    private final CurrentUserService currentUser;
-
-    private Long empresaIdOrFail() {
-        return currentUser.getCurrentEmpresaId().orElseThrow(
-                () -> new AccessDeniedException("Usuario sin empresa asociada"));
-    }
+    private final ControlAcceso acceso;
 
     @GetMapping("/metodos-pago")
     public ResponseEntity<ApiResponse<List<EmpresaMetodoPago>>> metodosPago() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                metodoPagoRepo.findByEmpresaIdAndActivoTrueOrderByOrdenDisplayAsc(empresaIdOrFail()),
-                "Metodos de pago"));
+        return opciones(metodoPagoRepo, "Metodos de pago");
     }
 
     @GetMapping("/estados-ticket")
     public ResponseEntity<ApiResponse<List<EstadoTicket>>> estadosTicket() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                estadoTicketRepo.findByEmpresaIdAndActivoTrueOrderByOrdenDisplayAsc(empresaIdOrFail()),
-                "Estados de ticket"));
+        return opciones(estadoTicketRepo, "Estados de ticket");
     }
 
     @GetMapping("/estados-factura")
     public ResponseEntity<ApiResponse<List<EstadoFactura>>> estadosFactura() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                estadoFacturaRepo.findByEmpresaIdAndActivoTrueOrderByOrdenDisplayAsc(empresaIdOrFail()),
-                "Estados de factura"));
+        return opciones(estadoFacturaRepo, "Estados de factura");
     }
 
     @GetMapping("/estados-pago")
     public ResponseEntity<ApiResponse<List<EstadoPago>>> estadosPago() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                estadoPagoRepo.findByEmpresaIdAndActivoTrueOrderByOrdenDisplayAsc(empresaIdOrFail()),
-                "Estados de pago"));
+        return opciones(estadoPagoRepo, "Estados de pago");
     }
 
     @GetMapping("/estados-suscripcion")
     public ResponseEntity<ApiResponse<List<EstadoSuscripcion>>> estadosSuscripcion() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                estadoSuscripcionRepo.findByEmpresaIdAndActivoTrueOrderByOrdenDisplayAsc(empresaIdOrFail()),
-                "Estados de suscripcion"));
+        return opciones(estadoSuscripcionRepo, "Estados de suscripcion");
     }
 
     @GetMapping("/estados-caja")
     public ResponseEntity<ApiResponse<List<EstadoCaja>>> estadosCaja() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                estadoCajaRepo.findByEmpresaIdAndActivoTrueOrderByOrdenDisplayAsc(empresaIdOrFail()),
-                "Estados de caja"));
+        return opciones(estadoCajaRepo, "Estados de caja");
     }
 
     @GetMapping("/tipos-movimiento-caja")
     public ResponseEntity<ApiResponse<List<TipoMovimientoCaja>>> tiposMovCaja() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                tipoMovimientoCajaRepo.findByEmpresaIdAndActivoTrueOrderByOrdenDisplayAsc(empresaIdOrFail()),
-                "Tipos de movimiento de caja"));
+        return opciones(tipoMovimientoCajaRepo, "Tipos de movimiento de caja");
     }
 
     @GetMapping("/tipos-movimiento-saldo")
     public ResponseEntity<ApiResponse<List<TipoMovimientoSaldo>>> tiposMovSaldo() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                tipoMovimientoSaldoRepo.findByEmpresaIdAndActivoTrueOrderByOrdenDisplayAsc(empresaIdOrFail()),
-                "Tipos de movimiento de saldo"));
+        return opciones(tipoMovimientoSaldoRepo, "Tipos de movimiento de saldo");
     }
 
     @GetMapping("/tipos-descuento-convenio")
     public ResponseEntity<ApiResponse<List<TipoDescuentoConvenio>>> tiposDescConvenio() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                tipoDescuentoConvenioRepo.findByEmpresaIdAndActivoTrueOrderByOrdenDisplayAsc(empresaIdOrFail()),
-                "Tipos de descuento de convenio"));
+        return opciones(tipoDescuentoConvenioRepo, "Tipos de descuento de convenio");
     }
 
     @GetMapping("/origenes-factura")
     public ResponseEntity<ApiResponse<List<OrigenFactura>>> origenesFactura() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                origenFacturaRepo.findByEmpresaIdAndActivoTrueOrderByOrdenDisplayAsc(empresaIdOrFail()),
-                "Origenes de factura"));
+        return opciones(origenFacturaRepo, "Origenes de factura");
     }
 
     @GetMapping("/tipos-resolucion-dian")
     public ResponseEntity<ApiResponse<List<TipoResolucionDian>>> tiposResolucionDian() {
+        return opciones(tipoResolucionDianRepo, "Tipos de resolucion DIAN");
+    }
+
+    private <T extends OpcionEmpresa> ResponseEntity<ApiResponse<List<T>>> opciones(
+            OpcionEmpresaRepository<T> repositorio, String mensaje) {
+        Long empresaId = acceso.miEmpresaId();
+        if (empresaId == null) throw new AccessDeniedException("Usuario sin empresa asociada");
         return ResponseEntity.ok(ApiResponse.ok(
-                tipoResolucionDianRepo.findByEmpresaIdAndActivoTrueOrderByOrdenDisplayAsc(empresaIdOrFail()),
-                "Tipos de resolucion DIAN"));
+                repositorio.findByEmpresaIdAndActivoTrueOrderByOrdenDisplayAsc(empresaId), mensaje));
     }
 }

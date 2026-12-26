@@ -1,53 +1,19 @@
 package com.usco.parqueaderos_api.catalog.empresa.entity;
 
-import com.usco.parqueaderos_api.common.entity.BaseEntity;
-import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import lombok.Getter;
+import lombok.Setter;
 
-/**
- * Catalogo gestionado por ADMIN de cada empresa. v49 Fase 2.
- */
 @Entity
-@Table(name = "tipo_movimiento_caja", uniqueConstraints = {
-    @UniqueConstraint(name = "uq_tipomovimientocaja", columnNames = {"empresa_id", "codigo"})
-})
-@Data
-@EqualsAndHashCode(callSuper = false)
-@NoArgsConstructor
-@AllArgsConstructor
-public class TipoMovimientoCaja extends BaseEntity {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @Column(name = "empresa_id", nullable = false)
-    private Long empresaId;
-
-    @Column(nullable = false, length = 50)
-    private String codigo;
-
-    @Column(nullable = false, length = 100)
-    private String nombre;
-
-    @Column(columnDefinition = "TEXT")
-    private String descripcion;
-
-    @Column(name = "color_hex", length = 9)
-    private String colorHex;
-
-    @Column(length = 50)
-    private String icono;
-
-    @Column(name = "orden_display")
-    private Integer ordenDisplay;
+@Table(name = "tipo_movimiento_caja", uniqueConstraints =
+        @UniqueConstraint(name = "uq_tipomovimientocaja", columnNames = {"empresa_id", "codigo"}))
+@Getter
+@Setter
+public class TipoMovimientoCaja extends OpcionEmpresa {
 
     @Column(name = "es_ingreso", nullable = false)
     private Boolean esIngreso = true;
-
-    @Column(nullable = false)
-    private Boolean activo = true;
 }
