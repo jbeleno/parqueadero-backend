@@ -85,4 +85,8 @@ public class PuntoParqueo extends BaseEntity {
     private Boolean cercaDeAcceso;
     @jakarta.persistence.Column(name = "para_discapacitados")
     private Boolean paraDiscapacitados;
+
+    public Parqueadero parqueadero() {
+        return subSeccion == null ? null : subSeccion.parqueadero();
+    }
 }

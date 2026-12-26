@@ -1,32 +1,33 @@
 package com.usco.parqueaderos_api.parking.service;
 
-import com.usco.parqueaderos_api.catalog.entity.Estado;
-import com.usco.parqueaderos_api.catalog.entity.TipoParqueadero;
+import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import com.usco.parqueaderos_api.catalog.repository.EstadoRepository;
 import com.usco.parqueaderos_api.catalog.repository.TipoParqueaderoRepository;
-import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
-import com.usco.parqueaderos_api.location.entity.Ciudad;
 import com.usco.parqueaderos_api.location.repository.CiudadRepository;
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
 import com.usco.parqueaderos_api.parking.dto.DisponibilidadDTO;
 import com.usco.parqueaderos_api.parking.dto.ParqueaderoDTO;
-import com.usco.parqueaderos_api.parking.entity.Empresa;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.repository.EmpresaRepository;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
+
+import static com.usco.parqueaderos_api.auth.acceso.Alcance.EMPRESA;
+import static com.usco.parqueaderos_api.auth.acceso.Alcance.PROPIO;
+import static com.usco.parqueaderos_api.common.util.Buscar.porId;
 
 @Service
 @RequiredArgsConstructor
 public class ParqueaderoService {
+
+    private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
     private final ParqueaderoRepository parqueaderoRepository;
     private final CiudadRepository ciudadRepository;
@@ -34,168 +35,99 @@ public class ParqueaderoService {
     private final TipoParqueaderoRepository tipoParqueaderoRepository;
     private final EstadoRepository estadoRepository;
     private final DisponibilidadService disponibilidadService;
-    private final CurrentUserService currentUser;
+    private final ControlAcceso acceso;
 
     @Transactional(readOnly = true)
     public List<ParqueaderoDTO> findAll() {
-        List<Parqueadero> base;
-        if (currentUser.isSuperAdmin()) {
-            base = parqueaderoRepository.findAll();
-        } else if (currentUser.isAdminParqueadero() || currentUser.isOperarioCaja()) {
-            List<Long> parqIds = currentUser.getParqueaderoIds();
-            if (parqIds.isEmpty()) return Collections.emptyList();
-            base = parqueaderoRepository.findByIdIn(parqIds);
-        } else {
-            Long empresaId = currentUser.getCurrentEmpresaId().orElse(null);
-            if (empresaId == null) return Collections.emptyList();
-            base = parqueaderoRepository.findByEmpresaId(empresaId);
+        return toDTOs(parqueaderoRepository.findAll(acceso.<Parqueadero>visibles(""), Sort.by("id")));
+    }
+
+    /** Dónde puede reservar quien pregunta: los de la empresa «Público» y los de la suya. */
+    @Transactional(readOnly = true)
+    public List<ParqueaderoDTO> findPublicos() {
+        if (acceso.alcance() == PROPIO || acceso.alcance() == EMPRESA) {
+            return toDTOs(parqueaderoRepository.findPublicosYDeMiEmpresa(acceso.miEmpresaId()));
         }
-        return base.stream().map(this::toDTO).collect(Collectors.toList());
+        return findAll();
     }
 
     @Transactional(readOnly = true)
     public ParqueaderoDTO findById(Long id) {
-        Parqueadero p = parqueaderoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Parqueadero", id));
-        if (p.getEmpresa() != null) {
-            currentUser.requireEmpresa(p.getEmpresa().getId());
-        }
-        if (currentUser.isAdminParqueadero() || currentUser.isOperarioCaja()) {
-            currentUser.requireParqueadero(id);
-        }
-        return toDTO(p);
-    }
-
-    /**
-     * Devuelve parqueaderos accesibles para el usuario actual sin restriccion
-     * estricta de empresa: los publicos (empresa "Público") + los de la empresa
-     * propia. Accesible para CUALQUIER usuario autenticado, incluyendo USER.
-     * Pensado para que el USER vea opciones donde puede reservar.
-     */
-    @Transactional(readOnly = true)
-    public List<ParqueaderoDTO> findPublicos() {
-        List<Parqueadero> base;
-        if (currentUser.isSuperAdmin()) {
-            base = parqueaderoRepository.findAll();
-        } else if (currentUser.isAdminParqueadero() || currentUser.isOperarioCaja()) {
-            List<Long> parqIds = currentUser.getParqueaderoIds();
-            if (parqIds.isEmpty()) return Collections.emptyList();
-            base = parqueaderoRepository.findByIdIn(parqIds);
-        } else {
-            Long empresaId = currentUser.getCurrentEmpresaId().orElse(null);
-            base = parqueaderoRepository.findPublicosYDeMiEmpresa(empresaId);
-        }
-        return base.stream().map(this::toDTO).collect(Collectors.toList());
+        Parqueadero parqueadero = porId(parqueaderoRepository, "Parqueadero", id);
+        acceso.exigirLectura(parqueadero);
+        return toDTO(parqueadero);
     }
 
     @Transactional
     public ParqueaderoDTO save(ParqueaderoDTO dto) {
-        Parqueadero entity = toEntity(dto);
-        return toDTO(parqueaderoRepository.save(entity));
+        return guardar(new Parqueadero(), dto);
     }
 
     @Transactional
     public ParqueaderoDTO update(Long id, ParqueaderoDTO dto) {
-        Parqueadero existing = parqueaderoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Parqueadero", id));
-        existing.setNombre(dto.getNombre());
-        existing.setDireccion(dto.getDireccion());
-        existing.setTelefono(dto.getTelefono());
-        existing.setLatitud(dto.getLatitud());
-        existing.setLongitud(dto.getLongitud());
-        existing.setAltitud(dto.getAltitud());
-        existing.setNumeroPuntosParqueo(dto.getNumeroPuntosParqueo());
-        existing.setZonaHoraria(dto.getZonaHoraria());
-        existing.setTiempoGraciaMinutos(dto.getTiempoGraciaMinutos());
-        existing.setModoCobro(dto.getModoCobro());
-        if (currentUser.isPersonalParqueadero()) {
-            currentUser.requireParqueadero(id);
-            Long empresaActual = existing.getEmpresa() != null ? existing.getEmpresa().getId() : null;
-            if (empresaActual != null) currentUser.requireEmpresa(empresaActual);
-            if (dto.getEmpresaId() != null) currentUser.requireEmpresa(dto.getEmpresaId());
-        }
-        if (dto.getHoraInicio() != null) existing.setHoraInicio(LocalTime.parse(dto.getHoraInicio()));
-        if (dto.getHoraFin() != null) existing.setHoraFin(LocalTime.parse(dto.getHoraFin()));
-        if (dto.getCiudadId() != null) existing.setCiudad(findCiudad(dto.getCiudadId()));
-        if (dto.getEmpresaId() != null) existing.setEmpresa(findEmpresa(dto.getEmpresaId()));
-        if (dto.getTipoParqueaderoId() != null) existing.setTipoParqueadero(findTipoParqueadero(dto.getTipoParqueaderoId()));
-        if (dto.getEstadoId() != null) existing.setEstado(findEstado(dto.getEstadoId()));
-        return toDTO(parqueaderoRepository.save(existing));
+        Parqueadero parqueadero = porId(parqueaderoRepository, "Parqueadero", id);
+        acceso.exigirGestion(parqueadero);
+        return guardar(parqueadero, dto);
     }
 
-    /** Soft-delete: cambia el estado a ARCHIVADO */
-    @Transactional
-    public void archivar(Long id) {
-        Parqueadero existing = parqueaderoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Parqueadero", id));
-        Estado archivado = estadoRepository.findByNombreIgnoreCase("ARCHIVADO")
-                .orElseThrow(() -> new ResourceNotFoundException("Estado ARCHIVADO no encontrado"));
-        existing.setEstado(archivado);
-        parqueaderoRepository.save(existing);
+    private ParqueaderoDTO guardar(Parqueadero parqueadero, ParqueaderoDTO dto) {
+        acceso.exigirEmpresa(dto.getEmpresaId());
+        parqueadero.setNombre(dto.getNombre());
+        parqueadero.setDireccion(dto.getDireccion());
+        parqueadero.setTelefono(dto.getTelefono());
+        parqueadero.setLatitud(dto.getLatitud());
+        parqueadero.setLongitud(dto.getLongitud());
+        parqueadero.setAltitud(dto.getAltitud());
+        parqueadero.setNumeroPuntosParqueo(dto.getNumeroPuntosParqueo());
+        parqueadero.setZonaHoraria(dto.getZonaHoraria());
+        parqueadero.setTiempoGraciaMinutos(dto.getTiempoGraciaMinutos());
+        parqueadero.setModoCobro(dto.getModoCobro());
+        if (dto.getHoraInicio() != null) parqueadero.setHoraInicio(LocalTime.parse(dto.getHoraInicio()));
+        if (dto.getHoraFin() != null) parqueadero.setHoraFin(LocalTime.parse(dto.getHoraFin()));
+        parqueadero.setCiudad(porId(ciudadRepository, "Ciudad", dto.getCiudadId()));
+        parqueadero.setEmpresa(porId(empresaRepository, "Empresa", dto.getEmpresaId()));
+        parqueadero.setTipoParqueadero(porId(tipoParqueaderoRepository, "TipoParqueadero", dto.getTipoParqueaderoId()));
+        parqueadero.setEstado(porId(estadoRepository, "Estado", dto.getEstadoId()));
+        return toDTO(parqueaderoRepository.save(parqueadero));
     }
 
-    public ParqueaderoDTO toDTO(Parqueadero e) {
+    private ParqueaderoDTO toDTO(Parqueadero parqueadero) {
+        return toDTOs(List.of(parqueadero)).getFirst();
+    }
+
+    private List<ParqueaderoDTO> toDTOs(List<Parqueadero> parqueaderos) {
+        Map<Long, DisponibilidadDTO> disponibilidad = disponibilidadService.calcular(
+                parqueaderos.stream().map(Parqueadero::getId).toList());
+        return parqueaderos.stream().map(p -> toDTO(p, disponibilidad.get(p.getId()))).toList();
+    }
+
+    private static ParqueaderoDTO toDTO(Parqueadero parqueadero, DisponibilidadDTO disponibilidad) {
         ParqueaderoDTO dto = new ParqueaderoDTO();
-        dto.setId(e.getId());
-        dto.setNombre(e.getNombre());
-        dto.setDireccion(e.getDireccion());
-        dto.setTelefono(e.getTelefono());
-        dto.setLatitud(e.getLatitud());
-        dto.setLongitud(e.getLongitud());
-        dto.setAltitud(e.getAltitud());
-        dto.setNumeroPuntosParqueo(e.getNumeroPuntosParqueo());
-        dto.setZonaHoraria(e.getZonaHoraria());
-        dto.setTiempoGraciaMinutos(e.getTiempoGraciaMinutos());
-        dto.setModoCobro(e.getModoCobro());
-        if (e.getHoraInicio() != null) dto.setHoraInicio(e.getHoraInicio().format(DateTimeFormatter.ofPattern("HH:mm")));
-        if (e.getHoraFin() != null) dto.setHoraFin(e.getHoraFin().format(DateTimeFormatter.ofPattern("HH:mm")));
-        if (e.getCiudad() != null) { dto.setCiudadId(e.getCiudad().getId()); dto.setCiudadNombre(e.getCiudad().getNombre()); }
-        if (e.getEmpresa() != null) { dto.setEmpresaId(e.getEmpresa().getId()); dto.setEmpresaNombre(e.getEmpresa().getNombre()); }
-        if (e.getTipoParqueadero() != null) { dto.setTipoParqueaderoId(e.getTipoParqueadero().getId()); dto.setTipoParqueaderoNombre(e.getTipoParqueadero().getNombre()); }
-        if (e.getEstado() != null) { dto.setEstadoId(e.getEstado().getId()); dto.setEstadoNombre(e.getEstado().getNombre()); }
-        try {
-            DisponibilidadDTO disp = disponibilidadService.calcular(e.getId());
-            dto.setTotalPuntos(disp.getTotal());
-            dto.setPuntosDisponibles(disp.getDisponibles());
-            dto.setPuntosOcupados(disp.getOcupados());
-            dto.setPuntosReservados(disp.getReservados());
-        } catch (Exception ignored) {
-            // Si no se puede calcular, dejar nulos
-        }
+        dto.setId(parqueadero.getId());
+        dto.setNombre(parqueadero.getNombre());
+        dto.setDireccion(parqueadero.getDireccion());
+        dto.setTelefono(parqueadero.getTelefono());
+        dto.setLatitud(parqueadero.getLatitud());
+        dto.setLongitud(parqueadero.getLongitud());
+        dto.setAltitud(parqueadero.getAltitud());
+        dto.setNumeroPuntosParqueo(parqueadero.getNumeroPuntosParqueo());
+        dto.setZonaHoraria(parqueadero.getZonaHoraria());
+        dto.setTiempoGraciaMinutos(parqueadero.getTiempoGraciaMinutos());
+        dto.setModoCobro(parqueadero.getModoCobro());
+        if (parqueadero.getHoraInicio() != null) dto.setHoraInicio(parqueadero.getHoraInicio().format(HORA));
+        if (parqueadero.getHoraFin() != null) dto.setHoraFin(parqueadero.getHoraFin().format(HORA));
+        dto.setCiudadId(parqueadero.getCiudad().getId());
+        dto.setCiudadNombre(parqueadero.getCiudad().getNombre());
+        dto.setEmpresaId(parqueadero.getEmpresa().getId());
+        dto.setEmpresaNombre(parqueadero.getEmpresa().getNombre());
+        dto.setTipoParqueaderoId(parqueadero.getTipoParqueadero().getId());
+        dto.setTipoParqueaderoNombre(parqueadero.getTipoParqueadero().getNombre());
+        dto.setEstadoId(parqueadero.getEstado().getId());
+        dto.setEstadoNombre(parqueadero.getEstado().getNombre());
+        dto.setTotalPuntos(disponibilidad.getTotal());
+        dto.setPuntosDisponibles(disponibilidad.getDisponibles());
+        dto.setPuntosOcupados(disponibilidad.getOcupados());
+        dto.setPuntosReservados(disponibilidad.getReservados());
         return dto;
-    }
-
-    private Parqueadero toEntity(ParqueaderoDTO dto) {
-        Parqueadero e = new Parqueadero();
-        e.setNombre(dto.getNombre());
-        e.setDireccion(dto.getDireccion());
-        e.setTelefono(dto.getTelefono());
-        e.setLatitud(dto.getLatitud());
-        e.setLongitud(dto.getLongitud());
-        e.setAltitud(dto.getAltitud());
-        e.setNumeroPuntosParqueo(dto.getNumeroPuntosParqueo());
-        e.setZonaHoraria(dto.getZonaHoraria());
-        e.setTiempoGraciaMinutos(dto.getTiempoGraciaMinutos());
-        e.setModoCobro(dto.getModoCobro());
-        if (dto.getHoraInicio() != null) e.setHoraInicio(LocalTime.parse(dto.getHoraInicio()));
-        if (dto.getHoraFin() != null) e.setHoraFin(LocalTime.parse(dto.getHoraFin()));
-        if (dto.getCiudadId() != null) e.setCiudad(findCiudad(dto.getCiudadId()));
-        if (dto.getEmpresaId() != null) e.setEmpresa(findEmpresa(dto.getEmpresaId()));
-        if (dto.getTipoParqueaderoId() != null) e.setTipoParqueadero(findTipoParqueadero(dto.getTipoParqueaderoId()));
-        if (dto.getEstadoId() != null) e.setEstado(findEstado(dto.getEstadoId()));
-        return e;
-    }
-
-    private Ciudad findCiudad(Long id) {
-        return ciudadRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Ciudad", id));
-    }
-    private Empresa findEmpresa(Long id) {
-        return empresaRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Empresa", id));
-    }
-    private TipoParqueadero findTipoParqueadero(Long id) {
-        return tipoParqueaderoRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("TipoParqueadero", id));
-    }
-    private Estado findEstado(Long id) {
-        return estadoRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Estado", id));
     }
 }

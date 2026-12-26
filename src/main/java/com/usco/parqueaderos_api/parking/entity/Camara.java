@@ -105,4 +105,8 @@ public class Camara extends BaseEntity {
     private String passwordAccesoCifrado;
     @jakarta.persistence.Column(columnDefinition = "TEXT")
     private String observaciones;
+
+    public Parqueadero parqueadero() {
+        return nivel == null ? null : nivel.getParqueadero();
+    }
 }

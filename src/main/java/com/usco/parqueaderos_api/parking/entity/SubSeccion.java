@@ -59,4 +59,8 @@ public class SubSeccion extends BaseEntity {
 
     @jakarta.persistence.Column(name = "archivado_por_usuario_id")
     private Long archivadoPorUsuarioId;
+
+    public Parqueadero parqueadero() {
+        return seccion == null ? null : seccion.getParqueadero();
+    }
 }
