@@ -17,6 +17,7 @@ import java.util.Optional;
 
 @Repository
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
+    @EntityGraph(attributePaths = "estado")
     Optional<Usuario> findByCorreo(String correo);
 
     /** Con bloqueo de fila: dos intentos a la vez no pueden contar como uno. */

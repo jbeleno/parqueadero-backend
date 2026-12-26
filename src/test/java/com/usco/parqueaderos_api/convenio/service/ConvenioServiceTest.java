@@ -1,7 +1,7 @@
 package com.usco.parqueaderos_api.convenio.service;
 
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
+import com.usco.parqueaderos_api.auth.acceso.CuentaSesion;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.convenio.dto.ConvenioDTO;
 import com.usco.parqueaderos_api.convenio.entity.Convenio;
@@ -10,12 +10,18 @@ import com.usco.parqueaderos_api.parking.entity.Empresa;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
 import com.usco.parqueaderos_api.user.service.UsuarioNombreResolver;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,15 +32,24 @@ class ConvenioServiceTest {
 
     private ConvenioRepository repo;
     private ParqueaderoRepository parqRepo;
-    private CurrentUserService user;
     private ConvenioService service;
 
     @BeforeEach
     void setup() {
         repo = Mockito.mock(ConvenioRepository.class);
         parqRepo = Mockito.mock(ParqueaderoRepository.class);
-        user = Mockito.mock(CurrentUserService.class);
-        service = new ConvenioService(repo, parqRepo, Mockito.mock(UsuarioNombreResolver.class), new ControlAcceso(user));
+        service = new ConvenioService(repo, parqRepo, Mockito.mock(UsuarioNombreResolver.class), new ControlAcceso());
+    }
+
+    @AfterEach
+    void salir() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private static void entrar(String rol, Long empresa) {
+        List<GrantedAuthority> permisos = List.of(new SimpleGrantedAuthority("ROLE_" + rol));
+        CuentaSesion cuenta = new CuentaSesion(1L, "alguien@local.test", "", true, 1L, empresa, permisos, List.of());
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(cuenta, null, permisos));
     }
 
     private ConvenioDTO dtoValido() {
@@ -57,15 +72,14 @@ class ConvenioServiceTest {
     @Test
     @DisplayName("USER no puede crear convenios")
     void user_no_crea() {
-        when(user.isAdmin()).thenReturn(false);
-        when(user.isSuperAdmin()).thenReturn(false);
+        entrar("USER", 10L);
         assertThrows(AccessDeniedException.class, () -> service.save(dtoValido()));
     }
 
     @Test
     @DisplayName("Falta parqueaderoId -> error")
     void falta_parqueadero() {
-        when(user.isAdmin()).thenReturn(true);
+        entrar("ADMIN", 10L);
         ConvenioDTO d = dtoValido();
         d.setParqueaderoId(null);
         BusinessException ex = assertThrows(BusinessException.class, () -> service.save(d));
@@ -75,7 +89,7 @@ class ConvenioServiceTest {
     @Test
     @DisplayName("tipoDescuento invalido -> error")
     void tipo_invalido() {
-        when(user.isAdmin()).thenReturn(true);
+        entrar("ADMIN", 10L);
         ConvenioDTO d = dtoValido();
         d.setTipoDescuento("REGALO_NAVIDAD");
         BusinessException ex = assertThrows(BusinessException.class, () -> service.save(d));
@@ -85,7 +99,7 @@ class ConvenioServiceTest {
     @Test
     @DisplayName("MONTO_FIJO sin valorDescuento -> error")
     void monto_fijo_sin_valor() {
-        when(user.isAdmin()).thenReturn(true);
+        entrar("ADMIN", 10L);
         ConvenioDTO d = dtoValido();
         d.setValorDescuento(null);
         BusinessException ex = assertThrows(BusinessException.class, () -> service.save(d));
@@ -95,7 +109,7 @@ class ConvenioServiceTest {
     @Test
     @DisplayName("PORCENTAJE > 100 -> error")
     void porcentaje_invalido() {
-        when(user.isAdmin()).thenReturn(true);
+        entrar("ADMIN", 10L);
         ConvenioDTO d = new ConvenioDTO();
         d.setParqueaderoId(1L);
         d.setNombreComercio("X");
@@ -108,8 +122,7 @@ class ConvenioServiceTest {
     @Test
     @DisplayName("Convenio valido se persiste activo=true y tipo en uppercase")
     void crear_ok() {
-        when(user.isAdmin()).thenReturn(true);
-        when(user.isSuperAdmin()).thenReturn(true);
+        entrar("SUPER_ADMIN", 10L);
         mockParqueadero();
         ConvenioDTO d = dtoValido();
         d.setTipoDescuento("monto_fijo"); // probar normalizacion
@@ -127,10 +140,8 @@ class ConvenioServiceTest {
     @Test
     @DisplayName("ADMIN distinta empresa no puede crear convenio en parqueadero ajeno")
     void admin_otra_empresa_bloqueado() {
-        when(user.isAdmin()).thenReturn(true);
-        when(user.isSuperAdmin()).thenReturn(false);
+        entrar("ADMIN", 11L);
         mockParqueadero();
-        when(user.getCurrentEmpresaId()).thenReturn(Optional.of(11L));
         assertThrows(AccessDeniedException.class, () -> service.save(dtoValido()));
     }
 }

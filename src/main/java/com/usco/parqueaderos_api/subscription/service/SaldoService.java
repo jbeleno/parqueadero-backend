@@ -4,7 +4,7 @@ import com.usco.parqueaderos_api.audit.aspect.Auditable;
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
-import com.usco.parqueaderos_api.common.validation.MotivoValidator;
+import com.usco.parqueaderos_api.common.validation.Motivo;
 import com.usco.parqueaderos_api.subscription.entity.EstadoSuscripcion;
 import com.usco.parqueaderos_api.subscription.entity.MovimientoSaldo;
 import com.usco.parqueaderos_api.subscription.entity.Suscripcion;
@@ -55,9 +55,7 @@ public class SaldoService {
     @Transactional
     @Auditable(tabla = "movimiento_saldo", accion = "AJUSTE", requiereMotivo = true)
     public MovimientoSaldo ajustar(Long suscripcionId, double monto, String motivo) {
-        if (motivo == null || motivo.trim().length() < MotivoValidator.DEFAULT_MIN_CHARS) {
-            throw new BusinessException("El motivo de ajuste es obligatorio (min 10 caracteres)", "ERR_MISSING_FIELDS");
-        }
+        Motivo.exigir(motivo, "El motivo de ajuste es obligatorio (min 10 caracteres)", "ERR_MISSING_FIELDS");
         Suscripcion suscripcion = bloqueada(suscripcionId);
         double resultante = saldo(suscripcion) + monto;
         if (resultante < 0) {

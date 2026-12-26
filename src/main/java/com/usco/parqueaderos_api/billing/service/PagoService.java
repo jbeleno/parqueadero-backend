@@ -11,7 +11,7 @@ import com.usco.parqueaderos_api.billing.repository.PagoRepository;
 import com.usco.parqueaderos_api.caja.service.MovimientosCajaService;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
-import com.usco.parqueaderos_api.common.validation.MotivoValidator;
+import com.usco.parqueaderos_api.common.validation.Motivo;
 import com.usco.parqueaderos_api.user.service.UsuarioNombreResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -107,9 +107,7 @@ public class PagoService {
     @Auditable(tabla = "pago", accion = "ANULAR", requiereMotivo = true)
     public PagoDTO anular(Long id, String motivo) {
         acceso.exigirSuperAdmin();
-        if (motivo == null || motivo.trim().length() < MotivoValidator.DEFAULT_MIN_CHARS) {
-            throw new BusinessException("Motivo obligatorio para anular (min 10 caracteres)", "ERR_MISSING_FIELDS");
-        }
+        Motivo.exigir(motivo, "Motivo obligatorio para anular (min 10 caracteres)", "ERR_MISSING_FIELDS");
         Pago pago = bloqueado(id);
         if (Pago.ANULADO.equals(pago.getEstado()) || Pago.FALLIDO.equals(pago.getEstado())) {
             throw new BusinessException("El pago ya esta anulado o fallido", "ERR_PAGO_YA_ANULADO");

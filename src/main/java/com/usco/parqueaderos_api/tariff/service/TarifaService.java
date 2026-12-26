@@ -5,7 +5,7 @@ import com.usco.parqueaderos_api.auth.acceso.Alcance;
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import com.usco.parqueaderos_api.catalog.repository.TipoVehiculoRepository;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
-import com.usco.parqueaderos_api.common.validation.MotivoValidator;
+import com.usco.parqueaderos_api.common.validation.Motivo;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
 import com.usco.parqueaderos_api.tariff.dto.TarifaDTO;
 import com.usco.parqueaderos_api.tariff.entity.Tarifa;
@@ -73,9 +73,7 @@ public class TarifaService {
     @Transactional
     @Auditable(tabla = "tarifa", accion = "ARCHIVAR")
     public TarifaDTO archivar(Long id, String motivo) {
-        if (motivo == null || motivo.trim().length() < MotivoValidator.DEFAULT_MIN_CHARS) {
-            throw new BusinessException("motivo obligatorio (min 10 chars)", "ERR_MISSING_FIELDS");
-        }
+        Motivo.exigir(motivo, "motivo obligatorio (min 10 chars)", "ERR_MISSING_FIELDS");
         Tarifa tarifa = gestionable(id);
         tarifa.setActivo(false);
         tarifa.setArchivadoEn(LocalDateTime.now());

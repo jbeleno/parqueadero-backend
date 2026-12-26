@@ -2,7 +2,6 @@ package com.usco.parqueaderos_api.audit.aspect;
 
 import com.usco.parqueaderos_api.auth.acceso.Alcance;
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanWrapperImpl;
@@ -15,12 +14,11 @@ class EmpresaAuditada {
 
     private final ParqueaderoRepository parqueaderos;
     private final ControlAcceso acceso;
-    private final CurrentUserService usuario;
 
     Long de(Object resultado) {
         Long parqueaderoId = propiedad(resultado, "parqueaderoId");
         if (parqueaderoId != null) return parqueaderos.findEmpresaId(parqueaderoId).orElse(null);
-        return usuario.hayUsuario() && acceso.alcance() != Alcance.TODO ? acceso.miEmpresaId() : null;
+        return acceso.cuentaSiHay().isPresent() && acceso.alcance() != Alcance.TODO ? acceso.miEmpresaId() : null;
     }
 
     /** Null si el resultado no tiene esa propiedad o no es un id. */

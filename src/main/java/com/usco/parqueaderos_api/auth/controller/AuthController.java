@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.auth.controller;
 
+import com.usco.parqueaderos_api.auth.acceso.CuentaSesion;
 import com.usco.parqueaderos_api.auth.dto.AuthRequest;
 import com.usco.parqueaderos_api.auth.dto.AuthResponse;
 import com.usco.parqueaderos_api.auth.dto.CambiarPasswordRequest;
@@ -18,7 +19,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -90,15 +90,15 @@ public class AuthController {
     @PutMapping("/cambiar-password")
     public ResponseEntity<ApiResponse<String>> cambiarPassword(
             @Valid @RequestBody CambiarPasswordRequest request,
-            @AuthenticationPrincipal UserDetails userDetails) {
+            @AuthenticationPrincipal CuentaSesion cuenta) {
         return ResponseEntity.ok(ApiResponse.ok(
-                contrasenaService.cambiarPassword(userDetails.getUsername(), request), "Contraseña actualizada"));
+                contrasenaService.cambiarPassword(cuenta.correo(), request), "Contraseña actualizada"));
     }
 
     /** 11. Datos del usuario autenticado */
     @GetMapping("/me")
-    public ResponseEntity<ApiResponse<MeResponse>> me(@AuthenticationPrincipal UserDetails userDetails) {
-        return ResponseEntity.ok(ApiResponse.ok(sesionService.me(userDetails.getUsername()), "Usuario autenticado"));
+    public ResponseEntity<ApiResponse<MeResponse>> me(@AuthenticationPrincipal CuentaSesion cuenta) {
+        return ResponseEntity.ok(ApiResponse.ok(sesionService.me(cuenta.correo()), "Usuario autenticado"));
     }
 }
 

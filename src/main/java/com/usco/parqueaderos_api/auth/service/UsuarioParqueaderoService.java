@@ -9,7 +9,7 @@ import com.usco.parqueaderos_api.catalog.entity.Rol;
 import com.usco.parqueaderos_api.catalog.repository.RolRepository;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
-import com.usco.parqueaderos_api.common.validation.MotivoValidator;
+import com.usco.parqueaderos_api.common.validation.Motivo;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
 import com.usco.parqueaderos_api.user.entity.Usuario;
@@ -73,9 +73,7 @@ public class UsuarioParqueaderoService {
         Parqueadero parqueadero = porId(parqueaderoRepository, "Parqueadero", parqueaderoId);
         Rol rol = porId(rolRepository, "Rol", rolId);
         exigirPuedeAsignar(parqueadero, rol);
-        if (motivo == null || motivo.trim().length() < MotivoValidator.DEFAULT_MIN_CHARS) {
-            throw new BusinessException("motivo de desasignacion obligatorio (min 10 chars)", "ERR_MISSING_FIELDS");
-        }
+        Motivo.exigir(motivo, "motivo de desasignacion obligatorio (min 10 chars)", "ERR_MISSING_FIELDS");
         UsuarioParqueadero asignacion = repository
                 .findById(new UsuarioParqueadero.PK(usuarioId, parqueaderoId, rolId))
                 .orElseThrow(() -> new ResourceNotFoundException("Asignacion", null));

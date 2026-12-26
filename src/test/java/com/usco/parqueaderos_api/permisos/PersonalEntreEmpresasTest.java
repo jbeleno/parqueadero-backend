@@ -66,4 +66,15 @@ class PersonalEntreEmpresasTest extends ApiTestBase {
         assertThat(llamar("POST", "/api/tickets", operario, Map.of("vehiculoId", vehiculo, "puntoParqueoId", a.punto(),
                 "tarifaId", a.tarifa(), "parqueaderoId", a.parqueadero())).status()).isEqualTo(201);
     }
+
+    @Test
+    void quitarLaAsignacionValeSinEsperarAQueVenzaElToken() throws Exception {
+        Cuenta operario = personal(a, OPERARIO_CAJA);
+        String ruta = "/api/tickets/" + ticket(a, vehiculo(null));
+        assertThat(get(ruta, operario).status()).isEqualTo(200);
+
+        jdbc.update("UPDATE usuario_parqueadero SET activo = false WHERE usuario_id = ?", operario.id());
+
+        assertThat(get(ruta, operario).status()).isEqualTo(403);
+    }
 }

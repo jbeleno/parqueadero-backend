@@ -1,9 +1,9 @@
 package com.usco.parqueaderos_api.auth.service;
 
+import com.usco.parqueaderos_api.auth.acceso.CuentaSesion;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
@@ -25,16 +25,14 @@ public class AutenticadorJwt {
         return jwtService.leer(cabecera.substring(PREFIJO.length())).flatMap(this::sesionDe);
     }
 
-    private Optional<Authentication> sesionDe(JwtService.TokenLeido token) {
-        UserDetails usuario;
+    private Optional<Authentication> sesionDe(String correo) {
+        CuentaSesion cuenta;
         try {
-            usuario = userDetailsService.loadUserByUsername(token.correo());
+            cuenta = userDetailsService.loadUserByUsername(correo);
         } catch (UsernameNotFoundException e) {
             return Optional.empty();
         }
-        if (!usuario.isEnabled()) return Optional.empty();
-        var sesion = new UsernamePasswordAuthenticationToken(usuario, null, usuario.getAuthorities());
-        sesion.setDetails(token.detalles());
-        return Optional.of(sesion);
+        if (!cuenta.activa()) return Optional.empty();
+        return Optional.of(new UsernamePasswordAuthenticationToken(cuenta, null, cuenta.permisos()));
     }
 }

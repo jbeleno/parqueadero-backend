@@ -1,15 +1,17 @@
 package com.usco.parqueaderos_api.auth.acceso;
 
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
+import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.user.entity.Usuario;
 import com.usco.parqueaderos_api.vehicle.entity.Vehiculo;
-import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import static com.usco.parqueaderos_api.common.util.Filtro.atributo;
@@ -19,15 +21,12 @@ import static com.usco.parqueaderos_api.common.util.Filtro.atributo;
  * {@code exigir…} corta con 403 y {@code visibles…} deja en la consulta solo lo que corresponde.
  */
 @Service
-@RequiredArgsConstructor
 public class ControlAcceso {
 
-    private final CurrentUserService usuario;
-
     public Alcance alcance() {
-        if (usuario.isSuperAdmin()) return Alcance.TODO;
-        if (usuario.isAdmin()) return Alcance.EMPRESA;
-        if (usuario.isAdminParqueadero() || usuario.isOperarioCaja()) return Alcance.PARQUEADEROS;
+        if (tengoRol("SUPER_ADMIN")) return Alcance.TODO;
+        if (tengoRol("ADMIN")) return Alcance.EMPRESA;
+        if (tengoRol("ADMIN_PARQUEADERO") || tengoRol("OPERARIO_CAJA")) return Alcance.PARQUEADEROS;
         return Alcance.PROPIO;
     }
 
@@ -44,7 +43,7 @@ public class ControlAcceso {
 
     /** Todos los que administran, sin el cajero. */
     public void exigirEncargado() {
-        exigir(alcance() != Alcance.PROPIO && (alcance() != Alcance.PARQUEADEROS || usuario.isAdminParqueadero()),
+        exigir(alcance() != Alcance.PROPIO && (alcance() != Alcance.PARQUEADEROS || tengoRol("ADMIN_PARQUEADERO")),
                 "Solo quien administra el parqueadero");
     }
 
@@ -150,26 +149,46 @@ public class ControlAcceso {
 
     // ── Quién soy ───────────────────────────────────────────────────────────
 
-    public Long miUsuarioId() {
-        return usuario.getCurrentUserId();
+    /** Vacío en lo que corre sin nadie conectado: los jobs y la lectura de placas. */
+    public Optional<CuentaSesion> cuentaSiHay() {
+        Authentication sesion = SecurityContextHolder.getContext().getAuthentication();
+        return sesion != null && sesion.getPrincipal() instanceof CuentaSesion cuenta ? Optional.of(cuenta) : Optional.empty();
     }
 
-    /** Null en lo que corre sin nadie conectado: los jobs y la lectura de placas. */
+    public CuentaSesion cuenta() {
+        return cuentaSiHay().orElseThrow(() -> new BusinessException("Usuario no autenticado"));
+    }
+
+    public boolean tengoRol(String rol) {
+        return cuentaSiHay().filter(cuenta -> cuenta.tieneRol(rol)).isPresent();
+    }
+
+    public Long miUsuarioId() {
+        return cuenta().id();
+    }
+
     public Long miUsuarioIdSiHay() {
-        return usuario.hayUsuario() ? usuario.getCurrentUserId() : null;
+        return cuentaSiHay().map(CuentaSesion::id).orElse(null);
     }
 
     public Long miPersonaId() {
-        return usuario.getCurrentPersonaId();
+        if (cuenta().personaId() == null) throw new BusinessException("Usuario sin persona asociada");
+        return cuenta().personaId();
     }
 
     /** Null si la cuenta no tiene empresa: entonces no alcanza a ninguna. */
     public Long miEmpresaId() {
-        return usuario.getCurrentEmpresaId().orElse(null);
+        return cuenta().empresaId();
+    }
+
+    /** Para lo que siempre es de una empresa: quien no tiene, no pasa. */
+    public Long exigirMiEmpresaId() {
+        exigir(miEmpresaId() != null, "Usuario sin empresa asociada");
+        return miEmpresaId();
     }
 
     public List<Long> misParqueaderos() {
-        return usuario.getParqueaderoIds();
+        return cuenta().parqueaderoIds();
     }
 
     private boolean deMiEmpresa(Parqueadero parqueadero) {

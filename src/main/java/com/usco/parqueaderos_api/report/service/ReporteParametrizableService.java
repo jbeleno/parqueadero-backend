@@ -2,7 +2,6 @@ package com.usco.parqueaderos_api.report.service;
 
 import com.usco.parqueaderos_api.auth.acceso.Alcance;
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
 import com.usco.parqueaderos_api.report.entity.ReporteDefinicion;
@@ -38,7 +37,6 @@ public class ReporteParametrizableService {
     private final JsonMapper json;
     private final AlcanceSql alcanceSql;
     private final ControlAcceso acceso;
-    private final CurrentUserService currentUser;
 
     public List<ReporteDefinicion> disponibles() {
         return definiciones.findDisponiblesPara(acceso.miEmpresaId()).stream().filter(this::permitido).toList();
@@ -101,7 +99,7 @@ public class ReporteParametrizableService {
     private boolean permitido(ReporteDefinicion definicion) {
         String roles = definicion.getRolesPermitidos();
         return roles == null || roles.isBlank()
-                || Arrays.stream(roles.split(",")).map(String::trim).anyMatch(currentUser::hasRole);
+                || Arrays.stream(roles.split(",")).map(String::trim).anyMatch(acceso::tengoRol);
     }
 
     private ReporteEjecutado anotacion(ReporteDefinicion definicion, String clave, Map<String, Object> parametros) {

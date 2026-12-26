@@ -10,7 +10,7 @@ import com.usco.parqueaderos_api.caja.repository.CajaRepository;
 import com.usco.parqueaderos_api.caja.repository.MovimientoCajaRepository;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
-import com.usco.parqueaderos_api.common.validation.MotivoValidator;
+import com.usco.parqueaderos_api.common.validation.Motivo;
 import com.usco.parqueaderos_api.user.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -124,8 +124,6 @@ public class MovimientosCajaService {
     }
 
     private static void exigirMotivo(String motivo) {
-        if (motivo == null || motivo.trim().length() < MotivoValidator.DEFAULT_MIN_CHARS) {
-            throw new BusinessException("motivo obligatorio (min 10 caracteres)", "ERR_MISSING_FIELDS");
-        }
+        Motivo.exigir(motivo, "motivo obligatorio (min 10 caracteres)", "ERR_MISSING_FIELDS");
     }
 }

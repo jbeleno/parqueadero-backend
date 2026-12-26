@@ -2,7 +2,6 @@ package com.usco.parqueaderos_api.report.universal;
 
 import com.usco.parqueaderos_api.audit.service.AuditService;
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
 import com.usco.parqueaderos_api.common.util.Buscar;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
@@ -34,7 +33,6 @@ public class ReporteUniversalService {
     private final CsvExporter csvExporter;
     private final PdfExporter pdfExporter;
     private final ControlAcceso acceso;
-    private final CurrentUserService currentUser;
     private final ParqueaderoRepository parqueaderos;
     private final AuditService auditService;
 
@@ -75,7 +73,7 @@ public class ReporteUniversalService {
         String nombre = "reporte-" + clave + "-" + LocalDateTime.now().format(EN_EL_NOMBRE);
         return switch (formato) {
             case CSV -> new Archivo(csvExporter.exportar(reporte, filas), "text/csv", nombre + ".csv", filas.size());
-            case PDF -> new Archivo(pdfExporter.exportar(reporte, filas, filtros, currentUser.getCurrent().getCorreo()),
+            case PDF -> new Archivo(pdfExporter.exportar(reporte, filas, filtros, acceso.cuenta().correo()),
                     "application/pdf", nombre + ".pdf", filas.size());
         };
     }

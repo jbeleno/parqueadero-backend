@@ -9,23 +9,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 
-/**
- * Configuracion key-value por empresa. v49 Fase 3.
- *
- * Saca todos los strings/numeros magicos del codigo a una tabla
- * editable por ADMIN de empresa.
- *
- * El campo {@code tipo} indica como interpretar {@code valor}:
- *  - STRING:  texto literal
- *  - INTEGER: parseable a int (validar contra valorMin/valorMax)
- *  - DECIMAL: parseable a double (con valorMin/valorMax)
- *  - BOOLEAN: "true" o "false"
- *  - REGEX:   patron Java de regex
- *
- * Lookup en cascada (en services): si una empresa no tiene la clave,
- * se usa el valor seed default (que existe en TODAS las empresas
- * tras la migracion inicial).
- */
+/** Ajuste de una empresa. {@code tipo} dice cómo leer {@code valor}: STRING, INTEGER, DECIMAL, BOOLEAN o REGEX. */
 @Entity
 @Table(name = "empresa_config", uniqueConstraints = {
     @UniqueConstraint(name = "uq_empresa_config_clave", columnNames = {"empresa_id", "clave"})

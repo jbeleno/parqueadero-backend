@@ -6,7 +6,7 @@ import com.usco.parqueaderos_api.billing.entity.Factura;
 import com.usco.parqueaderos_api.billing.service.EmisorFacturas;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
-import com.usco.parqueaderos_api.common.validation.MotivoValidator;
+import com.usco.parqueaderos_api.common.validation.Motivo;
 import com.usco.parqueaderos_api.subscription.service.SaldoService;
 import com.usco.parqueaderos_api.ticket.dto.TicketDTO;
 import com.usco.parqueaderos_api.ticket.entity.Ticket;
@@ -64,9 +64,7 @@ public class SalidaService {
     @Auditable(tabla = "ticket", accion = "ANULAR", requiereMotivo = true)
     public TicketDTO anular(Long id, String motivo) {
         acceso.exigirOperador();
-        if (motivo == null || motivo.trim().length() < MotivoValidator.DEFAULT_MIN_CHARS) {
-            throw new BusinessException("Motivo obligatorio (min 10 caracteres)", "ERR_MISSING_FIELDS");
-        }
+        Motivo.exigir(motivo, "Motivo obligatorio (min 10 caracteres)", "ERR_MISSING_FIELDS");
         Ticket ticket = operable(id);
         if (!ticket.enCurso() && !Ticket.CERRADO.equals(ticket.getEstado())) {
             throw new BusinessException("Solo se puede anular un ticket EN_CURSO o CERRADO. Estado: " + ticket.getEstado(),

@@ -1,6 +1,6 @@
 package com.usco.parqueaderos_api.report.universal.catalogo;
 
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
+import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.report.universal.ReporteSpec;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ public class CatalogoReportes {
                     .sorted(Comparator.comparing(ReporteSpec::clave))
                     .toList();
 
-    private final CurrentUserService usuario;
+    private final ControlAcceso acceso;
 
     public List<ReporteSpec> disponibles() {
         return TODOS.stream().filter(this::permitido).toList();
@@ -44,6 +44,6 @@ public class CatalogoReportes {
     }
 
     private boolean permitido(ReporteSpec reporte) {
-        return reporte.rolesPermitidos().stream().anyMatch(usuario::hasRole);
+        return reporte.rolesPermitidos().stream().anyMatch(acceso::tengoRol);
     }
 }

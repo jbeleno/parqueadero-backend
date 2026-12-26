@@ -2,8 +2,7 @@ package com.usco.parqueaderos_api.audit.aspect;
 
 import com.usco.parqueaderos_api.audit.context.AuditContextHolder;
 import com.usco.parqueaderos_api.audit.service.AuditService;
-import com.usco.parqueaderos_api.common.exception.BusinessException;
-import com.usco.parqueaderos_api.common.validation.MotivoValidator;
+import com.usco.parqueaderos_api.common.validation.Motivo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -47,10 +46,8 @@ public class AuditableAspect {
 
     private static void exigirMotivo() {
         String motivo = AuditContextHolder.get() == null ? null : AuditContextHolder.get().getMotivo();
-        if (motivo == null || motivo.trim().length() < MotivoValidator.DEFAULT_MIN_CHARS) {
-            throw new BusinessException("Esta operacion requiere motivo (header X-Motivo-Operacion, min 10 chars)",
+        Motivo.exigir(motivo, "Esta operacion requiere motivo (header X-Motivo-Operacion, min 10 chars)",
                     "ERR_MOTIVO_OBLIGATORIO");
-        }
     }
 
     private static void sinRomper(Auditable anotacion, Runnable registro) {

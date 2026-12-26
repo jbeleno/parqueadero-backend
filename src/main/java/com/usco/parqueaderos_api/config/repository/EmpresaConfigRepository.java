@@ -9,5 +9,4 @@ import java.util.Optional;
 public interface EmpresaConfigRepository extends JpaRepository<EmpresaConfig, Long> {
     Optional<EmpresaConfig> findByEmpresaIdAndClave(Long empresaId, String clave);
     List<EmpresaConfig> findByEmpresaIdOrderByCategoriaAscClaveAsc(Long empresaId);
-    List<EmpresaConfig> findByEmpresaIdAndCategoriaOrderByClaveAsc(Long empresaId, String categoria);
 }

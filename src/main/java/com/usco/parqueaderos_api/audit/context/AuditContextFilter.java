@@ -1,6 +1,6 @@
 package com.usco.parqueaderos_api.audit.context;
 
-import com.usco.parqueaderos_api.auth.service.CurrentUserService;
+import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,13 +28,13 @@ public class AuditContextFilter extends OncePerRequestFilter {
     public static final String HEADER_MOTIVO = "X-Motivo-Operacion";
     public static final String HEADER_REQUEST_ID = "X-Request-Id";
 
-    private final CurrentUserService currentUser;
+    private final ControlAcceso acceso;
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
         AuditContext ctx = AuditContext.builder()
-                .usuarioId(safeUserId())
+                .usuarioId(acceso.miUsuarioIdSiHay())
                 .origen("HTTP")
                 .motivo(req.getHeader(HEADER_MOTIVO))
                 .requestId(req.getHeader(HEADER_REQUEST_ID) != null
@@ -51,14 +51,6 @@ public class AuditContextFilter extends OncePerRequestFilter {
             chain.doFilter(req, res);
         } finally {
             AuditContextHolder.clear();
-        }
-    }
-
-    private Long safeUserId() {
-        try {
-            return currentUser.getCurrentUserId();
-        } catch (Exception e) {
-            return null; // no autenticado o pre-auth
         }
     }
 

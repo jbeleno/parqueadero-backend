@@ -7,7 +7,7 @@ import com.usco.parqueaderos_api.billing.entity.ResolucionDian;
 import com.usco.parqueaderos_api.billing.repository.ResolucionDianRepository;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
-import com.usco.parqueaderos_api.common.validation.MotivoValidator;
+import com.usco.parqueaderos_api.common.validation.Motivo;
 import com.usco.parqueaderos_api.parking.entity.Parqueadero;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
 import com.usco.parqueaderos_api.user.service.UsuarioNombreResolver;
@@ -123,10 +123,8 @@ public class ResolucionDianService {
     @Transactional
     @Auditable(tabla = "resolucion_dian", accion = "ARCHIVAR", requiereMotivo = true)
     public ResolucionDianDTO archivar(Long id, String motivo) {
-        if (motivo == null || motivo.trim().length() < MotivoValidator.DEFAULT_MIN_CHARS) {
-            throw new BusinessException(
+        Motivo.exigir(motivo, 
                     "Motivo obligatorio (min 10 chars)", "ERR_MISSING_FIELDS");
-        }
         ResolucionDian r = porId(repo, "ResolucionDian", id);
         acceso.exigirGestion(r.getParqueadero());
         if (r.getArchivadaEn() != null) return toDTO(r);

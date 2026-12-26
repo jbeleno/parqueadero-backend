@@ -1,11 +1,11 @@
 package com.usco.parqueaderos_api.auth.service;
 
+import com.usco.parqueaderos_api.auth.acceso.CuentaSesion;
 import com.usco.parqueaderos_api.auth.dto.AuthRequest;
 import com.usco.parqueaderos_api.auth.dto.AuthResponse;
 import com.usco.parqueaderos_api.auth.dto.MeResponse;
 import com.usco.parqueaderos_api.auth.dto.RefreshRequest;
 import com.usco.parqueaderos_api.auth.entity.RefreshToken;
-import com.usco.parqueaderos_api.auth.repository.UsuarioParqueaderoRepository;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.common.exception.ResourceNotFoundException;
 import com.usco.parqueaderos_api.parking.entity.Empresa;
@@ -20,12 +20,10 @@ import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 /** Entrar, renovar y salir. */
 @Service
@@ -36,7 +34,6 @@ public class SesionService {
 
     private final UsuarioRepository usuarioRepository;
     private final UsuarioRolRepository usuarioRolRepository;
-    private final UsuarioParqueaderoRepository usuarioParqueaderoRepository;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final UserDetailsServiceImpl userDetailsService;
@@ -117,19 +114,17 @@ public class SesionService {
     }
 
     private AuthResponse abrir(Usuario usuario) {
-        UserDetails cuenta = userDetailsService.loadUserByUsername(usuario.getCorreo());
+        CuentaSesion cuenta = userDetailsService.loadUserByUsername(usuario.getCorreo());
         Empresa empresa = usuario.getEmpresa();
-        Long empresaId = empresa == null ? null : empresa.getId();
-        List<Long> parqueaderos = usuarioParqueaderoRepository.findParqueaderoIdsByUsuario(usuario.getId());
         return AuthResponse.builder()
-                .accessToken(jwtService.generateToken(cuenta, empresaId, parqueaderos))
+                .accessToken(jwtService.firmar(cuenta))
                 .refreshToken(refreshTokenService.crearRefreshToken(usuario).getToken())
                 .correo(usuario.getCorreo())
                 .nombreCompleto(usuario.getPersona().nombreCompleto())
-                .roles(cuenta.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList())
+                .roles(cuenta.permisos().stream().map(GrantedAuthority::getAuthority).toList())
                 .tipo("Bearer")
                 .expiresIn(jwtService.getAccessExpirationMs() / 1000)
-                .empresaId(empresaId)
+                .empresaId(cuenta.empresaId())
                 .empresaNombre(empresa == null ? null : empresa.getNombre())
                 .build();
     }

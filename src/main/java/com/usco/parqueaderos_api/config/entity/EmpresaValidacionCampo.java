@@ -9,19 +9,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 
-/**
- * Validacion de campo configurable por empresa. v49 Fase 4.
- *
- * Cada empresa puede definir reglas (requerido, min, max, longitud,
- * regex) para los campos de sus DTOs. El service
- * {@link com.usco.parqueaderos_api.config.service.EmpresaValidacionService}
- * resuelve y aplica las reglas en runtime.
- *
- * Combinado con las anotaciones {@code @NotNull/@Size/@Pattern} hardcoded:
- * primero se ejecutan las anotaciones (limite tecnico de la BD), despues
- * las reglas de empresa (limite de negocio configurable). Asi el front
- * recibe el error MAS ESTRICTO de los dos.
- */
+/** Regla de una empresa para un campo de un formulario. */
 @Entity
 @Table(name = "empresa_validacion_campo", uniqueConstraints = {
     @UniqueConstraint(name = "uq_emp_validacion", columnNames = {"empresa_id", "entidad", "campo"})
