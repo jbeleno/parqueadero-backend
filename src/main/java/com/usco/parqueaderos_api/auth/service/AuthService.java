@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -51,6 +52,7 @@ public class AuthService {
     private final EmailService emailService;
 
     private static final String EMPRESA_DEFAULT_NOMBRE = "Público";
+    private static final String CUENTA_INACTIVA = "Tu cuenta está inactiva. Contacta al administrador.";
 
     @Value("${app.security.max-intentos-fallidos:5}")
     private int maxIntentosFallidos;
@@ -136,9 +138,9 @@ public class AuthService {
 
     // ── 2. LOGIN ───────────────────────────────────────────────────────────────
 
-    @Transactional
+    @Transactional(noRollbackFor = {BadCredentialsException.class, BusinessException.class})
     public AuthResponse login(AuthRequest request) {
-        Usuario usuario = usuarioRepository.findByCorreo(request.getCorreo())
+        Usuario usuario = usuarioRepository.findByCorreoParaIntento(request.getCorreo())
                 .orElseThrow(() -> new BadCredentialsException("Credenciales inválidas"));
 
         if (usuario.getBloqueadoHasta() != null && LocalDateTime.now().isBefore(usuario.getBloqueadoHasta())) {
@@ -153,6 +155,8 @@ public class AuthService {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.getCorreo(), request.getPassword())
             );
+        } catch (DisabledException e) {
+            throw new BusinessException(CUENTA_INACTIVA);
         } catch (AuthenticationException e) {
             int intentos = usuario.getIntentosFallidos() + 1;
             usuario.setIntentosFallidos(intentos);
@@ -202,6 +206,9 @@ public class AuthService {
     @Transactional
     public AuthResponse refresh(RefreshRequest request) {
         RefreshToken rt = refreshTokenService.verificarRefreshToken(request.getRefreshToken());
+        if (!rt.getUsuario().puedeEntrar()) {
+            throw new BusinessException(CUENTA_INACTIVA);
+        }
 
         refreshTokenService.revocarToken(rt);
         RefreshToken nuevoRt = refreshTokenService.crearRefreshToken(rt.getUsuario());
@@ -242,9 +249,9 @@ public class AuthService {
 
     // ── 5. CONFIRMAR CUENTA ────────────────────────────────────────────────────
 
-    @Transactional
+    @Transactional(noRollbackFor = BusinessException.class)
     public String confirmarCuenta(VerificarPinRequest request) {
-        Usuario usuario = usuarioRepository.findByCorreo(request.getCorreo())
+        Usuario usuario = usuarioRepository.findByCorreoParaIntento(request.getCorreo())
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario", 0L));
         if (usuario.getConfirmado()) {
             return "La cuenta ya estaba confirmada.";
@@ -287,8 +294,9 @@ public class AuthService {
 
     // ── 8. VERIFICAR PIN ───────────────────────────────────────────────────────
 
+    @Transactional(noRollbackFor = BusinessException.class)
     public String verificarPin(VerificarPinRequest request) {
-        Usuario usuario = usuarioRepository.findByCorreo(request.getCorreo())
+        Usuario usuario = usuarioRepository.findByCorreoParaIntento(request.getCorreo())
                 .orElseThrow(() -> new BusinessException("PIN inválido o expirado"));
         if (!pinService.verificarPin(usuario, request.getPin())) {
             throw new BusinessException("PIN inválido o expirado");
@@ -298,9 +306,9 @@ public class AuthService {
 
     // ── 9. RESETEAR CONTRASEÑA ─────────────────────────────────────────────────
 
-    @Transactional
+    @Transactional(noRollbackFor = BusinessException.class)
     public String resetearPassword(ResetearPasswordRequest request) {
-        Usuario usuario = usuarioRepository.findByCorreo(request.getCorreo())
+        Usuario usuario = usuarioRepository.findByCorreoParaIntento(request.getCorreo())
                 .orElseThrow(() -> new BusinessException("PIN inválido o expirado"));
         if (!pinService.verificarPin(usuario, request.getPin())) {
             throw new BusinessException("PIN inválido o expirado");

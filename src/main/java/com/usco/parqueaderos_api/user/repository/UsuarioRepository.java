@@ -1,14 +1,25 @@
 package com.usco.parqueaderos_api.user.repository;
 
 import com.usco.parqueaderos_api.user.entity.Usuario;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findByCorreo(String correo);
+
+    /** Con bloqueo de fila: dos intentos a la vez no pueden contar como uno. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT u FROM Usuario u WHERE u.correo = :correo")
+    Optional<Usuario> findByCorreoParaIntento(@Param("correo") String correo);
+
     boolean existsByCorreo(String correo);
-    java.util.List<Usuario> findByEmpresaId(Long empresaId);
+    List<Usuario> findByEmpresaId(Long empresaId);
 }

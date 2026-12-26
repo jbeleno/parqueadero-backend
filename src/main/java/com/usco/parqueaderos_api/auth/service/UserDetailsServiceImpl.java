@@ -43,6 +43,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
                 .username(usuario.getCorreo())
                 .password(usuario.getPasswordHash())
                 .authorities(authorities)
+                .disabled(!usuario.puedeEntrar())
                 .build();
     }
 }

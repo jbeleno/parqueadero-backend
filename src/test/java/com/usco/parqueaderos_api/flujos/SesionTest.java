@@ -1,0 +1,92 @@
+package com.usco.parqueaderos_api.flujos;
+
+import com.usco.parqueaderos_api.soporte.ApiTestBase;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+
+class SesionTest extends ApiTestBase {
+
+    @Test
+    void cincoClavesMalasBloqueanLaCuenta() throws Exception {
+        Cuenta yo = cuenta(a.empresa());
+
+        for (int i = 0; i < 5; i++) entrar(yo.correo(), "clave-equivocada");
+
+        assertThat(entrar(yo.correo(), CLAVE).status()).isEqualTo(422);
+        assertThat(jdbc.queryForObject("SELECT bloqueado_hasta IS NOT NULL FROM usuario WHERE id = ?",
+                Boolean.class, yo.id())).isTrue();
+    }
+
+    @Test
+    void unPinSeQuemaAlQuintoIntento() throws Exception {
+        Cuenta yo = cuenta(a.empresa());
+        String pin = pinDeRecuperacion(yo);
+        String equivocado = pin.equals("111111") ? "222222" : "111111";
+
+        for (int i = 0; i < 5; i++) {
+            assertThat(llamar("POST", "/api/auth/verificar-pin", null,
+                    Map.of("correo", yo.correo(), "pin", equivocado)).status()).isEqualTo(422);
+        }
+
+        assertThat(llamar("POST", "/api/auth/resetear-password", null, Map.of("correo", yo.correo(), "pin", pin,
+                "passwordNuevo", "otra-clave-larga")).status()).isEqualTo(422);
+        assertThat(entrar(yo.correo(), CLAVE).status()).isEqualTo(200);
+    }
+
+    @Test
+    void unPinBuenoSigueSirviendoTrasUnFallo() throws Exception {
+        Cuenta yo = cuenta(a.empresa());
+        String pin = pinDeRecuperacion(yo);
+        llamar("POST", "/api/auth/verificar-pin", null, Map.of("correo", yo.correo(),
+                "pin", pin.equals("111111") ? "222222" : "111111"));
+
+        assertThat(llamar("POST", "/api/auth/verificar-pin", null,
+                Map.of("correo", yo.correo(), "pin", pin)).status()).isEqualTo(200);
+        assertThat(llamar("POST", "/api/auth/resetear-password", null, Map.of("correo", yo.correo(), "pin", pin,
+                "passwordNuevo", "otra-clave-larga")).status()).isEqualTo(200);
+        assertThat(entrar(yo.correo(), "otra-clave-larga").status()).isEqualTo(200);
+    }
+
+    @Test
+    void unaCuentaInactivaNoEntraNiSigueDentro() throws Exception {
+        Cuenta yo = cuenta(a.empresa());
+        String refresco = entrar(yo.correo(), CLAVE).data().path("refreshToken").asString();
+
+        assertThat(llamar("PUT", "/api/admin/usuarios/" + yo.id() + "/estado?estadoId=2", root, null).status())
+                .isEqualTo(200);
+
+        assertThat(entrar(yo.correo(), CLAVE).status()).isNotEqualTo(200);
+        assertThat(get("/api/auth/me", yo).status()).isIn(401, 403);
+        assertThat(llamar("POST", "/api/auth/refresh", null, Map.of("refreshToken", refresco)).status())
+                .isNotEqualTo(200);
+
+        llamar("PUT", "/api/admin/usuarios/" + yo.id() + "/estado?estadoId=1", root, null);
+        assertThat(entrar(yo.correo(), CLAVE).status()).isEqualTo(200);
+    }
+
+    @Test
+    void elTokenDeUnaCuentaQueYaNoExisteNoRompeLaPeticion() throws Exception {
+        Cuenta yo = cuenta(a.empresa());
+        jdbc.update("UPDATE usuario SET correo = ? WHERE id = ?", unico() + "@local.test", yo.id());
+
+        assertThat(get("/api/auth/me", yo).status()).isIn(401, 403);
+    }
+
+    private Respuesta entrar(String correo, String clave) throws Exception {
+        return llamar("POST", "/api/auth/login", null, Map.of("correo", correo, "password", clave));
+    }
+
+    private String pinDeRecuperacion(Cuenta de) throws Exception {
+        llamar("POST", "/api/auth/olvide-password", null, Map.of("correo", de.correo()));
+        ArgumentCaptor<String> pin = ArgumentCaptor.forClass(String.class);
+        verify(emailService).enviarRecuperacionPassword(eq(de.correo()), any(), pin.capture());
+        return pin.getValue();
+    }
+}

@@ -21,6 +21,9 @@ public class PinService {
     @Value("${app.pin.expiration-minutes:15}")
     private int expirationMinutes;
 
+    @Value("${app.pin.max-intentos:5}")
+    private int maxIntentos;
+
     private static final SecureRandom random = new SecureRandom();
 
     public String generarPin() {
@@ -33,10 +36,13 @@ public class PinService {
         String pinPlano = generarPin();
         usuario.setPinCodigo(passwordEncoder.encode(pinPlano));
         usuario.setPinExpiracion(LocalDateTime.now().plusMinutes(expirationMinutes));
+        usuario.setPinIntentos(0);
         usuarioRepository.save(usuario);
         return pinPlano;
     }
 
+    /** Al llegar al máximo de fallos el PIN deja de valer. La transacción que llama tiene que guardar el conteo. */
+    @Transactional
     public boolean verificarPin(Usuario usuario, String pin) {
         if (usuario.getPinCodigo() == null || usuario.getPinExpiracion() == null) {
             return false;
@@ -44,13 +50,24 @@ public class PinService {
         if (LocalDateTime.now().isAfter(usuario.getPinExpiracion())) {
             return false;
         }
-        return passwordEncoder.matches(pin, usuario.getPinCodigo());
+        if (passwordEncoder.matches(pin, usuario.getPinCodigo())) {
+            return true;
+        }
+        int intentos = (usuario.getPinIntentos() == null ? 0 : usuario.getPinIntentos()) + 1;
+        usuario.setPinIntentos(intentos);
+        if (intentos >= maxIntentos) {
+            limpiarPin(usuario);
+        } else {
+            usuarioRepository.save(usuario);
+        }
+        return false;
     }
 
     @Transactional
     public void limpiarPin(Usuario usuario) {
         usuario.setPinCodigo(null);
         usuario.setPinExpiracion(null);
+        usuario.setPinIntentos(null);
         usuarioRepository.save(usuario);
     }
 }

@@ -51,6 +51,9 @@ public class Usuario {
     @Column(name = "pin_expiracion")
     private LocalDateTime pinExpiracion;
 
+    @Column(name = "pin_intentos")
+    private Integer pinIntentos;
+
     @Column(name = "intentos_fallidos", nullable = false)
     private Integer intentosFallidos = 0;
 
@@ -63,4 +66,10 @@ public class Usuario {
 
     @jakarta.persistence.Column(name = "archivado_por_usuario_id")
     private Long archivadoPorUsuarioId;
+
+    /** Una cuenta INACTIVA o ARCHIVADA no abre sesión ni mantiene la que tenía. */
+    public boolean puedeEntrar() {
+        String nombre = estado == null ? null : estado.getNombre();
+        return !"INACTIVO".equalsIgnoreCase(nombre) && !"ARCHIVADO".equalsIgnoreCase(nombre);
+    }
 }
