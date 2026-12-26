@@ -99,8 +99,9 @@ Fuera del diagrama: catálogos (`estado`, `tipo_…`, `estado_…`), ubicaciones
   ejecuta en una base que ya existía. `R__datos_base.sql` trae los datos de partida y se repite cuando cambia, así que no
   pisa lo que ya hay. Los tests arrancan con `ddl-auto=validate`: una entidad sin su migración no pasa.
 - Una migración solo añade y no para el arranque por datos viejos. Una clave ajena se crea aunque haya filas que no
-  cumplen: vale para lo nuevo y queda un aviso en el log. Las fechas al revés dejan sin su `CHECK` a esa tabla, y dos
-  reservas viejas ya solapadas dejan la regla solo para las que terminan después de migrar.
+  cumplen: vale para lo nuevo y queda un aviso en el log. Las fechas al revés dejan sin su `CHECK` a esa tabla. Dos
+  reservas ya solapadas dejan la regla solo para las que terminan después de migrar; si esas dos son futuras, no se crea.
+- Un punto está en el plano si no están archivados ni él ni la subsección, la sección o el piso que lo contienen.
 - La base impide por sí sola dos tickets en curso en el mismo punto o del mismo vehículo en un parqueadero, dos facturas
   vigentes de un ticket, dos reservas vivas del mismo punto que se crucen, dos cajas abiertas por persona y dos
   suscripciones activas del mismo tipo.

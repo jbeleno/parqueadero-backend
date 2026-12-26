@@ -15,10 +15,10 @@ Necesita una base PostgreSQL con la extensión PostGIS, las [variables de entorn
 ## Esquema
 
 Las migraciones se aplican al arrancar. Una base creada por una versión anterior a Flyway se marca con la versión 1 y
-recibe solo lo que le falta. Haz una copia antes de la primera vez.
+recibe solo lo que le falta; no hace falta pasar por versiones intermedias. Haz una copia antes de la primera vez.
 
-- `btree_gist` se instala sola si el usuario de la base puede crear extensiones de confianza. Si no puede, la aplicación
-  sigue comprobando el solape de reservas y lo avisa en el log.
+- `btree_gist` se instala sola si el usuario de la base puede crear extensiones de confianza. Si no puede, o si ya hay
+  reservas futuras que se solapan, el solape lo sigue impidiendo la aplicación y el log lo avisa.
 - `DB: Hay …` en el log son datos anteriores que no cumplen una restricción nueva: la migración termina igual. En las
   claves ajenas lo nuevo sí se comprueba; en las fechas al revés, solo lo comprueba la aplicación.
 - La versión anterior de la imagen arranca sobre el esquema nuevo: todo lo que se añade es opcional para ella.
