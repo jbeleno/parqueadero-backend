@@ -2,6 +2,7 @@ package com.usco.parqueaderos_api.common.exception;
 
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
@@ -112,6 +113,14 @@ public class GlobalExceptionHandler {
         String msg = "Operacion bloqueada por integridad de datos. " +
                 "Probable: el registro tiene dependencias o un valor duplicado.";
         return error(HttpStatus.CONFLICT, msg, "ERR_DATA_INTEGRITY");
+    }
+
+    /** Dos peticiones cambiaron el mismo dato a la vez: la que llega tarde no pisa a la otra. */
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ResponseEntity<ApiResponse<Void>> handleALaVez(ConcurrencyFailureException ex) {
+        log.warn("Cambio simultáneo: {}", ex.getMessage());
+        return error(HttpStatus.CONFLICT, "Otra operación cambió este dato al mismo tiempo. Vuelve a intentarlo.",
+                "ERR_CONCURRENCY");
     }
 
     /** Fechas u horas ilegibles y campos de orden que no existen. */

@@ -35,7 +35,7 @@ public class ConvenioController {
         return ApiResponse.ok(convenioService.save(dto));
     }
 
-    /** Deja de aplicar un convenio. Las compras ya validadas se respetan. */
+    /** Deja de aplicar un convenio, también a las compras ya validadas que falten por cobrar. */
     @PatchMapping("/{id}/desactivar")
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
     public ApiResponse<ConvenioDTO> desactivar(@PathVariable Long id) {
