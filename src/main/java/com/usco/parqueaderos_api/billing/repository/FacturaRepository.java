@@ -21,14 +21,14 @@ import java.util.Optional;
 public interface FacturaRepository extends JpaRepository<Factura, Long>, JpaSpecificationExecutor<Factura> {
 
     @Override
-    @EntityGraph(attributePaths = {"ticket", "parqueadero", "vehiculo", "resolucionDian"})
+    @EntityGraph(attributePaths = {"parqueadero", "vehiculo", "resolucionDian"})
     List<Factura> findAll(Specification<Factura> filtro, Sort orden);
 
     @Override
-    @EntityGraph(attributePaths = {"ticket", "parqueadero", "vehiculo", "resolucionDian"})
+    @EntityGraph(attributePaths = {"parqueadero", "vehiculo", "resolucionDian"})
     Page<Factura> findAll(Specification<Factura> filtro, Pageable pagina);
 
-    @EntityGraph(attributePaths = {"ticket", "parqueadero.empresa", "vehiculo"})
+    @EntityGraph(attributePaths = {"parqueadero.empresa", "vehiculo"})
     List<Factura> findByVehiculoIdAndEstado(Long vehiculoId, String estado);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
