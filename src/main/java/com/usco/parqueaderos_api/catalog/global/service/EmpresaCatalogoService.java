@@ -1,130 +1,80 @@
 package com.usco.parqueaderos_api.catalog.global.service;
 
+import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
 import com.usco.parqueaderos_api.catalog.global.entity.EmpresaCatalogoGlobalActivo;
+import com.usco.parqueaderos_api.catalog.global.entity.ItemCatalogo;
 import com.usco.parqueaderos_api.catalog.global.repository.EmpresaCatalogoGlobalActivoRepository;
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
-/**
- * Servicio para gestionar la lista de catalogos globales que UNA empresa
- * acepta. v50 Sprint 4.
- *
- * Cada empresa puede:
- *  - Activar/desactivar individualmente items globales.
- *  - Aceptar todos los globales activos (bulk).
- *  - Rechazar todos los globales (queda solo con sus customs).
- */
+/** Qué opciones comunes acepta mi empresa. */
 @Service
 @RequiredArgsConstructor
 public class EmpresaCatalogoService {
 
-    private static final Set<String> CATALOGOS_VALIDOS = Set.of(
-            "tipo_documento", "genero", "moneda", "zona_horaria",
-            "unidad_tarifa", "regimen_tributario", "estado_civil",
-            "pais_codigo_placa", "tipo_servicio_vehiculo",
-            "tipo_acceso_dispositivo", "canal_origen_reserva"
-    );
-
-    private final EmpresaCatalogoGlobalActivoRepository activoRepo;
-    private final CatalogoResolverService resolverService;
-
-    private void validarCatalogo(String catalogo) {
-        if (!CATALOGOS_VALIDOS.contains(catalogo)) {
-            throw new BusinessException(
-                    "Catalogo desconocido: " + catalogo + ". Validos: " + CATALOGOS_VALIDOS,
-                    "ERR_CATALOG_UNKNOWN");
-        }
-    }
-
-    /**
-     * Convierte "tipos-documento" (URL) a "tipo_documento" (BD). Acepta ambos.
-     */
-    public String normalizar(String catalogo) {
-        return switch (catalogo) {
-            case "tipos-documento" -> "tipo_documento";
-            case "generos" -> "genero";
-            case "monedas" -> "moneda";
-            case "zonas-horarias" -> "zona_horaria";
-            case "unidades-tarifa" -> "unidad_tarifa";
-            case "regimenes-tributarios" -> "regimen_tributario";
-            case "estados-civiles" -> "estado_civil";
-            case "paises-placa" -> "pais_codigo_placa";
-            case "tipos-servicio-vehiculo" -> "tipo_servicio_vehiculo";
-            case "tipos-acceso-dispositivo" -> "tipo_acceso_dispositivo";
-            case "canales-origen-reserva" -> "canal_origen_reserva";
-            default -> catalogo;
-        };
-    }
+    private final EmpresaCatalogoGlobalActivoRepository elecciones;
+    private final CatalogosGlobales catalogos;
+    private final ControlAcceso acceso;
 
     @Transactional(readOnly = true)
-    public List<EmpresaCatalogoGlobalActivo> listarConfig(Long empresaId, String catalogo) {
-        String nombre = normalizar(catalogo);
-        validarCatalogo(nombre);
-        return activoRepo.findByEmpresaIdAndCatalogo(empresaId, nombre);
+    public List<EmpresaCatalogoGlobalActivo> elecciones(String catalogo) {
+        Long empresaId = miEmpresa();
+        return elecciones.findByEmpresaIdAndCatalogo(empresaId, catalogos.deRutaONombre(catalogo).tabla());
     }
 
     @Transactional
-    public EmpresaCatalogoGlobalActivo upsert(Long empresaId, String catalogo, Long itemId,
-                                                Boolean activo, Long usuarioId) {
-        String nombre = normalizar(catalogo);
-        validarCatalogo(nombre);
-        if (itemId == null) {
-            throw new BusinessException("itemId es obligatorio", "ERR_MISSING_FIELDS");
-        }
-        EmpresaCatalogoGlobalActivo existente = activoRepo
-                .findByEmpresaIdAndCatalogoAndItemId(empresaId, nombre, itemId)
-                .orElseGet(() -> {
-                    var nuevo = new EmpresaCatalogoGlobalActivo();
-                    nuevo.setEmpresaId(empresaId);
-                    nuevo.setCatalogo(nombre);
-                    nuevo.setItemId(itemId);
-                    return nuevo;
-                });
-        existente.setActivo(activo == null ? Boolean.TRUE : activo);
-        existente.setActualizadoPorUsuarioId(usuarioId);
-        return activoRepo.save(existente);
+    public EmpresaCatalogoGlobalActivo elegir(String catalogo, Long itemId, boolean aceptada) {
+        acceso.exigirAdministrador();
+        Long empresaId = miEmpresa();
+        if (itemId == null) throw new BusinessException("itemId es obligatorio", "ERR_MISSING_FIELDS");
+        String tabla = catalogos.deRutaONombre(catalogo).tabla();
+        return guardar(elecciones.findByEmpresaIdAndCatalogoAndItemId(empresaId, tabla, itemId)
+                .orElseGet(() -> nueva(empresaId, tabla, itemId)), aceptada);
     }
 
-    /**
-     * Marca TODOS los globales del catalogo como activos para esta empresa.
-     * Crea filas en empresa_catalogo_global_activo con activo=true para
-     * cada item global vigente.
-     */
+    /** @return cuántas opciones comunes hay */
     @Transactional
-    public int aceptarTodos(Long empresaId, String catalogo, Long usuarioId) {
-        String nombre = normalizar(catalogo);
-        validarCatalogo(nombre);
-        List<?> globales = resolverService.resolverParaEmpresaConSoloGlobales(nombre, empresaId);
-        int count = 0;
-        for (Object item : globales) {
-            Long itemId = resolverService.extraerId(item);
-            upsert(empresaId, nombre, itemId, true, usuarioId);
-            count++;
+    public int elegirTodas(String catalogo, boolean aceptadas) {
+        acceso.exigirAdministrador();
+        Long empresaId = miEmpresa();
+        Catalogo<?> elegido = catalogos.deRutaONombre(catalogo);
+        Map<Long, EmpresaCatalogoGlobalActivo> yaElegidas = elecciones
+                .findByEmpresaIdAndCatalogo(empresaId, elegido.tabla()).stream()
+                .collect(Collectors.toMap(EmpresaCatalogoGlobalActivo::getItemId, Function.identity()));
+        List<? extends ItemCatalogo> comunes = elegido.comunes();
+        for (ItemCatalogo item : comunes) {
+            guardar(Objects.requireNonNullElseGet(yaElegidas.get(item.getId()),
+                    () -> nueva(empresaId, elegido.tabla(), item.getId())), aceptadas);
         }
-        return count;
+        return comunes.size();
     }
 
-    /**
-     * Marca TODOS los globales del catalogo como inactivos para esta empresa.
-     * La empresa queda solo con sus customs.
-     */
-    @Transactional
-    public int rechazarTodos(Long empresaId, String catalogo, Long usuarioId) {
-        String nombre = normalizar(catalogo);
-        validarCatalogo(nombre);
-        List<?> globales = resolverService.resolverParaEmpresaConSoloGlobales(nombre, empresaId);
-        int count = 0;
-        for (Object item : globales) {
-            Long itemId = resolverService.extraerId(item);
-            upsert(empresaId, nombre, itemId, false, usuarioId);
-            count++;
-        }
-        return count;
+    private EmpresaCatalogoGlobalActivo guardar(EmpresaCatalogoGlobalActivo eleccion, boolean aceptada) {
+        eleccion.setActivo(aceptada);
+        eleccion.setActualizadoPorUsuarioId(acceso.miUsuarioId());
+        return elecciones.save(eleccion);
+    }
+
+    private static EmpresaCatalogoGlobalActivo nueva(Long empresaId, String tabla, Long itemId) {
+        EmpresaCatalogoGlobalActivo eleccion = new EmpresaCatalogoGlobalActivo();
+        eleccion.setEmpresaId(empresaId);
+        eleccion.setCatalogo(tabla);
+        eleccion.setItemId(itemId);
+        return eleccion;
+    }
+
+    private Long miEmpresa() {
+        Long empresaId = acceso.miEmpresaId();
+        if (empresaId == null) throw new AccessDeniedException("Usuario sin empresa asociada");
+        return empresaId;
     }
 }
