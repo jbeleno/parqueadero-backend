@@ -4,6 +4,7 @@ import com.usco.parqueaderos_api.ticket.entity.Ticket;
 import com.usco.parqueaderos_api.ticket.repository.TicketRepository;
 import com.usco.parqueaderos_api.ticket.service.ResultadoCamara.Accion;
 import com.usco.parqueaderos_api.ticket.service.strategy.CobroResult;
+import com.usco.parqueaderos_api.vehicle.entity.Vehiculo;
 import com.usco.parqueaderos_api.vehicle.repository.VehiculoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -11,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Optional;
 
 /** Salida de un vehículo que leyó la cámara. */
 @Component
@@ -27,8 +27,13 @@ class SalidaAutomatica {
 
     @Transactional
     public ResultadoCamara registrar(Long parqueaderoId, String placa) {
-        Optional<Ticket> abierto = ticketRepository.findEnCursoForUpdate(placa, parqueaderoId);
-        return abierto.isPresent() ? cobrar(abierto.get()) : confirmarSalidaFisica(parqueaderoId, placa);
+        Vehiculo vehiculo = vehiculoRepository.findByPlacaNormalizada(placa).orElse(null);
+        if (vehiculo == null) {
+            return ResultadoCamara.sinTicket(Accion.SALIDA_SIN_TICKET,
+                    "Vehiculo no registrado — no hay ticket de entrada para esta placa");
+        }
+        return ticketRepository.findEnCursoForUpdate(vehiculo.getId(), parqueaderoId).map(this::cobrar)
+                .orElseGet(() -> confirmarSalidaFisica(parqueaderoId, vehiculo.getId()));
     }
 
     private ResultadoCamara cobrar(Ticket ticket) {
@@ -38,9 +43,9 @@ class SalidaAutomatica {
     }
 
     /** Si alguien lo cobró en la caja hace un momento, solo falta anotar que el vehículo salió. */
-    private ResultadoCamara confirmarSalidaFisica(Long parqueaderoId, String placa) {
+    private ResultadoCamara confirmarSalidaFisica(Long parqueaderoId, Long vehiculoId) {
         LocalDateTime ahora = LocalDateTime.now();
-        return ticketRepository.findFirstByVehiculoPlacaAndParqueaderoIdOrderByFechaHoraEntradaDesc(placa, parqueaderoId)
+        return ticketRepository.findFirstByVehiculoIdAndParqueaderoIdOrderByFechaHoraEntradaDesc(vehiculoId, parqueaderoId)
                 .filter(ticket -> Ticket.CERRADO.equals(ticket.getEstado()))
                 .filter(ticket -> !ticket.getFechaHoraSalida().isBefore(ahora.minus(MARGEN_SALIDA_FISICA)))
                 .map(ticket -> {
@@ -48,14 +53,7 @@ class SalidaAutomatica {
                     return ResultadoCamara.deTicket(Accion.SALIDA_CONFIRMADA_FISICA, ticket, false,
                             "Salida fisica confirmada — ticket ya estaba cerrado");
                 })
-                .orElseGet(() -> sinTicket(placa));
-    }
-
-    private ResultadoCamara sinTicket(String placa) {
-        return vehiculoRepository.findByPlaca(placa)
-                .map(vehiculo -> new ResultadoCamara(Accion.SALIDA_SIN_TICKET, null, vehiculo.getId(), false, null, null,
-                        "No hay ticket reciente del vehiculo en este parqueadero"))
-                .orElseGet(() -> ResultadoCamara.sinTicket(Accion.SALIDA_SIN_TICKET,
-                        "Vehiculo no registrado — no hay ticket de entrada para esta placa"));
+                .orElseGet(() -> new ResultadoCamara(Accion.SALIDA_SIN_TICKET, null, vehiculoId, false, null, null,
+                        "No hay ticket reciente del vehiculo en este parqueadero"));
     }
 }

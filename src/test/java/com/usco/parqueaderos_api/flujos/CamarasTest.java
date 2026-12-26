@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -40,6 +41,18 @@ class CamarasTest extends ApiTestBase {
 
         assertThat(acciones).containsExactly(Accion.ENTRADA_REGISTRADA.ordinal(), Accion.ENTRADA_DUPLICADA.ordinal());
         assertThat(lee(TipoCamara.ENTRADA).accion()).isEqualTo(Accion.ENTRADA_DUPLICADA);
+    }
+
+    @Test
+    void laPlacaEsLaMismaConGuionesYEnMinusculas() throws Exception {
+        String conGuion = placa.substring(0, 3).toLowerCase() + "-" + placa.substring(3);
+        long registrado = crear("/api/vehiculos", root, Map.of("placa", conGuion, "tipoVehiculoId", 1));
+        assertThat(get("/api/vehiculos/" + registrado, root).data().path("placa").asString()).isEqualTo(placa);
+        assertThat(llamar("POST", "/api/vehiculos", root, Map.of("placa", placa, "tipoVehiculoId", 1)).status()).isEqualTo(409);
+
+        jdbc.update("UPDATE vehiculo SET placa = ? WHERE id = ?", conGuion, registrado);
+        assertThat(lee(TipoCamara.ENTRADA).vehiculoId()).as("guardada con guion").isEqualTo(registrado);
+        assertThat(lee(TipoCamara.SALIDA).accion()).isEqualTo(Accion.SALIDA_REGISTRADA);
     }
 
     @Test

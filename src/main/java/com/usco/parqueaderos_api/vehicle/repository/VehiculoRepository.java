@@ -16,7 +16,12 @@ public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
 
     String NO_ARCHIVADO = " AND (:incluirArchivados = TRUE OR v.activo IS NULL OR v.activo = TRUE) ORDER BY v.id";
 
-    Optional<Vehiculo> findByPlaca(String placa);
+    /** Encuentra también las que se guardaron con guiones o en minúsculas; si hay dos, la que está escrita igual. */
+    @Query(value = """
+            SELECT * FROM vehiculo
+             WHERE UPPER(REGEXP_REPLACE(placa, '[\\s.·-]', '', 'g')) = :placa
+             ORDER BY placa <> :placa, id LIMIT 1""", nativeQuery = true)
+    Optional<Vehiculo> findByPlacaNormalizada(@Param("placa") String placa);
 
     @EntityGraph(attributePaths = {"persona", "tipoVehiculo"})
     @Query("SELECT v FROM Vehiculo v WHERE 1 = 1" + NO_ARCHIVADO)

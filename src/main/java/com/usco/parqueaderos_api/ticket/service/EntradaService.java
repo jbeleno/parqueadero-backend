@@ -15,6 +15,7 @@ import com.usco.parqueaderos_api.ticket.dto.TicketDTO;
 import com.usco.parqueaderos_api.ticket.dto.TicketManualDTO;
 import com.usco.parqueaderos_api.user.repository.PersonaRepository;
 import com.usco.parqueaderos_api.user.service.UsuarioNombreResolver;
+import com.usco.parqueaderos_api.vehicle.entity.Placa;
 import com.usco.parqueaderos_api.vehicle.entity.Vehiculo;
 import com.usco.parqueaderos_api.vehicle.repository.VehiculoRepository;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
@@ -91,9 +91,9 @@ public class EntradaService {
     }
 
     private Vehiculo vehiculoPorPlaca(TicketManualDTO dto) {
-        String placa = dto.getPlaca() == null ? "" : dto.getPlaca().trim().toUpperCase(Locale.ROOT);
+        String placa = Placa.normalizar(dto.getPlaca());
         if (placa.isEmpty()) return crearVehiculo(placaDeVisitante(), dto, null);
-        return vehiculoRepository.findByPlaca(placa).orElseGet(() -> crearVehiculo(placa, dto, dto.getPersonaId()));
+        return vehiculoRepository.findByPlacaNormalizada(placa).orElseGet(() -> crearVehiculo(placa, dto, dto.getPersonaId()));
     }
 
     private Vehiculo crearVehiculo(String placa, TicketManualDTO dto, Long personaId) {

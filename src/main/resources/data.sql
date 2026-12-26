@@ -258,6 +258,8 @@ CREATE INDEX IF NOT EXISTS idx_camara_nivel             ON camara (nivel_id);
 CREATE INDEX IF NOT EXISTS idx_dispositivo_parqueadero  ON dispositivo (parqueadero_id);
 CREATE INDEX IF NOT EXISTS idx_tarifa_parqueadero       ON tarifa (parqueadero_id);
 CREATE INDEX IF NOT EXISTS idx_vehiculo_persona         ON vehiculo (persona_id);
+CREATE INDEX IF NOT EXISTS idx_vehiculo_placa_normalizada
+    ON vehiculo (UPPER(REGEXP_REPLACE(placa, '[\s.·-]', '', 'g')));
 CREATE INDEX IF NOT EXISTS idx_usuario_empresa          ON usuario (empresa_id);
 CREATE INDEX IF NOT EXISTS idx_usuario_correo           ON usuario (correo);
 CREATE INDEX IF NOT EXISTS idx_reserva_usuario          ON reserva (usuario_id);

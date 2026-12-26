@@ -4,6 +4,7 @@ import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.parking.entity.TipoCamara;
 import com.usco.parqueaderos_api.parking.repository.ParqueaderoRepository;
 import com.usco.parqueaderos_api.ticket.service.ResultadoCamara.Accion;
+import com.usco.parqueaderos_api.vehicle.entity.Placa;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -23,7 +24,8 @@ public class PlacaDetectadaService {
     private final EntradaAutomatica entrada;
     private final SalidaAutomatica salida;
 
-    public ResultadoCamara procesar(Long parqueaderoId, TipoCamara tipo, String placa) {
+    public ResultadoCamara procesar(Long parqueaderoId, TipoCamara tipo, String leida) {
+        String placa = Placa.normalizar(leida);
         if (tipo != TipoCamara.ENTRADA && tipo != TipoCamara.SALIDA) {
             return ResultadoCamara.sinTicket(Accion.SOLO_DETECCION, "Camara de seguridad — sin accion");
         }

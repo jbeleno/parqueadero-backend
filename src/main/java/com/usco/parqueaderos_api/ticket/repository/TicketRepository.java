@@ -31,11 +31,11 @@ public interface TicketRepository extends JpaRepository<Ticket, Long>, JpaSpecif
 
     /** A lo sumo hay uno: lo garantiza un índice único. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT t FROM Ticket t WHERE t.vehiculo.placa = :placa AND t.parqueadero.id = :parqueaderoId " +
+    @Query("SELECT t FROM Ticket t WHERE t.vehiculo.id = :vehiculoId AND t.parqueadero.id = :parqueaderoId " +
            "AND t.estado = 'EN_CURSO'")
-    Optional<Ticket> findEnCursoForUpdate(@Param("placa") String placa, @Param("parqueaderoId") Long parqueaderoId);
+    Optional<Ticket> findEnCursoForUpdate(@Param("vehiculoId") Long vehiculoId, @Param("parqueaderoId") Long parqueaderoId);
 
-    Optional<Ticket> findFirstByVehiculoPlacaAndParqueaderoIdOrderByFechaHoraEntradaDesc(String placa, Long parqueaderoId);
+    Optional<Ticket> findFirstByVehiculoIdAndParqueaderoIdOrderByFechaHoraEntradaDesc(Long vehiculoId, Long parqueaderoId);
 
     @Query("SELECT new com.usco.parqueaderos_api.common.dto.Conteo(t.parqueadero.id, COUNT(t)) FROM Ticket t " +
            "WHERE t.parqueadero.id IN :parqueaderoIds AND t.estado = 'EN_CURSO' GROUP BY t.parqueadero.id")

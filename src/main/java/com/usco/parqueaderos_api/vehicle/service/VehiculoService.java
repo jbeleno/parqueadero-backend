@@ -12,6 +12,7 @@ import com.usco.parqueaderos_api.ticket.entity.Ticket;
 import com.usco.parqueaderos_api.ticket.repository.TicketRepository;
 import com.usco.parqueaderos_api.user.repository.PersonaRepository;
 import com.usco.parqueaderos_api.vehicle.dto.VehiculoDTO;
+import com.usco.parqueaderos_api.vehicle.entity.Placa;
 import com.usco.parqueaderos_api.vehicle.entity.Vehiculo;
 import com.usco.parqueaderos_api.vehicle.repository.VehiculoRepository;
 import lombok.RequiredArgsConstructor;
@@ -61,16 +62,16 @@ public class VehiculoService {
     @Transactional
     @Auditable(tabla = "vehiculo", accion = "CREATE")
     public VehiculoDTO save(VehiculoDTO dto) {
-        vehiculoRepository.findByPlaca(dto.getPlaca()).ifPresent(existente -> {
-            throw new DuplicateResourceException("Ya existe un vehículo con la placa: " + dto.getPlaca());
-        });
+        exigirPlacaLibre(dto.getPlaca(), null);
         return guardar(new Vehiculo(), dto);
     }
 
     @Transactional
     @Auditable(tabla = "vehiculo", accion = "UPDATE")
     public VehiculoDTO update(Long id, VehiculoDTO dto) {
-        return guardar(accesible(id), dto);
+        Vehiculo vehiculo = accesible(id);
+        exigirPlacaLibre(dto.getPlaca(), id);
+        return guardar(vehiculo, dto);
     }
 
     @Transactional
@@ -120,13 +121,21 @@ public class VehiculoService {
         return vehiculo;
     }
 
+    private void exigirPlacaLibre(String texto, Long deEste) {
+        String placa = Placa.normalizar(texto);
+        if (placa.isEmpty()) throw new BusinessException("La placa necesita letras o números", "ERR_MISSING_FIELDS");
+        vehiculoRepository.findByPlacaNormalizada(placa).filter(otro -> !otro.getId().equals(deEste)).ifPresent(otro -> {
+            throw new DuplicateResourceException("Ya existe un vehículo con la placa: " + texto);
+        });
+    }
+
     private VehiculoDTO guardar(Vehiculo vehiculo, VehiculoDTO dto) {
         if (dto.getPersonaId() != null) {
             vehiculo.setPersona(porId(personaRepository, "Persona", dto.getPersonaId()));
             acceso.exigirVehiculoPropioSiEsCliente(vehiculo);
         }
         vehiculo.setTipoVehiculo(porId(tipoVehiculoRepository, "TipoVehiculo", dto.getTipoVehiculoId()));
-        vehiculo.setPlaca(dto.getPlaca());
+        vehiculo.setPlaca(Placa.normalizar(dto.getPlaca()));
         vehiculo.setColor(dto.getColor());
         return toDTO(vehiculoRepository.save(vehiculo));
     }

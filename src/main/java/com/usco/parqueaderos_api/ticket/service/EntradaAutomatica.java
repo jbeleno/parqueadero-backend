@@ -41,7 +41,7 @@ class EntradaAutomatica {
 
     @Transactional
     public ResultadoCamara registrar(Long parqueaderoId, String placa) {
-        Optional<Vehiculo> conocido = vehiculoRepository.findByPlaca(placa);
+        Optional<Vehiculo> conocido = vehiculoRepository.findByPlacaNormalizada(placa);
         Vehiculo vehiculo = conocido.orElseGet(() -> crearInvitado(placa));
         boolean creado = conocido.isEmpty();
         if (ticketRepository.existsByVehiculoIdAndParqueaderoIdAndEstado(vehiculo.getId(), parqueaderoId, Ticket.EN_CURSO)) {
