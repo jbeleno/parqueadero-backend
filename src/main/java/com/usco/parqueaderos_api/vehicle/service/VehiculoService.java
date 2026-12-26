@@ -92,6 +92,7 @@ public class VehiculoService {
     public VehiculoDTO archivar(Long id) {
         Vehiculo v = vehiculoRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Vehiculo", id));
+        requireAccesoVehiculo(v);
         // No archivar si tiene ticket EN_CURSO
         if (ticketRepository.existsByVehiculoIdAndParqueaderoIdAndEstado(id, 0L, "EN_CURSO")
                 || tieneTicketEnCurso(id)) {
@@ -115,6 +116,7 @@ public class VehiculoService {
     public VehiculoDTO desarchivar(Long id) {
         Vehiculo v = vehiculoRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Vehiculo", id));
+        requireAccesoVehiculo(v);
         v.setActivo(true);
         v.setArchivadoEn(null);
         return toDTO(vehiculoRepository.save(v));
@@ -144,6 +146,7 @@ public class VehiculoService {
 
     @Transactional
     public VehiculoDTO save(VehiculoDTO dto) {
+        requirePersonaPropia(dto.getPersonaId());
         vehiculoRepository.findByPlaca(dto.getPlaca()).ifPresent(v -> {
             throw new DuplicateResourceException("Ya existe un vehículo con la placa: " + dto.getPlaca());
         });
@@ -154,6 +157,8 @@ public class VehiculoService {
     public VehiculoDTO update(Long id, VehiculoDTO dto) {
         Vehiculo existing = vehiculoRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Vehiculo", id));
+        requireAccesoVehiculo(existing);
+        requirePersonaPropia(dto.getPersonaId());
         existing.setPlaca(dto.getPlaca());
         existing.setColor(dto.getColor());
         if (dto.getPersonaId() != null) existing.setPersona(findPersona(dto.getPersonaId()));
@@ -169,7 +174,8 @@ public class VehiculoService {
      */
     @Transactional
     public void delete(Long id) {
-        vehiculoRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Vehiculo", id));
+        requireAccesoVehiculo(vehiculoRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehiculo", id)));
         long tickets = ticketRepository.countByVehiculoId(id);
         long reservas = reservaRepository.countByVehiculoId(id);
         long facturas = facturaRepository.countByVehiculoId(id);
@@ -181,6 +187,25 @@ public class VehiculoService {
                     "ERR_VEHICULO_CON_HISTORIAL");
         }
         vehiculoRepository.deleteById(id);
+    }
+
+    private void requireAccesoVehiculo(Vehiculo v) {
+        Long personaId = v.getPersona() != null ? v.getPersona().getId() : null;
+        if (currentUser.isPersonalParqueadero()) {
+            if (personaId != null && personaId.equals(currentUser.getCurrentPersonaId())) return;
+            List<Long> parqIds = currentUser.getParqueaderoIds();
+            if (!parqIds.isEmpty() && vehiculoRepository.findByActividadEnParqueaderos(parqIds).stream()
+                    .anyMatch(x -> x.getId().equals(v.getId()))) return;
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Vehiculo no tiene actividad en tus parqueaderos asignados");
+        }
+        currentUser.requireOwnerOrAnyAdmin(personaId);
+    }
+
+    private void requirePersonaPropia(Long personaId) {
+        if (personaId != null && currentUser.isSoloUsuario()) {
+            currentUser.requireOwnerOrAnyAdmin(personaId);
+        }
     }
 
     private VehiculoDTO toDTO(Vehiculo e) {

@@ -72,6 +72,7 @@ public class ReservaService {
 
     @Transactional
     public ReservaDTO save(ReservaDTO dto) {
+        requireDestinoPermitido(dto, dto.getUsuarioId());
         Reserva entity = toEntity(dto);
         if (entity.getEstado() == null) entity.setEstado("PENDIENTE");
         Reserva saved = reservaRepository.save(entity);
@@ -85,6 +86,8 @@ public class ReservaService {
     public ReservaDTO update(Long id, ReservaDTO dto) {
         Reserva existing = reservaRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Reserva", id));
+        requireAccesoReserva(existing);
+        requireDestinoPermitido(dto, dto.getUsuarioId() != null ? dto.getUsuarioId() : usuarioIdDe(existing));
         String estadoAnterior = existing.getEstado();
         existing.setFechaHoraInicio(dto.getFechaHoraInicio());
         existing.setFechaHoraFin(dto.getFechaHoraFin());
@@ -109,6 +112,7 @@ public class ReservaService {
         Reserva existing = reservaRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Reserva", id));
         // Capturar refs antes de borrar para el evento
+        requireAccesoReserva(existing);
         Long reservaId = existing.getId();
         Long usuarioId = existing.getUsuario() != null ? existing.getUsuario().getId() : null;
         Long parqueaderoId = existing.getParqueadero() != null ? existing.getParqueadero().getId() : null;
@@ -117,6 +121,37 @@ public class ReservaService {
         reservaRepository.deleteById(id);
         eventPublisher.publishEvent(
                 new ReservaCanceladaEvent(this, reservaId, usuarioId, parqueaderoId, puntoParqueoId));
+    }
+
+    private Long usuarioIdDe(Reserva r) {
+        return r.getUsuario() != null ? r.getUsuario().getId() : null;
+    }
+
+    private void requireAccesoReserva(Reserva r) {
+        if (currentUser.isSuperAdmin() || currentUser.isAdmin()) return;
+        if (currentUser.isPersonalParqueadero()) {
+            if (currentUser.getCurrentUserId().equals(usuarioIdDe(r))) return;
+            currentUser.requireParqueadero(r.getParqueadero() != null ? r.getParqueadero().getId() : null);
+            return;
+        }
+        currentUser.requireOwnerOrAdminEmpresa(usuarioIdDe(r), null);
+    }
+
+    private void requireDestinoPermitido(ReservaDTO dto, Long usuarioId) {
+        if (currentUser.isPersonalParqueadero()) {
+            if (!currentUser.getCurrentUserId().equals(usuarioId) && dto.getParqueaderoId() != null) {
+                currentUser.requireParqueadero(dto.getParqueaderoId());
+            }
+            return;
+        }
+        if (!currentUser.isSoloUsuario()) return;
+        if (dto.getUsuarioId() != null) {
+            currentUser.requireOwnerOrAdminEmpresa(dto.getUsuarioId(), null);
+        }
+        if (dto.getVehiculoId() != null) {
+            Vehiculo v = findVehiculo(dto.getVehiculoId());
+            currentUser.requireOwnerOrAnyAdmin(v.getPersona() != null ? v.getPersona().getId() : null);
+        }
     }
 
     private void publicarCancelada(Reserva r) {
