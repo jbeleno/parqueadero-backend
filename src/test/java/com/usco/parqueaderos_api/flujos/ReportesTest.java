@@ -48,6 +48,20 @@ class ReportesTest extends ApiTestBase {
     }
 
     @Test
+    void todosLosReportesDeFabricaSeEjecutan() throws Exception {
+        Map<String, Object> filtros = Map.of("parqueaderoId", b.parqueadero(),
+                "desde", LocalDate.now() + "T00:00:00", "hasta", LocalDate.now().plusDays(1) + "T00:00:00");
+        JsonNode reportes = get("/api/reportes-parametrizables", root).data();
+
+        assertThat(reportes.size()).isGreaterThanOrEqualTo(14);
+        for (JsonNode reporte : reportes) {
+            String clave = reporte.path("clave").asString();
+            assertThat(llamar("POST", "/api/reportes-parametrizables/" + clave + "/ejecutar", root, filtros).status())
+                    .as(clave).isEqualTo(200);
+        }
+    }
+
+    @Test
     void elAdminSoloSumaLoDeSuEmpresaAunqueLaPlantillaNoFiltre() throws Exception {
         LocalDate hoy = LocalDate.now();
         facturaDeHoy(5000, "PENDIENTE");

@@ -13,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -33,6 +35,7 @@ public class ReporteParametrizableService {
     private final ReporteDefinicionRepository definiciones;
     private final ReporteEjecutadoRepository ejecuciones;
     private final NamedParameterJdbcTemplate jdbc;
+    private final JsonMapper json;
     private final AlcanceSql alcanceSql;
     private final ControlAcceso acceso;
     private final CurrentUserService currentUser;
@@ -60,7 +63,7 @@ public class ReporteParametrizableService {
         if (!consulta.toLowerCase().startsWith("select")) {
             throw new BusinessException("El reporte solo puede contener SELECT", "ERR_REPORT_UNSAFE");
         }
-        Map<String, Object> valores = new HashMap<>();
+        Map<String, Object> valores = porDefecto(definicion);
         parametros.forEach((nombre, valor) -> valores.put(nombre, conFecha(valor)));
         String limitada = alcanceSql.limitar(consulta, valores);
 
@@ -83,6 +86,16 @@ public class ReporteParametrizableService {
         ejecuciones.save(ejecucion);
         return Map.of("clave", clave, "nombre", definicion.getNombre(), "filas", filas,
                 "totalFilas", filas.size(), "truncado", truncado, "duracionMs", ejecucion.getDuracionMs());
+    }
+
+    /** Los valores que la definición trae para lo que no se mande. */
+    private Map<String, Object> porDefecto(ReporteDefinicion definicion) {
+        Map<String, Object> valores = new HashMap<>();
+        if (definicion.getFiltrosJson() == null) return valores;
+        for (JsonNode filtro : json.readTree(definicion.getFiltrosJson())) {
+            if (filtro.has("default")) valores.put(filtro.path("clave").asString(), json.convertValue(filtro.get("default"), Object.class));
+        }
+        return valores;
     }
 
     private boolean permitido(ReporteDefinicion definicion) {
