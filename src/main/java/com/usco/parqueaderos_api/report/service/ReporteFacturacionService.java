@@ -26,7 +26,7 @@ public class ReporteFacturacionService {
              FROM ticket t
              JOIN vehiculo v ON v.id = t.vehiculo_id
              JOIN tipo_vehiculo tv ON tv.id = v.tipo_vehiculo_id
-             LEFT JOIN factura f ON f.ticket_id = t.id
+             LEFT JOIN factura f ON f.ticket_id = t.id AND f.estado <> 'ANULADA'
             WHERE t.parqueadero_id = :parqueadero
               AND t.fecha_hora_entrada >= :desde AND t.fecha_hora_entrada < :hasta
             """;

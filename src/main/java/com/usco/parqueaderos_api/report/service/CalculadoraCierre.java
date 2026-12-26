@@ -24,7 +24,7 @@ class CalculadoraCierre {
                        AND anulado_en >= :desde AND anulado_en < :hasta),
                    facturas.emitidas, facturas.pendiente,
                    cobros.total, cobros.efectivo, cobros.tarjeta
-              FROM (SELECT COUNT(*) AS emitidas,
+              FROM (SELECT COUNT(*) FILTER (WHERE estado <> 'ANULADA') AS emitidas,
                            SUM(valor_total) FILTER (WHERE estado = 'PENDIENTE') AS pendiente
                       FROM factura
                      WHERE parqueadero_id = :parqueadero AND fecha_hora >= :desde AND fecha_hora < :hasta) facturas,

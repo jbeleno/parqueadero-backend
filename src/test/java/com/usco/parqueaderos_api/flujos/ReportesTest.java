@@ -16,6 +16,26 @@ class ReportesTest extends ApiTestBase {
     @Autowired private CierreDiaJob cierreDiaJob;
 
     @Test
+    void loAnuladoNoCuentaComoFacturado() throws Exception {
+        LocalDate hoy = LocalDate.now();
+        facturaDeHoy(3000, "ANULADA");
+        facturaDeHoy(2000, "PENDIENTE");
+        String rango = "?parqueaderoId=" + b.parqueadero() + "&desde=" + hoy + "&hasta=" + hoy;
+
+        JsonNode resumen = get("/api/reportes/facturacion" + rango, root).data();
+        assertThat(resumen.path("totalFacturado").asDouble()).isEqualTo(2000);
+        assertThat(resumen.path("totalPendiente").asDouble()).isEqualTo(2000);
+        assertThat(resumen.path("cantidadFacturas").asInt()).isEqualTo(1);
+        assertThat(resumen.path("cantidadTickets").asInt()).isEqualTo(2);
+        assertThat(get("/api/reportes/facturacion/por-fuente" + rango, root).data().path(0).path("facturado").asDouble())
+                .isEqualTo(2000);
+        JsonNode cierre = llamar("POST", "/api/reportes/cierre-dia/generar?parqueaderoId=" + b.parqueadero()
+                + "&fecha=" + hoy, root, null).data();
+        assertThat(cierre.path("facturasEmitidas").asInt()).isEqualTo(1);
+        assertThat(cierre.path("totalPendiente").asDouble()).isEqualTo(2000);
+    }
+
+    @Test
     void laMedianocheSiguienteEsDeOtroDia() throws Exception {
         LocalDate dia = LocalDate.now().minusDays(3);
         long ticket = ticket(b, vehiculo(null));
