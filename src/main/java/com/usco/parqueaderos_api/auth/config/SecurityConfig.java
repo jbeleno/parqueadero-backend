@@ -3,6 +3,7 @@ package com.usco.parqueaderos_api.auth.config;
 import com.usco.parqueaderos_api.auth.filter.JwtAuthenticationFilter;
 import com.usco.parqueaderos_api.auth.service.UserDetailsServiceImpl;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -54,6 +55,8 @@ public class SecurityConfig {
                     "/api-docs/**",
                     "/ws/**"
                 ).permitAll()
+                // Actuator solo existe en el puerto de gestión, que no se publica
+                .requestMatchers(EndpointRequest.toAnyEndpoint()).permitAll()
                 // ── Audit log: ADMIN_PARQUEADERO y OPERARIO_CAJA pueden ver SU PROPIO log.
                 //   El controller fuerza el filtro por usuarioId/empresaId segun rol.
                 .requestMatchers("/api/admin/audit-log/**")

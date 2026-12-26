@@ -52,6 +52,7 @@ server:
     mime-types: application/json,text/csv,text/html,text/css,application/javascript
 
 app:
+  version: ${APP_VERSION:desarrollo}
   jwt:
     secret: ${JWT_SECRET}
     access-expiration-ms: ${JWT_ACCESS_EXP:3600000}      # 1 hora
@@ -68,7 +69,24 @@ app:
     exigir-sesion: ${WS_EXIGIR_SESION:false}
   security:
     max-intentos-fallidos: 5
+    intentos-por-minuto-ip: ${INTENTOS_POR_MINUTO_IP:30}
     bloqueo-minutos: 30
+
+logging:
+  pattern:
+    correlation: "[%X{peticionId:-}] "
+
+# En otro puerto, que no se publica
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
 
 # Springdoc OpenAPI / Swagger UI
 springdoc:

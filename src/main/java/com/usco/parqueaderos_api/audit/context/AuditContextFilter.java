@@ -1,6 +1,7 @@
 package com.usco.parqueaderos_api.audit.context;
 
 import com.usco.parqueaderos_api.auth.acceso.ControlAcceso;
+import com.usco.parqueaderos_api.common.web.PeticionHttp;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,21 +13,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.UUID;
 
-/**
- * Filtro HTTP que prepara el AuditContext para cada request.
- * Captura: usuario actual, IP, user-agent, request_id, endpoint, motivo (header).
- *
- * Limpia el ThreadLocal en finally para evitar leaks entre requests.
- */
+/** Deja a mano de la auditoría quién hace la petición, desde dónde y con qué motivo. */
 @Component
 @Order(Ordered.LOWEST_PRECEDENCE - 50)
 @RequiredArgsConstructor
 public class AuditContextFilter extends OncePerRequestFilter {
 
     public static final String HEADER_MOTIVO = "X-Motivo-Operacion";
-    public static final String HEADER_REQUEST_ID = "X-Request-Id";
 
     private final ControlAcceso acceso;
 
@@ -37,26 +31,16 @@ public class AuditContextFilter extends OncePerRequestFilter {
                 .usuarioId(acceso.miUsuarioIdSiHay())
                 .origen("HTTP")
                 .motivo(req.getHeader(HEADER_MOTIVO))
-                .requestId(req.getHeader(HEADER_REQUEST_ID) != null
-                        ? req.getHeader(HEADER_REQUEST_ID)
-                        : UUID.randomUUID().toString())
+                .requestId(PeticionHttp.id())
                 .endpoint(req.getMethod() + " " + req.getRequestURI())
-                .ip(extractIp(req))
+                .ip(PeticionHttp.ip(req))
                 .userAgent(req.getHeader("User-Agent"))
                 .build();
         AuditContextHolder.set(ctx);
-        // Exponer el request_id en la respuesta para correlacion con el front
-        res.setHeader(HEADER_REQUEST_ID, ctx.getRequestId());
         try {
             chain.doFilter(req, res);
         } finally {
             AuditContextHolder.clear();
         }
-    }
-
-    private String extractIp(HttpServletRequest req) {
-        String xff = req.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) return xff.split(",")[0].trim();
-        return req.getRemoteAddr();
     }
 }

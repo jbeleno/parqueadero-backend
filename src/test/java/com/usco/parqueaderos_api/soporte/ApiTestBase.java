@@ -39,7 +39,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
         "app.jwt.secret=c2VjcmV0by1kZS1wcnVlYmFzLXNvbG8tcGFyYS1sb3MtdGVzdHMtZGUtaW50ZWdyYWNpb24=",
         "spring.mail.username=tests@localhost",
         "app.images.dir=target/test-images",
-        "app.ocr.enabled=false"
+        "app.ocr.enabled=false",
+        "app.security.intentos-por-minuto-ip=100000"
 })
 @AutoConfigureMockMvc
 @ApiTestBase.ConPostgis

@@ -24,6 +24,11 @@ USER spring:spring
 
 COPY --from=build --chown=spring:spring /app/target/parqueaderos-api-0.0.1-SNAPSHOT.jar app.jar
 
+ARG VERSION=desarrollo
+ENV APP_VERSION=$VERSION
+
 EXPOSE 8080
+
+HEALTHCHECK --start-period=180s --interval=15s --timeout=5s CMD wget -qO /dev/null http://localhost:${PORT:-8080}/api/health || exit 1
 
 ENTRYPOINT ["java", "-jar", "app.jar"]
