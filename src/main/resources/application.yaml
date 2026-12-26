@@ -15,6 +15,7 @@ spring:
     driver-class-name: org.postgresql.Driver
 
   jpa:
+    open-in-view: true
     hibernate:
       ddl-auto: ${JPA_DDL_AUTO:update}
     show-sql: ${JPA_SHOW_SQL:false}
@@ -31,12 +32,6 @@ spring:
     multipart:
       max-file-size: 5MB
       max-request-size: 6MB
-
-  security:
-    # Spring Security auto-config deshabilitado para rutas públicas via SecurityConfig
-    user:
-      name: ${SECURITY_USER:admin}
-      password: ${SECURITY_PASSWORD:admin}
 
   mail:
     host: ${MAIL_HOST:smtp.gmail.com}
@@ -67,6 +62,8 @@ app:
     enabled: ${OCR_ENABLED:true}
     url: ${OCR_URL:http://ocr:8001}
     timeout-ms: ${OCR_TIMEOUT_MS:10000}
+  ws:
+    exigir-sesion: ${WS_EXIGIR_SESION:false}
   security:
     max-intentos-fallidos: 5
     bloqueo-minutos: 30

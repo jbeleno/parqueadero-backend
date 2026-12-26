@@ -17,7 +17,9 @@ Se leen del entorno o de un archivo `.env` en la raíz del proyecto (ver [`.env.
 | `PIN_EXPIRATION` | `15` | minutos de validez del PIN |
 | `APP_IMAGES_DIR` | `/app/images` | carpeta de las imágenes de cámaras |
 | `APP_CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | orígenes permitidos, además de `localhost` en cualquier puerto |
+| `WS_EXIGIR_SESION` | `false` | con `true`, `/ws` pide el JWT en la trama `CONNECT` (cabecera `Authorization: Bearer …`) y cada quien se suscribe solo a los parqueaderos que gestiona y a su cola |
 | `OCR_ENABLED` | `true` | activa el cliente del sidecar OCR |
 | `OCR_URL` | `http://ocr:8001` | dirección del sidecar |
 | `OCR_TIMEOUT_MS` | `10000` | tiempo máximo de espera al sidecar |
 | `PORT` | `8080` | puerto de la API |
+| `TZ` | la del contenedor (UTC) | zona horaria de las fechas que se guardan y de los trabajos nocturnos |
