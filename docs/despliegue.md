@@ -4,13 +4,37 @@ El [`Dockerfile`](../Dockerfile) compila con el wrapper de Maven y deja una imag
 privilegios en el puerto 8080.
 
 ```bash
-docker build -t parqueaderos-api .
+docker build --build-arg VERSION=$(git rev-parse --short HEAD) -t parqueaderos-api .
 ```
 
 Necesita una base PostgreSQL con la extensión PostGIS, las [variables de entorno](configuracion.md) y un volumen en
-`/app/images` para conservar las imágenes. El esquema y los datos base se aplican al arrancar.
+`/app/images` para conservar las imágenes. Va con una sola instancia.
 
-El sidecar de placas tiene su propia imagen (`ocr/Dockerfile`) y la API lo busca en `OCR_URL`.
+`GET /api/health` dice qué versión está corriendo.
+
+## Esquema
+
+Las migraciones se aplican al arrancar. Una base creada por una versión anterior a Flyway se marca con la versión 1 y
+recibe solo lo que le falta. Haz una copia antes de la primera vez.
+
+- `btree_gist` se instala sola si el usuario de la base puede crear extensiones de confianza. Si no puede, la aplicación
+  sigue comprobando el solape de reservas y lo avisa en el log.
+- `DB: Hay filas de …` en el log son datos anteriores que no cumplen una restricción nueva: la migración termina igual y
+  lo nuevo sí se comprueba.
+- La versión anterior de la imagen arranca sobre el esquema nuevo: todo lo que se añade es opcional para ella.
+
+## Métricas y registros
+
+En `MANAGEMENT_PORT` (8081) están `/actuator/health`, `/actuator/metrics` y `/actuator/prometheus`, sin contraseña: ese
+puerto es para la red interna y no se publica. Cada petición lleva un id que sale en la cabecera `X-Request-Id` y entre
+corchetes en cada línea del log; si el proxy ya manda uno, se respeta.
+
+El límite de intentos usa la primera dirección de `X-Forwarded-For`: el proxy de delante tiene que ponerla él y no
+dejar pasar la que mande el cliente.
+
+## Lector de placas
+
+Tiene su propia imagen (`ocr/Dockerfile`) y la API lo busca en `OCR_URL`.
 
 Para correrlo sin Docker hacen falta [uv](https://docs.astral.sh/uv/) y Python 3.11:
 

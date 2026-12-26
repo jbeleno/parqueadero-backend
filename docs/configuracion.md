@@ -18,8 +18,11 @@ Se leen del entorno o de un archivo `.env` en la raíz del proyecto (ver [`.env.
 | `APP_IMAGES_DIR` | `/app/images` | carpeta de las imágenes de cámaras |
 | `APP_CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | orígenes permitidos, además de `localhost` en cualquier puerto |
 | `WS_EXIGIR_SESION` | `false` | con `true`, `/ws` pide el JWT en la trama `CONNECT` (cabecera `Authorization: Bearer …`) y cada quien se suscribe solo a los parqueaderos que gestiona y a su cola |
+| `INTENTOS_POR_MINUTO_IP` | `30` | peticiones por minuto y dirección a login, registro, PIN y contraseña; más, 429 |
 | `OCR_ENABLED` | `true` | activa el cliente del sidecar OCR |
 | `OCR_URL` | `http://ocr:8001` | dirección del sidecar |
 | `OCR_TIMEOUT_MS` | `10000` | tiempo máximo de espera al sidecar |
 | `PORT` | `8080` | puerto de la API |
+| `MANAGEMENT_PORT` | `8081` | puerto de las métricas; no lo publiques |
+| `APP_VERSION` | la que se dio al construir la imagen | la que responde `/api/health` |
 | `TZ` | la del contenedor (UTC) | zona horaria de las fechas que se guardan y de los trabajos nocturnos |

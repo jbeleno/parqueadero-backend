@@ -74,6 +74,11 @@ El registro de cuentas y la recuperación de contraseña envían un PIN por corr
 - Las respuestas van envueltas: `success`, `message`, `errorCode`, `data`, `errors`, `timestamp` (los nulos se omiten).
 - El login usa el campo `correo`, no `email`.
 - Roles: `USER`, `ADMIN`, `SUPER_ADMIN`, `ADMIN_PARQUEADERO`, `OPERARIO_CAJA`.
+- Los listados largos aceptan `page` y `size` y dan el total en `X-Total-Count`; sin ellos llegan completos. Los de
+  tickets, reservas, facturas y pagos se filtran además por `parqueaderoId` y `estado`.
+- Con `Idempotency-Key` (una clave única por intento), repetir una entrada, un cobro o una recarga devuelve la primera
+  respuesta en vez de hacerlo dos veces.
+- Cada respuesta trae `X-Request-Id`: con ese id se busca en el log lo que pasó.
 - WebSocket STOMP en `/ws` (SockJS), con los eventos en `/topic/parqueadero/{id}`.
 - [Tester de placas](docs/tester/README.md): página para probar la lectura de placas con la webcam.
 

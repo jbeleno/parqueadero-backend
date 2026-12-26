@@ -29,21 +29,15 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    env_file: .env
     environment:
       DB_URL: jdbc:postgresql://db:5432/parqueaderos
-      DB_USERNAME: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
-      JPA_DDL_AUTO: ${JPA_DDL_AUTO:-none}
-      JWT_SECRET: ${JWT_SECRET}
-      JWT_ACCESS_EXP: ${JWT_ACCESS_EXP:-3600000}
-      JWT_REFRESH_EXP: ${JWT_REFRESH_EXP:-604800000}
-      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
-      MAIL_PORT: ${MAIL_PORT:-587}
-      MAIL_USERNAME: ${MAIL_USERNAME:-}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-      PIN_EXPIRATION: ${PIN_EXPIRATION:-15}
+      PORT: 8080
+      APP_IMAGES_DIR: /app/images
     ports:
       - "${PORT:-8080}:8080"
+    volumes:
+      - imagenes:/app/images
 
   # Lectura de placas (opcional): docker compose --profile ocr up -d --build
   ocr:
@@ -54,4 +48,4 @@ services:
 
 volumes:
   pgdata:
-    driver: local
+  imagenes:
