@@ -26,8 +26,8 @@ import com.usco.parqueaderos_api.catalog.empresa.repository.TipoMovimientoCajaRe
 import com.usco.parqueaderos_api.catalog.empresa.repository.TipoMovimientoSaldoRepository;
 import com.usco.parqueaderos_api.catalog.empresa.repository.TipoResolucionDianRepository;
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,6 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /** Los catálogos propios de la empresa de quien pregunta. */
+@Tag(name = "Catálogos de la empresa")
 @RestController
 @RequestMapping("/api/catalogos/empresa")
 @RequiredArgsConstructor
@@ -55,65 +56,63 @@ public class CatalogoEmpresaController {
     private final ControlAcceso acceso;
 
     @GetMapping("/metodos-pago")
-    public ResponseEntity<ApiResponse<List<EmpresaMetodoPago>>> metodosPago() {
+    public ApiResponse<List<EmpresaMetodoPago>> metodosPago() {
         return opciones(metodoPagoRepo, "Metodos de pago");
     }
 
     @GetMapping("/estados-ticket")
-    public ResponseEntity<ApiResponse<List<EstadoTicket>>> estadosTicket() {
+    public ApiResponse<List<EstadoTicket>> estadosTicket() {
         return opciones(estadoTicketRepo, "Estados de ticket");
     }
 
     @GetMapping("/estados-factura")
-    public ResponseEntity<ApiResponse<List<EstadoFactura>>> estadosFactura() {
+    public ApiResponse<List<EstadoFactura>> estadosFactura() {
         return opciones(estadoFacturaRepo, "Estados de factura");
     }
 
     @GetMapping("/estados-pago")
-    public ResponseEntity<ApiResponse<List<EstadoPago>>> estadosPago() {
+    public ApiResponse<List<EstadoPago>> estadosPago() {
         return opciones(estadoPagoRepo, "Estados de pago");
     }
 
     @GetMapping("/estados-suscripcion")
-    public ResponseEntity<ApiResponse<List<EstadoSuscripcion>>> estadosSuscripcion() {
+    public ApiResponse<List<EstadoSuscripcion>> estadosSuscripcion() {
         return opciones(estadoSuscripcionRepo, "Estados de suscripcion");
     }
 
     @GetMapping("/estados-caja")
-    public ResponseEntity<ApiResponse<List<EstadoCaja>>> estadosCaja() {
+    public ApiResponse<List<EstadoCaja>> estadosCaja() {
         return opciones(estadoCajaRepo, "Estados de caja");
     }
 
     @GetMapping("/tipos-movimiento-caja")
-    public ResponseEntity<ApiResponse<List<TipoMovimientoCaja>>> tiposMovCaja() {
+    public ApiResponse<List<TipoMovimientoCaja>> tiposMovCaja() {
         return opciones(tipoMovimientoCajaRepo, "Tipos de movimiento de caja");
     }
 
     @GetMapping("/tipos-movimiento-saldo")
-    public ResponseEntity<ApiResponse<List<TipoMovimientoSaldo>>> tiposMovSaldo() {
+    public ApiResponse<List<TipoMovimientoSaldo>> tiposMovSaldo() {
         return opciones(tipoMovimientoSaldoRepo, "Tipos de movimiento de saldo");
     }
 
     @GetMapping("/tipos-descuento-convenio")
-    public ResponseEntity<ApiResponse<List<TipoDescuentoConvenio>>> tiposDescConvenio() {
+    public ApiResponse<List<TipoDescuentoConvenio>> tiposDescConvenio() {
         return opciones(tipoDescuentoConvenioRepo, "Tipos de descuento de convenio");
     }
 
     @GetMapping("/origenes-factura")
-    public ResponseEntity<ApiResponse<List<OrigenFactura>>> origenesFactura() {
+    public ApiResponse<List<OrigenFactura>> origenesFactura() {
         return opciones(origenFacturaRepo, "Origenes de factura");
     }
 
     @GetMapping("/tipos-resolucion-dian")
-    public ResponseEntity<ApiResponse<List<TipoResolucionDian>>> tiposResolucionDian() {
+    public ApiResponse<List<TipoResolucionDian>> tiposResolucionDian() {
         return opciones(tipoResolucionDianRepo, "Tipos de resolucion DIAN");
     }
 
-    private <T extends OpcionEmpresa> ResponseEntity<ApiResponse<List<T>>> opciones(
-            OpcionEmpresaRepository<T> repositorio, String mensaje) {
+    private <T extends OpcionEmpresa> ApiResponse<List<T>> opciones(OpcionEmpresaRepository<T> repositorio, String mensaje) {
         Long empresaId = acceso.miEmpresaId();
         if (empresaId == null) throw new AccessDeniedException("Usuario sin empresa asociada");
-        return ResponseEntity.ok(ApiResponse.ok(
-                repositorio.findByEmpresaIdAndActivoTrueOrderByOrdenDisplayAsc(empresaId), mensaje));
+        return ApiResponse.ok(repositorio.findByEmpresaIdAndActivoTrueOrderByOrdenDisplayAsc(empresaId), mensaje);
     }
 }

@@ -6,10 +6,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 
-/**
- * DTO raíz: contiene toda la configuración/diseño de un parqueadero.
- * El frontend lo envía al guardar y lo recibe al dibujar.
- */
+/** El diseño completo de un parqueadero. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

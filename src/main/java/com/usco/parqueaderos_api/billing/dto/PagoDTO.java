@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.billing.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -16,14 +17,17 @@ public class PagoDTO {
     private LocalDateTime fechaHora;
 
     @NotNull(message = "La factura es obligatoria")
+    @Schema(example = "99")
     private Long facturaId;
 
     @NotNull(message = "El monto es obligatorio")
     @Positive(message = "El monto debe ser positivo")
+    @Schema(example = "11900")
     private Double monto;
 
     @NotBlank(message = "metodo es obligatorio")
     @Size(max = 50, message = "metodo max 50 caracteres")
+    @Schema(example = "EFECTIVO")
     private String metodo;
 
     @Size(max = 50, message = "estado max 50 caracteres")

@@ -8,6 +8,7 @@ import com.usco.parqueaderos_api.billing.service.PagoService;
 import com.usco.parqueaderos_api.billing.service.ReciboService;
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
 import com.usco.parqueaderos_api.common.dto.Pagina;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Tag(name = "Facturación")
 @RestController
 @RequiredArgsConstructor
 public class BillingController {
@@ -26,6 +28,7 @@ public class BillingController {
     private final ReciboService reciboService;
     private final LinkPagoService linkPagoService;
 
+    /** Las facturas que ve quien pregunta. */
     // ---- Facturas ----
     @GetMapping("/api/facturas")
     public ResponseEntity<ApiResponse<List<FacturaDTO>>> getAllFacturas(@ParameterObject Pagina pagina,
@@ -34,26 +37,31 @@ public class BillingController {
     }
 
     @GetMapping("/api/facturas/{id}")
-    public ResponseEntity<ApiResponse<FacturaDTO>> getFacturaById(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(facturaService.findById(id)));
+    public ApiResponse<FacturaDTO> getFacturaById(@PathVariable Long id) {
+        return ApiResponse.ok(facturaService.findById(id));
     }
 
+    /** Factura un ticket. La salida ya emite la suya: si existe y está pendiente, devuelve esa. */
     @PostMapping("/api/facturas")
-    public ResponseEntity<ApiResponse<FacturaDTO>> createFactura(@Valid @RequestBody FacturaDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(facturaService.save(dto)));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<FacturaDTO> createFactura(@Valid @RequestBody FacturaDTO dto) {
+        return ApiResponse.ok(facturaService.save(dto));
     }
 
+    /** Cambia el estado de una factura; los demás campos no se miran. Solo SUPER_ADMIN. */
     @PutMapping("/api/facturas/{id}")
-    public ResponseEntity<ApiResponse<FacturaDTO>> updateFactura(@PathVariable Long id, @Valid @RequestBody FacturaDTO dto) {
-        return ResponseEntity.ok(ApiResponse.ok(facturaService.update(id, dto)));
+    public ApiResponse<FacturaDTO> updateFactura(@PathVariable Long id, @Valid @RequestBody FacturaDTO dto) {
+        return ApiResponse.ok(facturaService.update(id, dto));
     }
 
+    /** Borra una factura. Solo SUPER_ADMIN. */
     @DeleteMapping("/api/facturas/{id}")
-    public ResponseEntity<Void> deleteFactura(@PathVariable Long id) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteFactura(@PathVariable Long id) {
         facturaService.delete(id);
-        return ResponseEntity.noContent().build();
     }
 
+    /** Los pagos que ve quien pregunta. */
     // ---- Pagos ----
     @GetMapping("/api/pagos")
     public ResponseEntity<ApiResponse<List<PagoDTO>>> getAllPagos(@ParameterObject Pagina pagina,
@@ -62,27 +70,31 @@ public class BillingController {
     }
 
     @GetMapping("/api/pagos/{id}")
-    public ResponseEntity<ApiResponse<PagoDTO>> getPagoById(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(pagoService.findById(id)));
+    public ApiResponse<PagoDTO> getPagoById(@PathVariable Long id) {
+        return ApiResponse.ok(pagoService.findById(id));
     }
 
+    /** Cobra una factura, entera o en partes. Al cubrirla queda PAGADA. La hora la pone el servidor. */
     @PostMapping("/api/pagos")
-    public ResponseEntity<ApiResponse<PagoDTO>> createPago(@Valid @RequestBody PagoDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(pagoService.save(dto)));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<PagoDTO> createPago(@Valid @RequestBody PagoDTO dto) {
+        return ApiResponse.ok(pagoService.save(dto));
     }
 
+    /** Cambia el estado de un pago; los demás campos no se miran. Solo SUPER_ADMIN. */
     @PutMapping("/api/pagos/{id}")
-    public ResponseEntity<ApiResponse<PagoDTO>> updatePago(@PathVariable Long id, @Valid @RequestBody PagoDTO dto) {
-        return ResponseEntity.ok(ApiResponse.ok(pagoService.update(id, dto)));
+    public ApiResponse<PagoDTO> updatePago(@PathVariable Long id, @Valid @RequestBody PagoDTO dto) {
+        return ApiResponse.ok(pagoService.update(id, dto));
     }
 
+    /** Borra un pago. Solo SUPER_ADMIN. */
     @DeleteMapping("/api/pagos/{id}")
-    public ResponseEntity<Void> deletePago(@PathVariable Long id) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deletePago(@PathVariable Long id) {
         pagoService.delete(id);
-        return ResponseEntity.noContent().build();
     }
 
-    /** Recibo en texto plano de la factura (para impresora termica o vista preview). */
+    /** El recibo de una factura, en texto plano para impresora térmica. */
     @GetMapping(value = "/api/facturas/{id}/recibo.txt", produces = "text/plain")
     public ResponseEntity<String> reciboTxt(@PathVariable Long id) {
         return ResponseEntity.ok()
@@ -90,12 +102,10 @@ public class BillingController {
                 .body(reciboService.generarTxt(id));
     }
 
-    /** Anular pago (reverso/chargeback). Solo SUPER_ADMIN, motivo obligatorio. */
+    /** Anula un pago: la factura vuelve a estar pendiente y, si fue en efectivo, sale de la caja abierta. Solo SUPER_ADMIN. */
     @PatchMapping("/api/pagos/{id}/anular")
-    public ResponseEntity<ApiResponse<PagoDTO>> anularPago(
-            @PathVariable Long id,
-            @RequestBody AnularPagoRequest req) {
-        return ResponseEntity.ok(ApiResponse.ok(pagoService.anular(id, req.getMotivo())));
+    public ApiResponse<PagoDTO> anularPago(@PathVariable Long id, @RequestBody AnularPagoRequest req) {
+        return ApiResponse.ok(pagoService.anular(id, req.getMotivo()));
     }
 
     @lombok.Data
@@ -103,11 +113,9 @@ public class BillingController {
         private String motivo;
     }
 
-    /** Genera link de pago (stub local; integracion real con pasarela queda en el webhook). */
+    /** Un enlace de pago de prueba: todavía no hay pasarela conectada. */
     @PostMapping("/api/pagos/link-pago")
-    public ResponseEntity<ApiResponse<LinkPagoService.LinkPagoResponse>> linkPago(
-            @Valid @RequestBody LinkPagoService.LinkPagoRequest req) {
-        return ResponseEntity.ok(ApiResponse.ok(
-                linkPagoService.generar(req.getFacturaId(), req.getMonto())));
+    public ApiResponse<LinkPagoService.LinkPagoResponse> linkPago(@Valid @RequestBody LinkPagoService.LinkPagoRequest req) {
+        return ApiResponse.ok(linkPagoService.generar(req.getFacturaId(), req.getMonto()));
     }
 }

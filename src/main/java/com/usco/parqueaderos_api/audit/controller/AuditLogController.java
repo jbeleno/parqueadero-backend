@@ -3,12 +3,12 @@ package com.usco.parqueaderos_api.audit.controller;
 import com.usco.parqueaderos_api.audit.dto.AuditLogDTO;
 import com.usco.parqueaderos_api.audit.service.AuditoriaConsultaService;
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 /** El registro de auditoría solo se lee: ningún endpoint lo cambia. */
+@Tag(name = "Auditoría")
 @RestController
 @RequestMapping("/api/admin/audit-log")
 @RequiredArgsConstructor
@@ -25,8 +26,9 @@ public class AuditLogController {
 
     private final AuditoriaConsultaService consulta;
 
+    /** Quién hizo qué, por páginas. El personal solo ve lo suyo y un ADMIN lo de su empresa. */
     @GetMapping
-    public ResponseEntity<ApiResponse<Map<String, Object>>> buscar(
+    public ApiResponse<Map<String, Object>> buscar(
             @RequestParam(required = false) String tabla,
             @RequestParam(required = false) Long usuarioId,
             @RequestParam(required = false) Long empresaId,
@@ -45,12 +47,12 @@ public class AuditLogController {
                 "totalElements", p.getTotalElements(),
                 "items", p.getContent()
         );
-        return ResponseEntity.ok(ApiResponse.ok(body));
+        return ApiResponse.ok(body);
     }
 
+    /** Todo lo que le ha pasado a un registro. */
     @GetMapping("/por-registro/{tabla}/{registroId}")
-    public ResponseEntity<ApiResponse<List<AuditLogDTO>>> historiaDeRegistro(
-            @PathVariable String tabla, @PathVariable Long registroId) {
-        return ResponseEntity.ok(ApiResponse.ok(consulta.historiaDeRegistro(tabla, registroId)));
+    public ApiResponse<List<AuditLogDTO>> historiaDeRegistro(@PathVariable String tabla, @PathVariable Long registroId) {
+        return ApiResponse.ok(consulta.historiaDeRegistro(tabla, registroId));
     }
 }

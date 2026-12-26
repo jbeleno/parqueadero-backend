@@ -4,6 +4,7 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import com.usco.parqueaderos_api.subscription.entity.TipoMovimiento;
 
 @Data
 @Builder
@@ -14,7 +15,7 @@ public class MovimientoSaldoDTO {
     private Long ticketId;
     private Long pagoId;
     private Double saldoResultante;
-    private com.usco.parqueaderos_api.subscription.entity.TipoMovimiento tipo;
+    private TipoMovimiento tipo;
     private String motivo;
     private LocalDateTime fecha;
     private Long registradoPorUsuarioId;

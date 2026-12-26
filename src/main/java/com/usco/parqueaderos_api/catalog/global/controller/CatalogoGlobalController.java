@@ -14,8 +14,8 @@ import com.usco.parqueaderos_api.catalog.global.entity.ZonaHoraria;
 import com.usco.parqueaderos_api.catalog.global.service.CatalogoResolverService;
 import com.usco.parqueaderos_api.catalog.global.service.CatalogosGlobales;
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /** Las opciones de cada catálogo que ve la empresa de quien pregunta. */
+@Tag(name = "Catálogos comunes")
 @RestController
 @RequestMapping("/api/catalogos")
 @RequiredArgsConstructor
@@ -32,79 +33,57 @@ public class CatalogoGlobalController {
     private final CatalogosGlobales catalogos;
 
     @GetMapping("/tipos-documento")
-    public ResponseEntity<ApiResponse<List<TipoDocumento>>> tiposDocumento() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                resolver.visibles(catalogos.tiposDocumento()),
-                "Tipos de documento"));
+    public ApiResponse<List<TipoDocumento>> tiposDocumento() {
+        return ApiResponse.ok(resolver.visibles(catalogos.tiposDocumento()), "Tipos de documento");
     }
 
     @GetMapping("/generos")
-    public ResponseEntity<ApiResponse<List<Genero>>> generos() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                resolver.visibles(catalogos.generos()),
-                "Generos"));
+    public ApiResponse<List<Genero>> generos() {
+        return ApiResponse.ok(resolver.visibles(catalogos.generos()), "Generos");
     }
 
     @GetMapping("/monedas")
-    public ResponseEntity<ApiResponse<List<Moneda>>> monedas() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                resolver.visibles(catalogos.monedas()),
-                "Monedas"));
+    public ApiResponse<List<Moneda>> monedas() {
+        return ApiResponse.ok(resolver.visibles(catalogos.monedas()), "Monedas");
     }
 
     @GetMapping("/zonas-horarias")
-    public ResponseEntity<ApiResponse<List<ZonaHoraria>>> zonasHorarias() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                resolver.visibles(catalogos.zonasHorarias()),
-                "Zonas horarias"));
+    public ApiResponse<List<ZonaHoraria>> zonasHorarias() {
+        return ApiResponse.ok(resolver.visibles(catalogos.zonasHorarias()), "Zonas horarias");
     }
 
     @GetMapping("/unidades-tarifa")
-    public ResponseEntity<ApiResponse<List<UnidadTarifa>>> unidadesTarifa() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                resolver.visibles(catalogos.unidadesTarifa()),
-                "Unidades de tarifa"));
+    public ApiResponse<List<UnidadTarifa>> unidadesTarifa() {
+        return ApiResponse.ok(resolver.visibles(catalogos.unidadesTarifa()), "Unidades de tarifa");
     }
 
     @GetMapping("/regimenes-tributarios")
-    public ResponseEntity<ApiResponse<List<RegimenTributario>>> regimenesTributarios() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                resolver.visibles(catalogos.regimenesTributarios()),
-                "Regimenes tributarios"));
+    public ApiResponse<List<RegimenTributario>> regimenesTributarios() {
+        return ApiResponse.ok(resolver.visibles(catalogos.regimenesTributarios()), "Regimenes tributarios");
     }
 
     @GetMapping("/estados-civiles")
-    public ResponseEntity<ApiResponse<List<EstadoCivil>>> estadosCiviles() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                resolver.visibles(catalogos.estadosCiviles()),
-                "Estados civiles"));
+    public ApiResponse<List<EstadoCivil>> estadosCiviles() {
+        return ApiResponse.ok(resolver.visibles(catalogos.estadosCiviles()), "Estados civiles");
     }
 
     @GetMapping("/paises-placa")
-    public ResponseEntity<ApiResponse<List<PaisCodigoPlaca>>> paisesPlaca() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                resolver.visibles(catalogos.paisesPlaca()),
-                "Paises de placa"));
+    public ApiResponse<List<PaisCodigoPlaca>> paisesPlaca() {
+        return ApiResponse.ok(resolver.visibles(catalogos.paisesPlaca()), "Paises de placa");
     }
 
     @GetMapping("/tipos-servicio-vehiculo")
-    public ResponseEntity<ApiResponse<List<TipoServicioVehiculo>>> tiposServicioVehiculo() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                resolver.visibles(catalogos.tiposServicioVehiculo()),
-                "Tipos de servicio de vehiculo"));
+    public ApiResponse<List<TipoServicioVehiculo>> tiposServicioVehiculo() {
+        return ApiResponse.ok(resolver.visibles(catalogos.tiposServicioVehiculo()), "Tipos de servicio de vehiculo");
     }
 
     @GetMapping("/tipos-acceso-dispositivo")
-    public ResponseEntity<ApiResponse<List<TipoAccesoDispositivo>>> tiposAccesoDispositivo() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                resolver.visibles(catalogos.tiposAccesoDispositivo()),
-                "Tipos de acceso de dispositivo"));
+    public ApiResponse<List<TipoAccesoDispositivo>> tiposAccesoDispositivo() {
+        return ApiResponse.ok(resolver.visibles(catalogos.tiposAccesoDispositivo()), "Tipos de acceso de dispositivo");
     }
 
     @GetMapping("/canales-origen-reserva")
-    public ResponseEntity<ApiResponse<List<CanalOrigenReserva>>> canalesOrigenReserva() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                resolver.visibles(catalogos.canalesOrigenReserva()),
-                "Canales de origen de reserva"));
+    public ApiResponse<List<CanalOrigenReserva>> canalesOrigenReserva() {
+        return ApiResponse.ok(resolver.visibles(catalogos.canalesOrigenReserva()), "Canales de origen de reserva");
     }
 }

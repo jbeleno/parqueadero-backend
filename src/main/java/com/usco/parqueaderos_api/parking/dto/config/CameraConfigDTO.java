@@ -8,14 +8,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Camara dentro de un piso. Coordenadas normalizadas (0..1)
- * relativas a la seccion padre.
- *
- * assignedSpots es lista de objetos {spotId, imageBox}. El backend
- * es tolerante al formato viejo (lista de strings) en lectura: si
- * detecta strings, los promueve a {spotId: string, imageBox: null}.
- */
+/** Una cámara de un piso. Sus coordenadas van de 0 a 1 dentro de la sección. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

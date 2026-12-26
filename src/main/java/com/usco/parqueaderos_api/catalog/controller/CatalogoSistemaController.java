@@ -7,7 +7,6 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.util.List;
 import java.util.function.Function;
@@ -31,32 +31,32 @@ abstract class CatalogoSistemaController<T extends CatalogoSistema, R> {
     private final Function<T, R> respuesta;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<R>>> listar() {
-        return ResponseEntity.ok(ApiResponse.ok(service.listar(repositorio, respuesta)));
+    public ApiResponse<List<R>> listar() {
+        return ApiResponse.ok(service.listar(repositorio, respuesta));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<R>> obtener(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(service.obtener(repositorio, nombre, id, respuesta)));
+    public ApiResponse<R> obtener(@PathVariable Long id) {
+        return ApiResponse.ok(service.obtener(repositorio, nombre, id, respuesta));
     }
 
     @PreAuthorize(SUPER)
     @PostMapping
-    public ResponseEntity<ApiResponse<R>> crear(@RequestBody T item) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok(service.crear(repositorio, item, respuesta)));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<R> crear(@RequestBody T item) {
+        return ApiResponse.ok(service.crear(repositorio, item, respuesta));
     }
 
     @PreAuthorize(SUPER)
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<R>> actualizar(@PathVariable Long id, @RequestBody T item) {
-        return ResponseEntity.ok(ApiResponse.ok(service.actualizar(repositorio, nombre, id, item, respuesta)));
+    public ApiResponse<R> actualizar(@PathVariable Long id, @RequestBody T item) {
+        return ApiResponse.ok(service.actualizar(repositorio, nombre, id, item, respuesta));
     }
 
     @PreAuthorize(SUPER)
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminar(@PathVariable Long id) {
         service.eliminar(repositorio, nombre, id);
-        return ResponseEntity.noContent().build();
     }
 }

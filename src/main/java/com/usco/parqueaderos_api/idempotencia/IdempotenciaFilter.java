@@ -32,7 +32,7 @@ public class IdempotenciaFilter extends OncePerRequestFilter {
     public static final String CLAVE = "Idempotency-Key";
     public static final String REPETIDA = "Idempotent-Replayed";
 
-    private static final Set<String> METODOS = Set.of("POST", "PUT", "PATCH");
+    public static final Set<String> METODOS = Set.of("POST", "PUT", "PATCH");
     private static final int LARGO_MAXIMO = 255;
 
     private final PeticionesHechas hechas;

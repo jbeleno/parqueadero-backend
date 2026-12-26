@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class LimitePorIpFilter extends OncePerRequestFilter {
 
-    private static final Set<String> RUTAS = Set.of("/api/auth/login", "/api/auth/registro", "/api/auth/confirmar-cuenta",
+    public static final Set<String> RUTAS = Set.of("/api/auth/login", "/api/auth/registro", "/api/auth/confirmar-cuenta",
             "/api/auth/reenviar-confirmacion", "/api/auth/olvide-password", "/api/auth/verificar-pin",
             "/api/auth/resetear-password");
 
@@ -54,7 +54,8 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest peticion) {
-        return !"POST".equals(peticion.getMethod()) || !RUTAS.contains(UriUtils.decode(peticion.getRequestURI(), StandardCharsets.UTF_8));
+        return !"POST".equals(peticion.getMethod())
+                || !RUTAS.contains(UriUtils.decode(peticion.getRequestURI(), StandardCharsets.UTF_8));
     }
 
     @Override

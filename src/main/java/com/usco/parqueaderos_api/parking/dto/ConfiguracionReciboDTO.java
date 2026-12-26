@@ -5,11 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * Configuracion editable del recibo / ticket de un parqueadero.
- * Todos los campos son opcionales (NULL = no mostrar).
- * Cualquier cambio queda en audit_log con motivo obligatorio.
- */
+/** Lo que un parqueadero pone en sus recibos. Lo que quede vacío no se imprime. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

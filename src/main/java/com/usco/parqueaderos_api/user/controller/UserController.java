@@ -6,6 +6,7 @@ import com.usco.parqueaderos_api.user.dto.PersonaDTO;
 import com.usco.parqueaderos_api.user.dto.UsuarioDTO;
 import com.usco.parqueaderos_api.user.service.PersonaService;
 import com.usco.parqueaderos_api.user.service.UsuarioService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Tag(name = "Personas y usuarios")
 @RestController
 @RequiredArgsConstructor
 public class UserController {
@@ -23,6 +25,7 @@ public class UserController {
     private final PersonaService personaService;
     private final UsuarioService usuarioService;
 
+    /** Las personas que ve quien pregunta. */
     // ---- Personas ----
     @GetMapping("/api/personas")
     public ResponseEntity<ApiResponse<List<PersonaDTO>>> getAllPersonas(@ParameterObject Pagina pagina) {
@@ -30,39 +33,42 @@ public class UserController {
     }
 
     @GetMapping("/api/personas/{id}")
-    public ResponseEntity<ApiResponse<PersonaDTO>> getPersonaById(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(personaService.findById(id)));
+    public ApiResponse<PersonaDTO> getPersonaById(@PathVariable Long id) {
+        return ApiResponse.ok(personaService.findById(id));
     }
 
     @PostMapping("/api/personas")
-    public ResponseEntity<ApiResponse<PersonaDTO>> createPersona(@Valid @RequestBody PersonaDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(personaService.save(dto)));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<PersonaDTO> createPersona(@Valid @RequestBody PersonaDTO dto) {
+        return ApiResponse.ok(personaService.save(dto));
     }
 
     @PutMapping("/api/personas/{id}")
-    public ResponseEntity<ApiResponse<PersonaDTO>> updatePersona(@PathVariable Long id, @Valid @RequestBody PersonaDTO dto) {
-        return ResponseEntity.ok(ApiResponse.ok(personaService.update(id, dto)));
+    public ApiResponse<PersonaDTO> updatePersona(@PathVariable Long id, @Valid @RequestBody PersonaDTO dto) {
+        return ApiResponse.ok(personaService.update(id, dto));
     }
 
     // ---- Usuarios ----
     @GetMapping("/api/usuarios")
-    public ResponseEntity<ApiResponse<List<UsuarioDTO>>> getAllUsuarios() {
-        return ResponseEntity.ok(ApiResponse.ok(usuarioService.findAll()));
+    public ApiResponse<List<UsuarioDTO>> getAllUsuarios() {
+        return ApiResponse.ok(usuarioService.findAll());
     }
 
     @GetMapping("/api/usuarios/{id}")
-    public ResponseEntity<ApiResponse<UsuarioDTO>> getUsuarioById(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(usuarioService.findById(id)));
+    public ApiResponse<UsuarioDTO> getUsuarioById(@PathVariable Long id) {
+        return ApiResponse.ok(usuarioService.findById(id));
     }
 
     @PostMapping("/api/usuarios")
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')")
-    public ResponseEntity<ApiResponse<UsuarioDTO>> createUsuario(@Valid @RequestBody UsuarioDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(usuarioService.save(dto)));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<UsuarioDTO> createUsuario(@Valid @RequestBody UsuarioDTO dto) {
+        return ApiResponse.ok(usuarioService.save(dto));
     }
 
+    /** Cambia una cuenta. Para cambiar la contraseña propia hace falta passwordActual. */
     @PutMapping("/api/usuarios/{id}")
-    public ResponseEntity<ApiResponse<UsuarioDTO>> updateUsuario(@PathVariable Long id, @Valid @RequestBody UsuarioDTO dto) {
-        return ResponseEntity.ok(ApiResponse.ok(usuarioService.update(id, dto)));
+    public ApiResponse<UsuarioDTO> updateUsuario(@PathVariable Long id, @Valid @RequestBody UsuarioDTO dto) {
+        return ApiResponse.ok(usuarioService.update(id, dto));
     }
 }

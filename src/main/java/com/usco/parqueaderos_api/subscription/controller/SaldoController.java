@@ -5,16 +5,17 @@ import com.usco.parqueaderos_api.subscription.dto.AbonarSaldoRequest;
 import com.usco.parqueaderos_api.subscription.dto.MovimientoSaldoDTO;
 import com.usco.parqueaderos_api.subscription.dto.SuscripcionDTO;
 import com.usco.parqueaderos_api.subscription.service.SaldoService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Tag(name = "Suscripciones y saldos")
 @RestController
 @RequestMapping("/api/saldos")
 @RequiredArgsConstructor
@@ -23,24 +24,24 @@ public class SaldoController {
 
     private final SaldoService saldoService;
 
+    /** Recarga el abono activo del vehículo o, si no tiene, le abre uno con ese saldo. */
     @PostMapping("/abonar")
-    public ResponseEntity<ApiResponse<SuscripcionDTO>> abonar(@Valid @RequestBody AbonarSaldoRequest req) {
-        return ResponseEntity.ok(ApiResponse.ok(saldoService.abonar(
-                req.getVehiculoId(), req.getParqueaderoId(), req.getTarifaId(), req.getMonto()), "Saldo abonado"));
+    public ApiResponse<SuscripcionDTO> abonar(@Valid @RequestBody AbonarSaldoRequest req) {
+        return ApiResponse.ok(saldoService.abonar(
+                req.getVehiculoId(), req.getParqueaderoId(), req.getTarifaId(), req.getMonto()), "Saldo abonado");
     }
 
+    /** Cada recarga, consumo, devolución y ajuste de un abono, de lo más nuevo a lo más viejo. */
     @GetMapping("/suscripcion/{id}/movimientos")
-    public ResponseEntity<ApiResponse<List<MovimientoSaldoDTO>>> historial(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(saldoService.historial(id)));
+    public ApiResponse<List<MovimientoSaldoDTO>> historial(@PathVariable Long id) {
+        return ApiResponse.ok(saldoService.historial(id));
     }
 
-    /** Corrección manual, con motivo. */
+    /** Corrige el saldo de un abono, con su motivo. Solo SUPER_ADMIN. */
     @PostMapping("/suscripcion/{id}/ajustar")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
-    public ResponseEntity<ApiResponse<MovimientoSaldoDTO>> ajustar(
-            @PathVariable Long id, @Valid @RequestBody AjusteSaldoRequest req) {
-        return ResponseEntity.ok(ApiResponse.ok(
-                saldoService.ajustar(id, req.getMonto(), req.getMotivo()), "Ajuste registrado"));
+    public ApiResponse<MovimientoSaldoDTO> ajustar(@PathVariable Long id, @Valid @RequestBody AjusteSaldoRequest req) {
+        return ApiResponse.ok(saldoService.ajustar(id, req.getMonto(), req.getMotivo()), "Ajuste registrado");
     }
 
     @Data

@@ -28,6 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<therapi.version>0.15.0</therapi.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -134,6 +135,12 @@
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
 			<version>3.3.1</version>
 		</dependency>
+		<!-- Lleva los javadoc de controladores y DTO a la documentación de la API -->
+		<dependency>
+			<groupId>com.github.therapi</groupId>
+			<artifactId>therapi-runtime-javadoc</artifactId>
+			<version>${therapi.version}</version>
+		</dependency>
 
 		<!-- Email SMTP (Gmail, etc) -->
 		<dependency>
@@ -152,6 +159,11 @@
 						<path>
 							<groupId>org.projectlombok</groupId>
 							<artifactId>lombok</artifactId>
+						</path>
+						<path>
+							<groupId>com.github.therapi</groupId>
+							<artifactId>therapi-runtime-javadoc-scribe</artifactId>
+							<version>${therapi.version}</version>
 						</path>
 					</annotationProcessorPaths>
 				</configuration>

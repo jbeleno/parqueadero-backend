@@ -3,8 +3,8 @@ package com.usco.parqueaderos_api.billing.controller;
 import com.usco.parqueaderos_api.billing.dto.DeudaVehiculoDTO;
 import com.usco.parqueaderos_api.billing.service.DeudaService;
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+@Tag(name = "Facturación")
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
@@ -20,16 +21,16 @@ public class DeudaController {
 
     private final DeudaService deudaService;
 
-    /** Deuda de un vehiculo (todas sus facturas PENDIENTE). */
+    /** Lo que debe un vehículo: sus facturas pendientes. */
     @GetMapping("/vehiculos/{id}/deuda")
-    public ResponseEntity<ApiResponse<DeudaVehiculoDTO>> deudaVehiculo(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(deudaService.deudaPorVehiculo(id)));
+    public ApiResponse<DeudaVehiculoDTO> deudaVehiculo(@PathVariable Long id) {
+        return ApiResponse.ok(deudaService.deudaPorVehiculo(id));
     }
 
-    /** Lista de vehiculos morosos del operador, agrupada por vehiculo y ordenada por monto. */
+    /** Los vehículos con facturas pendientes, primero el que más debe. */
     @GetMapping("/vehiculos/morosos")
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')")
-    public ResponseEntity<ApiResponse<List<DeudaVehiculoDTO>>> morosos() {
-        return ResponseEntity.ok(ApiResponse.ok(deudaService.listarMorosos()));
+    public ApiResponse<List<DeudaVehiculoDTO>> morosos() {
+        return ApiResponse.ok(deudaService.listarMorosos());
     }
 }

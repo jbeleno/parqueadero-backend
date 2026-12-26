@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.billing.dto;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
@@ -9,6 +10,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Data
 public class FacturaDTO {
@@ -46,18 +48,17 @@ public class FacturaDTO {
     @DecimalMax(value = "100.0", message = "ivaPorcentaje <= 100")
     private Double ivaPorcentaje;
 
-    /** MANUAL, AUTO, BACKFILL_<timestamp>. Solo lectura desde el back. */
+    /** MANUAL, AUTO o BACKFILL_…. */
     @Size(max = 50, message = "origen max 50 caracteres")
     private String origen;
 
-    /** Prefijo y consecutivo de la resolución DIAN. Null si la factura salió sin numerar. */
+    /** Prefijo y consecutivo de la DIAN. Vacío si salió sin numerar. */
     private String numeroFactura;
 
-    /** ID de la resolucion DIAN usada al emitir esta factura (snapshot). Null si no aplica. */
+    /** La resolución con la que se numeró, si la hay. */
     private Long resolucionDianId;
     private String resolucionDianNumero;
 
-    /** Usuario que emitio la factura. Solo lectura. */
     private Long emitidoPorUsuarioId;
     private String emitidoPorUsuarioNombre;
 
@@ -66,8 +67,8 @@ public class FacturaDTO {
     private String placaSnapshot;
     private String emitidoPorNombreSnapshot;
 
-    @com.fasterxml.jackson.annotation.JsonIgnore
-    @jakarta.validation.constraints.AssertTrue(message = "Si hay ivaMonto, baseImponible + ivaMonto debe igualar valorTotal (tolerancia 0.01)")
+    @JsonIgnore
+    @AssertTrue(message = "Si hay ivaMonto, baseImponible + ivaMonto debe igualar valorTotal (tolerancia 0.01)")
     public boolean isIvaConsistente() {
         if (valorTotal == null) return true;
         if (ivaMonto == null || ivaMonto == 0.0) return true;

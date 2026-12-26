@@ -2,6 +2,7 @@ package com.usco.parqueaderos_api.report.universal;
 
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
 import com.usco.parqueaderos_api.report.universal.ReporteUniversalService.Formato;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /** Los listados exportables: {@code GET /api/reportes/listado/{recurso}?formato=json|csv|pdf}. */
+@Tag(name = "Reportes")
 @RestController
 @RequestMapping("/api/reportes/listado")
 @RequiredArgsConstructor
@@ -25,11 +27,13 @@ public class ReporteUniversalController {
 
     private final ReporteUniversalService service;
 
+    /** Qué listados se pueden exportar. */
     @GetMapping("/catalogo")
-    public ResponseEntity<ApiResponse<List<Map<String, String>>>> catalogo() {
-        return ResponseEntity.ok(ApiResponse.ok(service.catalogo()));
+    public ApiResponse<List<Map<String, String>>> catalogo() {
+        return ApiResponse.ok(service.catalogo());
     }
 
+    /** Un listado en JSON, CSV o PDF. */
     @GetMapping("/{recurso}")
     public ResponseEntity<?> generar(
             @PathVariable String recurso,

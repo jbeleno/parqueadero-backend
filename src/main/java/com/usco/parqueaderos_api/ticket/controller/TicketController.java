@@ -9,6 +9,7 @@ import com.usco.parqueaderos_api.ticket.service.EntradaService;
 import com.usco.parqueaderos_api.ticket.service.ReciboIngresoService;
 import com.usco.parqueaderos_api.ticket.service.SalidaService;
 import com.usco.parqueaderos_api.ticket.service.TicketConsultaService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Tag(name = "Tickets")
 @RestController
 @RequestMapping("/api/tickets")
 @RequiredArgsConstructor
@@ -29,6 +31,7 @@ public class TicketController {
     private final CambioPuntoService cambiosDePunto;
     private final ReciboIngresoService reciboIngreso;
 
+    /** Los tickets que ve quien pregunta. */
     @GetMapping
     public ResponseEntity<ApiResponse<List<TicketDTO>>> getAll(@ParameterObject Pagina pagina,
             @RequestParam(required = false) Long parqueaderoId, @RequestParam(required = false) String estado) {
@@ -36,8 +39,8 @@ public class TicketController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<TicketDTO>> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(consultas.findById(id)));
+    public ApiResponse<TicketDTO> getById(@PathVariable Long id) {
+        return ApiResponse.ok(consultas.findById(id));
     }
 
     /** El recibo que se entrega al entrar, en texto plano para impresora térmica. */
@@ -48,67 +51,52 @@ public class TicketController {
                 .body(reciboIngreso.generarTxt(id));
     }
 
+    /** Entrada de un vehículo ya registrado. El estado, las fechas y el monto los pone el servidor. */
     @PostMapping
-    public ResponseEntity<ApiResponse<TicketDTO>> create(@Valid @RequestBody TicketDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(entradas.registrar(dto)));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<TicketDTO> create(@Valid @RequestBody TicketDTO dto) {
+        return ApiResponse.ok(entradas.registrar(dto));
     }
 
-    /**
-     * Registra entrada SIN OCR: el operario digita placa o la deja vacia (visitante).
-     * Atomico: crea Vehiculo (si no existe) y Ticket en una sola transaccion.
-     * Caso de uso: la camara no leyo la placa (vidrio sucio, sin luz, falla HW).
-     */
+    /** Entrada por placa. Si el vehículo no existe se crea en el momento y, sin placa, entra como visitante. */
     @PostMapping("/manual")
-    public ResponseEntity<ApiResponse<TicketDTO>> createManual(@Valid @RequestBody TicketManualDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok(entradas.registrarManual(dto), "Ticket registrado manualmente"));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<TicketDTO> createManual(@Valid @RequestBody TicketManualDTO dto) {
+        return ApiResponse.ok(entradas.registrarManual(dto), "Ticket registrado manualmente");
     }
 
+    /** Cierra o anula un ticket en curso según el estado que se pida; los demás campos no se miran. */
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<TicketDTO>> update(@PathVariable Long id, @Valid @RequestBody TicketDTO dto) {
-        return ResponseEntity.ok(ApiResponse.ok(salidas.cambiarEstado(id, dto.getEstado())));
+    public ApiResponse<TicketDTO> update(@PathVariable Long id, @Valid @RequestBody TicketDTO dto) {
+        return ApiResponse.ok(salidas.cambiarEstado(id, dto.getEstado()));
     }
 
-    /**
-     * Registra la salida de un ticket EN_CURSO.
-     * El backend setea fechaHoraSalida con el reloj del servidor y calcula
-     * el monto automaticamente via TarifaCalculatorService.
-     * No requiere body.
-     */
+    /** Cobra y cierra un ticket en curso. El monto y la hora los pone el servidor. */
     @PatchMapping("/{id}/salida")
-    public ResponseEntity<ApiResponse<TicketDTO>> registrarSalida(@PathVariable Long id) {
-        return ResponseEntity.ok(
-                ApiResponse.ok(salidas.registrarSalida(id), "Salida registrada y monto calculado"));
+    public ApiResponse<TicketDTO> registrarSalida(@PathVariable Long id) {
+        return ApiResponse.ok(salidas.registrarSalida(id), "Salida registrada y monto calculado");
     }
 
-    /**
-     * Mueve un ticket EN_CURSO a otro punto de parqueo del mismo parqueadero.
-     * Util cuando el OCR asigno auto un punto y el operador necesita corregir
-     * a donde realmente se estaciono el vehiculo. Body: { "puntoParqueoId": X }.
-     */
+    /** Mueve un ticket en curso a otro punto del mismo parqueadero. */
     @PatchMapping("/{id}/punto")
-    public ResponseEntity<ApiResponse<TicketDTO>> cambiarPunto(
-            @PathVariable Long id, @RequestBody CambiarPuntoRequest body) {
-        return ResponseEntity.ok(ApiResponse.ok(
-                cambiosDePunto.cambiar(id, body.puntoParqueoId()),
-                "Ticket movido al nuevo punto"));
+    public ApiResponse<TicketDTO> cambiarPunto(@PathVariable Long id, @RequestBody CambiarPuntoRequest body) {
+        return ApiResponse.ok(cambiosDePunto.cambiar(id, body.puntoParqueoId()), "Ticket movido al nuevo punto");
     }
 
     public record CambiarPuntoRequest(Long puntoParqueoId) {}
 
-    /** Anula un ticket EN_CURSO o CERRADO. Body: { "motivo": "..." } */
+    /** Anula un ticket en curso o cerrado, con su motivo: devuelve el saldo que gastó y anula su factura si nadie la ha pagado. */
     @PatchMapping("/{id}/anular")
-    public ResponseEntity<ApiResponse<TicketDTO>> anular(
-            @PathVariable Long id, @RequestBody AnularTicketRequest body) {
-        return ResponseEntity.ok(
-                ApiResponse.ok(salidas.anular(id, body.motivo()), "Ticket anulado"));
+    public ApiResponse<TicketDTO> anular(@PathVariable Long id, @RequestBody AnularTicketRequest body) {
+        return ApiResponse.ok(salidas.anular(id, body.motivo()), "Ticket anulado");
     }
 
     public record AnularTicketRequest(String motivo) {}
 
+    /** Borra un ticket. Solo SUPER_ADMIN. */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
         salidas.eliminar(id);
-        return ResponseEntity.noContent().build();
     }
 }

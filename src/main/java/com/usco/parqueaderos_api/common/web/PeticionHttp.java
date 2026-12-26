@@ -9,7 +9,6 @@ import org.springframework.http.MediaType;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 
 /** Lo que los filtros comparten sobre la petición en curso. */
 public final class PeticionHttp {
@@ -34,7 +33,6 @@ public final class PeticionHttp {
             throws IOException {
         respuesta.setStatus(estado.value());
         respuesta.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        respuesta.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        respuesta.getWriter().write(json.writeValueAsString(ApiResponse.error(mensaje, codigo)));
+        json.writeValue(respuesta.getOutputStream(), ApiResponse.error(mensaje, codigo));
     }
 }

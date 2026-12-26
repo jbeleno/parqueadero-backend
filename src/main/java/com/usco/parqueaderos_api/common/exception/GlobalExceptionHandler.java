@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -31,9 +32,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
     public ResponseEntity<ApiResponse<Void>> handleRutaInexistente(Exception ex) {
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(ApiResponse.error("La ruta solicitada no existe", "ERR_NOT_FOUND"));
+        return error(HttpStatus.NOT_FOUND, "La ruta solicitada no existe", "ERR_NOT_FOUND");
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
@@ -47,53 +46,36 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleNotFound(ResourceNotFoundException ex) {
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(ApiResponse.error(ex.getMessage(), "ERR_NOT_FOUND"));
+        return error(HttpStatus.NOT_FOUND, ex.getMessage(), "ERR_NOT_FOUND");
     }
 
     @ExceptionHandler(DuplicateResourceException.class)
     public ResponseEntity<ApiResponse<Void>> handleDuplicate(DuplicateResourceException ex) {
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(ApiResponse.error(ex.getMessage(), "ERR_DUPLICATE"));
+        return error(HttpStatus.CONFLICT, ex.getMessage(), "ERR_DUPLICATE");
     }
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException ex) {
-        return ResponseEntity
-                .status(mapBusinessToStatus(ex.getErrorCode()))
-                .body(ApiResponse.error(ex.getMessage(), ex.getErrorCode()));
+        return error(mapBusinessToStatus(ex.getErrorCode()), ex.getMessage(), ex.getErrorCode());
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException ex) {
         log.warn("Acceso denegado: {}", ex.getMessage());
-        return ResponseEntity
-                .status(HttpStatus.FORBIDDEN)
-                .body(ApiResponse.error(
-                        "No tienes permiso para realizar esta accion",
-                        "ERR_FORBIDDEN"));
+        return error(HttpStatus.FORBIDDEN, "No tienes permiso para realizar esta accion", "ERR_FORBIDDEN");
     }
 
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ApiResponse<Void>> handleBadCredentials(BadCredentialsException ex) {
-        return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
-                .body(ApiResponse.error(ex.getMessage(), "ERR_BAD_CREDENTIALS"));
+        return error(HttpStatus.UNAUTHORIZED, ex.getMessage(), "ERR_BAD_CREDENTIALS");
     }
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ApiResponse<Void>> handleAuth(AuthenticationException ex) {
-        return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
-                .body(ApiResponse.error(ex.getMessage(), "ERR_UNAUTHENTICATED"));
+        return error(HttpStatus.UNAUTHORIZED, ex.getMessage(), "ERR_UNAUTHENTICATED");
     }
 
-    /**
-     * Path/query param con tipo equivocado (ej. /api/camaras/abc/imagen cuando se esperaba Long).
-     * El front suele caer aqui cuando manda su slug temporal ("camera-...") en vez del DB id.
-     */
+    /** Un valor de la ruta o del filtro que no es del tipo esperado: {@code /api/camaras/abc/imagen}. */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         String required = ex.getRequiredType() != null ? ex.getRequiredType().getSimpleName() : "valor valido";
@@ -102,19 +84,14 @@ public class GlobalExceptionHandler {
                 + "Si estas trabajando con cameras/secciones/etc, usa el id numerico de BD que devuelve "
                 + "POST/PUT /api/parqueaderos/configuracion, no los slugs temporales del frontend.",
                 ex.getName(), ex.getValue(), required);
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error(msg, "ERR_INVALID_PARAM"));
+        return error(HttpStatus.BAD_REQUEST, msg, "ERR_INVALID_PARAM");
     }
 
     /** Body JSON ilegible (sintaxis invalida o tipos incompatibles). */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Void>> handleUnreadableBody(HttpMessageNotReadableException ex) {
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error(
-                        "El body del request no se pudo leer. Verifica que sea JSON valido y que los tipos coincidan.",
-                        "ERR_INVALID_BODY"));
+        return error(HttpStatus.BAD_REQUEST,
+                "El body del request no se pudo leer. Verifica que sea JSON valido y que los tipos coincidan.", "ERR_INVALID_BODY");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -123,15 +100,10 @@ public class GlobalExceptionHandler {
         for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
             fieldErrors.put(fieldError.getField(), fieldError.getDefaultMessage());
         }
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Error de validacion", "ERR_VALIDATION", fieldErrors));
+        return ResponseEntity.badRequest().body(ApiResponse.error("Error de validacion", "ERR_VALIDATION", fieldErrors));
     }
 
-    /**
-     * Red de seguridad para FK / UNIQUE violations no anticipadas por el service.
-     * Devuelve 409 con codigo generico en vez de un 500 opaco.
-     */
+    /** Una restricción de la base que el servicio no comprobó antes. */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiResponse<Void>> handleDataIntegrity(DataIntegrityViolationException ex) {
         String detalle = ex.getMostSpecificCause() != null
@@ -139,52 +111,42 @@ public class GlobalExceptionHandler {
         log.warn("Violacion de integridad referencial: {}", detalle);
         String msg = "Operacion bloqueada por integridad de datos. " +
                 "Probable: el registro tiene dependencias o un valor duplicado.";
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(ApiResponse.error(msg, "ERR_DATA_INTEGRITY"));
+        return error(HttpStatus.CONFLICT, msg, "ERR_DATA_INTEGRITY");
     }
 
     /** Fechas u horas ilegibles y campos de orden que no existen. */
     @ExceptionHandler({DateTimeParseException.class, PropertyReferenceException.class})
     public ResponseEntity<ApiResponse<Void>> handleValorIlegible(RuntimeException ex) {
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Valor no valido en la peticion: " + ex.getMessage(), "ERR_INVALID_PARAM"));
+        return error(HttpStatus.BAD_REQUEST, "Valor no valido en la peticion: " + ex.getMessage(), "ERR_INVALID_PARAM");
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ApiResponse<Void>> handleParametroQueFalta(MissingServletRequestParameterException ex) {
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Falta el parametro '" + ex.getParameterName() + "'", "ERR_MISSING_FIELDS"));
+        return error(HttpStatus.BAD_REQUEST, "Falta el parametro '" + ex.getParameterName() + "'", "ERR_MISSING_FIELDS");
     }
 
-    /**
-     * Catch-all. NO expone ex.getMessage() ni stack traces al cliente.
-     * El detalle queda en logs internos para diagnostico.
-     */
+    /** Lo demás: el detalle va al log y nunca a quien pregunta. */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex) {
         if (ex instanceof ErrorResponse deSpring && deSpring.getStatusCode().is4xxClientError()) {
-            return ResponseEntity
-                    .status(deSpring.getStatusCode())
-                    .body(ApiResponse.error("La peticion no es valida para esta ruta", "ERR_INVALID_REQUEST"));
+            return error(deSpring.getStatusCode(), "La peticion no es valida para esta ruta", "ERR_INVALID_REQUEST");
         }
         log.error("Error inesperado en el servidor", ex);
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponse.error(
-                        "Error interno del servidor. Reporta este incidente al equipo tecnico.",
-                        "ERR_INTERNAL"));
+        return error(HttpStatus.INTERNAL_SERVER_ERROR,
+                "Error interno del servidor. Reporta este incidente al equipo tecnico.", "ERR_INTERNAL");
+    }
+
+    private static ResponseEntity<ApiResponse<Void>> error(HttpStatusCode estado, String mensaje, String codigo) {
+        return ResponseEntity.status(estado).body(ApiResponse.error(mensaje, codigo));
     }
 
     private static HttpStatus mapBusinessToStatus(String code) {
         return switch (code) {
             case "ERR_POINT_OCCUPIED", "ERR_TICKET_DUPLICADO", "ERR_RESERVA_SOLAPADA", "ERR_INVOICE_DUPLICATE", "ERR_INVOICE_ALREADY_PAID",
-                 "ERR_VEHICULO_CON_HISTORIAL" -> HttpStatus.CONFLICT;
+                 "ERR_VEHICULO_CON_HISTORIAL", "ERR_PLACA_YA_EN_LISTA" -> HttpStatus.CONFLICT;
             case "ERR_MISSING_FIELDS", "ERR_INVALID_AMOUNT", "ERR_INVALID_STATE", "ERR_INVALID_TRANSITION" ->
                     HttpStatus.BAD_REQUEST;
-            case null, default -> HttpStatus.UNPROCESSABLE_ENTITY;
+            case null, default -> HttpStatus.UNPROCESSABLE_CONTENT;
         };
     }
 }

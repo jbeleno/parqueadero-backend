@@ -5,14 +5,15 @@ import com.usco.parqueaderos_api.convenio.dto.ConvenioDTO;
 import com.usco.parqueaderos_api.convenio.dto.ValidacionCompraDTO;
 import com.usco.parqueaderos_api.convenio.service.ConvenioService;
 import com.usco.parqueaderos_api.convenio.service.ValidacionCompraService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Tag(name = "Convenios")
 @RestController
 @RequestMapping("/api/convenios")
 @RequiredArgsConstructor
@@ -21,30 +22,31 @@ public class ConvenioController {
     private final ConvenioService convenioService;
     private final ValidacionCompraService validacionService;
 
+    /** Los convenios activos de un parqueadero. */
     @GetMapping("/por-parqueadero/{parqueaderoId}")
-    public ResponseEntity<ApiResponse<List<ConvenioDTO>>> porParqueadero(@PathVariable Long parqueaderoId) {
-        return ResponseEntity.ok(ApiResponse.ok(convenioService.findByParqueadero(parqueaderoId)));
+    public ApiResponse<List<ConvenioDTO>> porParqueadero(@PathVariable Long parqueaderoId) {
+        return ApiResponse.ok(convenioService.findByParqueadero(parqueaderoId));
     }
 
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
-    public ResponseEntity<ApiResponse<ConvenioDTO>> crear(@RequestBody ConvenioDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(convenioService.save(dto)));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<ConvenioDTO> crear(@RequestBody ConvenioDTO dto) {
+        return ApiResponse.ok(convenioService.save(dto));
     }
 
+    /** Deja de aplicar un convenio. Las compras ya validadas se respetan. */
     @PatchMapping("/{id}/desactivar")
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
-    public ResponseEntity<ApiResponse<ConvenioDTO>> desactivar(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(convenioService.desactivar(id)));
+    public ApiResponse<ConvenioDTO> desactivar(@PathVariable Long id) {
+        return ApiResponse.ok(convenioService.desactivar(id));
     }
 
-    /**
-     * Registra el comprobante de compra de un comercio sobre un ticket EN_CURSO.
-     * El operario de caja la registra cuando el cliente presenta la factura del comercio.
-     */
+    /** Apunta la compra en un comercio con convenio: el descuento se aplica al cobrar la salida del ticket. */
     @PostMapping("/validacion-compra")
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO','OPERARIO_CAJA')")
-    public ResponseEntity<ApiResponse<ValidacionCompraDTO>> validarCompra(@RequestBody ValidacionCompraDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(validacionService.registrar(dto)));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<ValidacionCompraDTO> validarCompra(@RequestBody ValidacionCompraDTO dto) {
+        return ApiResponse.ok(validacionService.registrar(dto));
     }
 }

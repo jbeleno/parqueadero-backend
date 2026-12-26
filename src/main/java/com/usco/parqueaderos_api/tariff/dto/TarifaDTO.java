@@ -46,7 +46,6 @@ public class TarifaDTO {
     private Long tipoVehiculoId;
     private String tipoVehiculoNombre;
 
-    // Modelo B: gracia + minimo + cubrimiento (todos opcionales)
     @PositiveOrZero(message = "minutosGracia >= 0")
     private Integer minutosGracia;
 
@@ -63,10 +62,7 @@ public class TarifaDTO {
     @DecimalMax(value = "100.0", message = "ivaPorcentaje <= 100")
     private Double ivaPorcentaje;
 
-    /**
-     * Si true, pasado minutosCubiertosPorMinimo se cobra la TARIFA NORMAL COMPLETA
-     * (el minimo desaparece). Si false (default) es ADITIVO: minimo + excedente.
-     */
+    /** Al pasar de minutosCubiertosPorMinimo: true cobra la tarifa normal completa; false, el mínimo más el excedente. */
     private Boolean valorMinimoReemplaza;
 
     // Suscripciones (NULL si no se ofrecen)

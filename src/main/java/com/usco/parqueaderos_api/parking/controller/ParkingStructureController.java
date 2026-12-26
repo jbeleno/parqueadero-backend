@@ -9,15 +9,16 @@ import com.usco.parqueaderos_api.parking.service.NivelService;
 import com.usco.parqueaderos_api.parking.service.PuntoParqueoService;
 import com.usco.parqueaderos_api.parking.service.SeccionService;
 import com.usco.parqueaderos_api.parking.service.SubSeccionService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Tag(name = "Estructura del parqueadero")
 @RestController
 @RequiredArgsConstructor
 public class ParkingStructureController {
@@ -30,111 +31,114 @@ public class ParkingStructureController {
     // ── Niveles ──────────────────────────────────────────────────────
 
     @GetMapping("/api/niveles")
-    public ResponseEntity<ApiResponse<List<NivelDTO>>> getAllNiveles() {
-        return ResponseEntity.ok(ApiResponse.ok(nivelService.findAll()));
+    public ApiResponse<List<NivelDTO>> getAllNiveles() {
+        return ApiResponse.ok(nivelService.findAll());
     }
 
     @GetMapping("/api/niveles/{id}")
-    public ResponseEntity<ApiResponse<NivelDTO>> getNivelById(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(nivelService.findById(id)));
+    public ApiResponse<NivelDTO> getNivelById(@PathVariable Long id) {
+        return ApiResponse.ok(nivelService.findById(id));
     }
 
     @GetMapping("/api/niveles/parqueadero/{parqueaderoId}")
-    public ResponseEntity<ApiResponse<List<NivelDTO>>> getNivelesByParqueadero(@PathVariable Long parqueaderoId) {
-        return ResponseEntity.ok(ApiResponse.ok(nivelService.findByParqueadero(parqueaderoId)));
+    public ApiResponse<List<NivelDTO>> getNivelesByParqueadero(@PathVariable Long parqueaderoId) {
+        return ApiResponse.ok(nivelService.findByParqueadero(parqueaderoId));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
     @PostMapping("/api/niveles")
-    public ResponseEntity<ApiResponse<NivelDTO>> createNivel(@Valid @RequestBody NivelDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(nivelService.save(dto)));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<NivelDTO> createNivel(@Valid @RequestBody NivelDTO dto) {
+        return ApiResponse.ok(nivelService.save(dto));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
     @PutMapping("/api/niveles/{id}")
-    public ResponseEntity<ApiResponse<NivelDTO>> updateNivel(@PathVariable Long id, @Valid @RequestBody NivelDTO dto) {
-        return ResponseEntity.ok(ApiResponse.ok(nivelService.update(id, dto)));
+    public ApiResponse<NivelDTO> updateNivel(@PathVariable Long id, @Valid @RequestBody NivelDTO dto) {
+        return ApiResponse.ok(nivelService.update(id, dto));
     }
 
     @PatchMapping("/api/niveles/{id}/archivar")
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
-    public ResponseEntity<ApiResponse<String>> archivarNivel(@PathVariable Long id) {
+    public ApiResponse<String> archivarNivel(@PathVariable Long id) {
         nivelService.archivar(id);
-        return ResponseEntity.ok(ApiResponse.ok("Nivel archivado correctamente"));
+        return ApiResponse.ok("Nivel archivado correctamente");
     }
 
     // ── Secciones ────────────────────────────────────────────────────
 
     @GetMapping("/api/secciones")
-    public ResponseEntity<ApiResponse<List<SeccionDTO>>> getAllSecciones() {
-        return ResponseEntity.ok(ApiResponse.ok(seccionService.findAll()));
+    public ApiResponse<List<SeccionDTO>> getAllSecciones() {
+        return ApiResponse.ok(seccionService.findAll());
     }
 
     @GetMapping("/api/secciones/{id}")
-    public ResponseEntity<ApiResponse<SeccionDTO>> getSeccionById(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(seccionService.findById(id)));
+    public ApiResponse<SeccionDTO> getSeccionById(@PathVariable Long id) {
+        return ApiResponse.ok(seccionService.findById(id));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
     @PostMapping("/api/secciones")
-    public ResponseEntity<ApiResponse<SeccionDTO>> createSeccion(@Valid @RequestBody SeccionDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(seccionService.save(dto)));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<SeccionDTO> createSeccion(@Valid @RequestBody SeccionDTO dto) {
+        return ApiResponse.ok(seccionService.save(dto));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
     @PutMapping("/api/secciones/{id}")
-    public ResponseEntity<ApiResponse<SeccionDTO>> updateSeccion(@PathVariable Long id, @Valid @RequestBody SeccionDTO dto) {
-        return ResponseEntity.ok(ApiResponse.ok(seccionService.update(id, dto)));
+    public ApiResponse<SeccionDTO> updateSeccion(@PathVariable Long id, @Valid @RequestBody SeccionDTO dto) {
+        return ApiResponse.ok(seccionService.update(id, dto));
     }
 
     @PatchMapping("/api/secciones/{id}/archivar")
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
-    public ResponseEntity<ApiResponse<String>> archivarSeccion(@PathVariable Long id) {
+    public ApiResponse<String> archivarSeccion(@PathVariable Long id) {
         seccionService.archivar(id);
-        return ResponseEntity.ok(ApiResponse.ok("Sección archivada correctamente"));
+        return ApiResponse.ok("Sección archivada correctamente");
     }
 
     // ── SubSecciones ─────────────────────────────────────────────────
 
     @GetMapping("/api/sub-secciones")
-    public ResponseEntity<ApiResponse<List<SubSeccionDTO>>> getAllSubSecciones() {
-        return ResponseEntity.ok(ApiResponse.ok(subSeccionService.findAll()));
+    public ApiResponse<List<SubSeccionDTO>> getAllSubSecciones() {
+        return ApiResponse.ok(subSeccionService.findAll());
     }
 
     @GetMapping("/api/sub-secciones/{id}")
-    public ResponseEntity<ApiResponse<SubSeccionDTO>> getSubSeccionById(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(subSeccionService.findById(id)));
+    public ApiResponse<SubSeccionDTO> getSubSeccionById(@PathVariable Long id) {
+        return ApiResponse.ok(subSeccionService.findById(id));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
     @PostMapping("/api/sub-secciones")
-    public ResponseEntity<ApiResponse<SubSeccionDTO>> createSubSeccion(@Valid @RequestBody SubSeccionDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(subSeccionService.save(dto)));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<SubSeccionDTO> createSubSeccion(@Valid @RequestBody SubSeccionDTO dto) {
+        return ApiResponse.ok(subSeccionService.save(dto));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
     @PutMapping("/api/sub-secciones/{id}")
-    public ResponseEntity<ApiResponse<SubSeccionDTO>> updateSubSeccion(@PathVariable Long id, @Valid @RequestBody SubSeccionDTO dto) {
-        return ResponseEntity.ok(ApiResponse.ok(subSeccionService.update(id, dto)));
+    public ApiResponse<SubSeccionDTO> updateSubSeccion(@PathVariable Long id, @Valid @RequestBody SubSeccionDTO dto) {
+        return ApiResponse.ok(subSeccionService.update(id, dto));
     }
 
     @PatchMapping("/api/sub-secciones/{id}/archivar")
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
-    public ResponseEntity<ApiResponse<String>> archivarSubSeccion(@PathVariable Long id) {
+    public ApiResponse<String> archivarSubSeccion(@PathVariable Long id) {
         subSeccionService.archivar(id);
-        return ResponseEntity.ok(ApiResponse.ok("Subsección archivada correctamente"));
+        return ApiResponse.ok("Subsección archivada correctamente");
     }
 
     // ── Puntos de Parqueo ────────────────────────────────────────────
 
     @GetMapping("/api/puntos-parqueo")
-    public ResponseEntity<ApiResponse<List<PuntoParqueoDTO>>> getAllPuntosParqueo() {
-        return ResponseEntity.ok(ApiResponse.ok(puntoParqueoService.findAll()));
+    public ApiResponse<List<PuntoParqueoDTO>> getAllPuntosParqueo() {
+        return ApiResponse.ok(puntoParqueoService.findAll());
     }
 
     @GetMapping("/api/puntos-parqueo/{id}")
-    public ResponseEntity<ApiResponse<PuntoParqueoDTO>> getPuntoParqueoById(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(puntoParqueoService.findById(id)));
+    public ApiResponse<PuntoParqueoDTO> getPuntoParqueoById(@PathVariable Long id) {
+        return ApiResponse.ok(puntoParqueoService.findById(id));
     }
 
     /**
@@ -144,27 +148,27 @@ public class ParkingStructureController {
      * en tiempo real.
      */
     @GetMapping("/api/puntos-parqueo/parqueadero/{parqueaderoId}")
-    public ResponseEntity<ApiResponse<List<PuntoParqueoDTO>>> getPuntosByParqueadero(
-            @PathVariable Long parqueaderoId) {
-        return ResponseEntity.ok(ApiResponse.ok(puntoParqueoService.findByParqueadero(parqueaderoId)));
+    public ApiResponse<List<PuntoParqueoDTO>> getPuntosByParqueadero(@PathVariable Long parqueaderoId) {
+        return ApiResponse.ok(puntoParqueoService.findByParqueadero(parqueaderoId));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
     @PostMapping("/api/puntos-parqueo")
-    public ResponseEntity<ApiResponse<PuntoParqueoDTO>> createPuntoParqueo(@Valid @RequestBody PuntoParqueoDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(puntoParqueoService.save(dto)));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<PuntoParqueoDTO> createPuntoParqueo(@Valid @RequestBody PuntoParqueoDTO dto) {
+        return ApiResponse.ok(puntoParqueoService.save(dto));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
     @PutMapping("/api/puntos-parqueo/{id}")
-    public ResponseEntity<ApiResponse<PuntoParqueoDTO>> updatePuntoParqueo(@PathVariable Long id, @Valid @RequestBody PuntoParqueoDTO dto) {
-        return ResponseEntity.ok(ApiResponse.ok(puntoParqueoService.update(id, dto)));
+    public ApiResponse<PuntoParqueoDTO> updatePuntoParqueo(@PathVariable Long id, @Valid @RequestBody PuntoParqueoDTO dto) {
+        return ApiResponse.ok(puntoParqueoService.update(id, dto));
     }
 
     @PatchMapping("/api/puntos-parqueo/{id}/archivar")
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN','ADMIN_PARQUEADERO')")
-    public ResponseEntity<ApiResponse<String>> archivarPuntoParqueo(@PathVariable Long id) {
+    public ApiResponse<String> archivarPuntoParqueo(@PathVariable Long id) {
         puntoParqueoService.archivar(id);
-        return ResponseEntity.ok(ApiResponse.ok("Punto de parqueo archivado correctamente"));
+        return ApiResponse.ok("Punto de parqueo archivado correctamente");
     }
 }

@@ -6,14 +6,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 
-/**
- * Asignacion de un punto de parqueo a una camara con su bounding box
- * y/o poligono dentro de la imagen. Las coordenadas son normalizadas
- * (0..1) relativas a la imagen completa de la camara.
- *
- * imageBox y imagePolygon pueden ser null si el admin asigno el spot
- * pero aun no dibujo nada sobre la imagen.
- */
+/** Un punto que ve una cámara y en qué parte de su imagen, de 0 a 1. Sin marco si todavía no se ha dibujado. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -25,12 +18,7 @@ public class CameraAssignedSpotDTO {
     /** Bounding box del spot dentro de la imagen. Null si no se dibujo o si se uso poligono. */
     private ImageBoxDTO imageBox;
 
-    /**
-     * Poligono (normalmente 4 esquinas) para representar la perspectiva
-     * real del spot — un cajon visto en angulo se ve como trapecio, no
-     * como rectangulo. Formato: [[x,y], [x,y], ...] con coordenadas
-     * normalizadas 0..1. Null si solo se uso imageBox.
-     */
+    /** Las esquinas cuando el punto se ve en perspectiva: {@code [[x,y], …]}. */
     private List<List<Double>> imagePolygon;
 
     /** Constructor legacy usado por el reader tolerante (formato viejo: array de strings). */

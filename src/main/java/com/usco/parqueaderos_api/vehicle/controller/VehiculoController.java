@@ -4,6 +4,7 @@ import com.usco.parqueaderos_api.common.dto.ApiResponse;
 import com.usco.parqueaderos_api.common.dto.Pagina;
 import com.usco.parqueaderos_api.vehicle.dto.VehiculoDTO;
 import com.usco.parqueaderos_api.vehicle.service.VehiculoService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Tag(name = "Vehículos")
 @RestController
 @RequestMapping("/api/vehiculos")
 @RequiredArgsConstructor
@@ -20,14 +22,7 @@ public class VehiculoController {
 
     private final VehiculoService vehiculoService;
 
-    /**
-     * Lista vehiculos.
-     * @param soloMiEmpresa si true, ADMIN ve solo vehiculos con actividad
-     *                       (tickets/reservas) en parqueaderos de su empresa.
-     *                       SUPER_ADMIN ignora el flag (siempre todos).
-     *                       USER ignora el flag (siempre solo los suyos).
-     *                       Default: false.
-     */
+    /** Los vehículos que ve quien pregunta. Con soloMiEmpresa=true, un ADMIN ve solo los que han pasado por sus parqueaderos. */
     @GetMapping
     public ResponseEntity<ApiResponse<List<VehiculoDTO>>> getAll(
             @ParameterObject Pagina pagina,
@@ -36,34 +31,37 @@ public class VehiculoController {
         return Pagina.respuesta(vehiculoService.findAll(soloMiEmpresa, incluirArchivados, pagina.porId()));
     }
 
+    /** Retira un vehículo que no está dentro de ningún parqueadero. */
     @PatchMapping("/{id}/archivar")
-    public ResponseEntity<ApiResponse<VehiculoDTO>> archivar(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(vehiculoService.archivar(id)));
+    public ApiResponse<VehiculoDTO> archivar(@PathVariable Long id) {
+        return ApiResponse.ok(vehiculoService.archivar(id));
     }
 
     @PatchMapping("/{id}/desarchivar")
-    public ResponseEntity<ApiResponse<VehiculoDTO>> desarchivar(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(vehiculoService.desarchivar(id)));
+    public ApiResponse<VehiculoDTO> desarchivar(@PathVariable Long id) {
+        return ApiResponse.ok(vehiculoService.desarchivar(id));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<VehiculoDTO>> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(vehiculoService.findById(id)));
+    public ApiResponse<VehiculoDTO> getById(@PathVariable Long id) {
+        return ApiResponse.ok(vehiculoService.findById(id));
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<VehiculoDTO>> create(@Valid @RequestBody VehiculoDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(vehiculoService.save(dto)));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<VehiculoDTO> create(@Valid @RequestBody VehiculoDTO dto) {
+        return ApiResponse.ok(vehiculoService.save(dto));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<VehiculoDTO>> update(@PathVariable Long id, @Valid @RequestBody VehiculoDTO dto) {
-        return ResponseEntity.ok(ApiResponse.ok(vehiculoService.update(id, dto)));
+    public ApiResponse<VehiculoDTO> update(@PathVariable Long id, @Valid @RequestBody VehiculoDTO dto) {
+        return ApiResponse.ok(vehiculoService.update(id, dto));
     }
 
+    /** Borra un vehículo sin historial. Con historial, 409: se archiva. */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
         vehiculoService.delete(id);
-        return ResponseEntity.noContent().build();
     }
 }

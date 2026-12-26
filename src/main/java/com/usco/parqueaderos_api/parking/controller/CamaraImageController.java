@@ -3,6 +3,7 @@ package com.usco.parqueaderos_api.parking.controller;
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
 import com.usco.parqueaderos_api.parking.entity.Camara;
 import com.usco.parqueaderos_api.parking.service.CamaraImageService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -15,6 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.Duration;
 import java.util.Map;
 
+@Tag(name = "Dispositivos")
 @RestController
 @RequestMapping("/api/camaras")
 @RequiredArgsConstructor
@@ -22,19 +24,10 @@ public class CamaraImageController {
 
     private final CamaraImageService camaraImageService;
 
-    /**
-     * Sube/reemplaza la imagen actual de una camara.
-     * Acepta JPG/PNG hasta 5MB. El backend resizea a max 1280x720.
-     *
-     * curl -X POST .../api/camaras/5/imagen \
-     *      -H "Authorization: Bearer <token>" \
-     *      -F "file=@frame.jpg"
-     */
+    /** Cambia la imagen de una cámara por un JPG o PNG de hasta 5 MB. Se guarda reducida a 1280×720 como mucho. */
     @PostMapping(value = "/{id}/imagen", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> uploadImagen(
-            @PathVariable Long id,
-            @RequestParam("file") MultipartFile file) {
+    public ApiResponse<Map<String, Object>> uploadImagen(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
         Camara saved = camaraImageService.uploadImagen(id, file);
         Map<String, Object> data = Map.of(
                 "cameraId", saved.getId().toString(),
@@ -43,13 +36,10 @@ public class CamaraImageController {
                             ? saved.getImagenTimestamp().toString() : ""),
                 "imagenTimestamp", saved.getImagenTimestamp()
         );
-        return ResponseEntity.ok(ApiResponse.ok(data, "Imagen actualizada"));
+        return ApiResponse.ok(data, "Imagen actualizada");
     }
 
-    /**
-     * Devuelve los bytes de la imagen como image/jpeg o image/png.
-     * El parametro ?t se usa para cache-busting; el server lo ignora.
-     */
+    /** La última imagen de una cámara. */
     @GetMapping("/{id}/imagen")
     public ResponseEntity<byte[]> getImagen(@PathVariable Long id) {
         CamaraImageService.ImagenData img = camaraImageService.getImagen(id);

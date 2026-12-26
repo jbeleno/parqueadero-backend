@@ -1,11 +1,13 @@
 package com.usco.parqueaderos_api.convenio.dto;
 
 import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.AssertTrue;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Data
 @NoArgsConstructor
@@ -51,9 +53,8 @@ public class ConvenioDTO {
     private String desactivadoPorUsuarioNombre;
     private LocalDateTime desactivadoEn;
 
-    // v49 Fase 7: cross-field validations
-    @com.fasterxml.jackson.annotation.JsonIgnore
-    @jakarta.validation.constraints.AssertTrue(message = "Segun el tipoDescuento, el valor correspondiente es obligatorio y debe ser positivo")
+    @JsonIgnore
+    @AssertTrue(message = "Segun el tipoDescuento, el valor correspondiente es obligatorio y debe ser positivo")
     public boolean isDescuentoConsistente() {
         if (tipoDescuento == null) return true;
         switch (tipoDescuento) {
@@ -64,8 +65,8 @@ public class ConvenioDTO {
         }
     }
 
-    @com.fasterxml.jackson.annotation.JsonIgnore
-    @jakarta.validation.constraints.AssertTrue(message = "fechaFinVigencia debe ser posterior a fechaInicioVigencia")
+    @JsonIgnore
+    @AssertTrue(message = "fechaFinVigencia debe ser posterior a fechaInicioVigencia")
     public boolean isVigenciaValida() {
         if (fechaInicioVigencia == null || fechaFinVigencia == null) return true;
         return fechaFinVigencia.isAfter(fechaInicioVigencia);

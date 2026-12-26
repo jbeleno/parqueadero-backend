@@ -4,17 +4,18 @@ import com.usco.parqueaderos_api.auth.dto.AsignarRolRequest;
 import com.usco.parqueaderos_api.auth.dto.UsuarioAdminDTO;
 import com.usco.parqueaderos_api.auth.service.AdminService;
 import com.usco.parqueaderos_api.common.dto.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Tag(name = "Cuentas (administración)")
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
@@ -23,54 +24,48 @@ public class AdminController {
 
     private final AdminService adminService;
 
-    /** Listar todos los usuarios (paginado) - ADMIN y SUPER_ADMIN */
+    /** Las cuentas, por páginas. ADMIN ve las de su empresa. */
     @GetMapping("/usuarios")
-    public ResponseEntity<ApiResponse<Page<UsuarioAdminDTO>>> listarUsuarios(
+    public ApiResponse<Page<UsuarioAdminDTO>> listarUsuarios(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "id") String sortBy) {
         Page<UsuarioAdminDTO> result = adminService.listarUsuarios(
                 PageRequest.of(page, size, Sort.by(sortBy)));
-        return ResponseEntity.ok(ApiResponse.ok(result, "Usuarios listados"));
+        return ApiResponse.ok(result, "Usuarios listados");
     }
 
-    /** Ver roles de un usuario - ADMIN y SUPER_ADMIN */
+    /** Los roles de una cuenta. */
     @GetMapping("/usuarios/{id}/roles")
-    public ResponseEntity<ApiResponse<List<String>>> getRoles(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(adminService.getRoles(id), "Roles del usuario"));
+    public ApiResponse<List<String>> getRoles(@PathVariable Long id) {
+        return ApiResponse.ok(adminService.getRoles(id), "Roles del usuario");
     }
 
-    /** Asignar rol a usuario - solo SUPER_ADMIN */
+    /** Da un rol a una cuenta. Solo SUPER_ADMIN. */
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PostMapping("/usuarios/{id}/roles")
-    public ResponseEntity<ApiResponse<String>> asignarRol(
-            @PathVariable Long id,
-            @Valid @RequestBody AsignarRolRequest request) {
-        return ResponseEntity.ok(ApiResponse.ok(adminService.asignarRol(id, request), "Rol asignado"));
+    public ApiResponse<String> asignarRol(@PathVariable Long id, @Valid @RequestBody AsignarRolRequest request) {
+        return ApiResponse.ok(adminService.asignarRol(id, request), "Rol asignado");
     }
 
-    /** Quitar rol a usuario - solo SUPER_ADMIN */
+    /** Quita un rol a una cuenta. Solo SUPER_ADMIN. */
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     @DeleteMapping("/usuarios/{id}/roles/{rolId}")
-    public ResponseEntity<ApiResponse<String>> quitarRol(
-            @PathVariable Long id,
-            @PathVariable Long rolId) {
-        return ResponseEntity.ok(ApiResponse.ok(adminService.quitarRol(id, rolId), "Rol removido"));
+    public ApiResponse<String> quitarRol(@PathVariable Long id, @PathVariable Long rolId) {
+        return ApiResponse.ok(adminService.quitarRol(id, rolId), "Rol removido");
     }
 
-    /** Confirmar cuenta de un usuario sin PIN (bypass email) - solo SUPER_ADMIN */
+    /** Confirma una cuenta sin el PIN del correo. Solo SUPER_ADMIN. */
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PutMapping("/usuarios/{id}/confirmar")
-    public ResponseEntity<ApiResponse<String>> confirmarCuenta(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(adminService.confirmarCuenta(id), "Cuenta confirmada"));
+    public ApiResponse<String> confirmarCuenta(@PathVariable Long id) {
+        return ApiResponse.ok(adminService.confirmarCuenta(id), "Cuenta confirmada");
     }
 
-    /** Cambiar estado de un usuario (bloquear/desbloquear) - solo SUPER_ADMIN */
+    /** Cambia el estado de una cuenta: con uno distinto de ACTIVO no puede entrar. Solo SUPER_ADMIN. */
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PutMapping("/usuarios/{id}/estado")
-    public ResponseEntity<ApiResponse<String>> cambiarEstado(
-            @PathVariable Long id,
-            @RequestParam Long estadoId) {
-        return ResponseEntity.ok(ApiResponse.ok(adminService.cambiarEstadoUsuario(id, estadoId), "Estado actualizado"));
+    public ApiResponse<String> cambiarEstado(@PathVariable Long id, @RequestParam Long estadoId) {
+        return ApiResponse.ok(adminService.cambiarEstadoUsuario(id, estadoId), "Estado actualizado");
     }
 }

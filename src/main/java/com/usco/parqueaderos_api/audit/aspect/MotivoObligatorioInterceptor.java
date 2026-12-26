@@ -1,7 +1,8 @@
 package com.usco.parqueaderos_api.audit.aspect;
 
 import com.usco.parqueaderos_api.audit.context.AuditContextFilter;
-import com.usco.parqueaderos_api.common.dto.ApiResponse;
+import com.usco.parqueaderos_api.common.validation.Motivo;
+import com.usco.parqueaderos_api.common.web.PeticionHttp;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -11,62 +12,36 @@ import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * Interceptor que exige el header X-Motivo-Operacion en TODA peticion no-GET
- * (POST/PUT/PATCH/DELETE) que toque endpoints de modificacion de datos.
- *
- * Excepciones razonables (no exige motivo):
- *  - /api/auth/* (login, refresh)
- *  - /api/health, /actuator/*
- *  - Endpoints de lectura (GET, HEAD, OPTIONS)
- *
- * El motivo debe tener minimo 10 caracteres.
- */
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/** Todo cambio que hace una persona lleva su porqué en la cabecera {@code X-Motivo-Operacion}: queda en la auditoría. */
 @Component
 @RequiredArgsConstructor
 public class MotivoObligatorioInterceptor implements HandlerInterceptor {
 
-    private static final int MIN_LEN = 10;
-    private final JsonMapper jsonMapper;
+    private static final Set<String> LECTURA = Set.of("GET", "HEAD", "OPTIONS");
+
+    /** Lo que hace el cliente por su cuenta, lo que sube el lector de placas y lo que no cambia nada. */
+    private static final Pattern SIN_MOTIVO = Pattern.compile(
+            "/api/auth/.*|/api/personas.*|/api/usuarios|/api/camaras/[^/]+/imagen|/api/reportes-parametrizables/[^/]+/ejecutar");
+
+    private final JsonMapper json;
+
+    public static boolean exige(String metodo, String ruta) {
+        return !LECTURA.contains(metodo) && !SIN_MOTIVO.matcher(ruta).matches()
+                && !("POST".equals(metodo) && ruta.startsWith("/api/vehiculos"));
+    }
 
     @Override
-    public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) throws Exception {
-        if (!(handler instanceof HandlerMethod)) return true;
+    public boolean preHandle(HttpServletRequest peticion, HttpServletResponse respuesta, Object destino) throws Exception {
+        if (!(destino instanceof HandlerMethod) || !exige(peticion.getMethod(), peticion.getRequestURI())) return true;
+        String motivo = peticion.getHeader(AuditContextFilter.HEADER_MOTIVO);
+        if (motivo != null && motivo.trim().length() >= Motivo.MINIMO) return true;
 
-        String method = req.getMethod();
-        if ("GET".equals(method) || "HEAD".equals(method) || "OPTIONS".equals(method)) return true;
-
-        String uri = req.getRequestURI();
-        if (uri.startsWith("/api/auth/")
-                || uri.startsWith("/api/health")
-                || uri.startsWith("/actuator")
-                || uri.startsWith("/ws/")
-                || uri.equals("/error")
-                // Sidecar OCR y flujos automaticos no exigen motivo humano
-                || uri.startsWith("/api/ocr/")
-                || uri.matches("^/api/camaras/\\d+/imagen$")
-                || uri.equals("/api/tickets/auto")
-                // Registro de cliente USER (autoservicio)
-                || uri.startsWith("/api/personas")
-                || uri.startsWith("/api/vehiculos") && "POST".equals(method)
-                || uri.equals("/api/usuarios")
-                // v49: ejecutar reportes es READ-ONLY (usa POST por tamaño del JSON de
-                // filtros, no porque mute datos). El service ya audita la ejecucion
-                // en reporte_ejecutado con duracion, error, etc.
-                || uri.matches("^/api/reportes-parametrizables/[^/]+/ejecutar$")) {
-            return true;
-        }
-
-        String motivo = req.getHeader(AuditContextFilter.HEADER_MOTIVO);
-        if (motivo != null && motivo.trim().length() >= MIN_LEN) return true;
-
-        res.setStatus(HttpStatus.BAD_REQUEST.value());
-        res.setContentType("application/json");
-        jsonMapper.writeValue(res.getOutputStream(),
-                ApiResponse.error(
-                        "Header X-Motivo-Operacion es obligatorio (min " + MIN_LEN + " caracteres) " +
-                        "para toda operacion modificadora",
-                        "ERR_MOTIVO_OBLIGATORIO"));
+        PeticionHttp.rechazar(respuesta, json, HttpStatus.BAD_REQUEST,
+                "Header X-Motivo-Operacion es obligatorio (min " + Motivo.MINIMO + " caracteres) para toda operacion modificadora",
+                "ERR_MOTIVO_OBLIGATORIO");
         return false;
     }
 }
