@@ -2,6 +2,7 @@ package com.usco.parqueaderos_api.ticket.service;
 
 import com.usco.parqueaderos_api.common.exception.BusinessException;
 import com.usco.parqueaderos_api.parking.entity.PuntoParqueo;
+import com.usco.parqueaderos_api.placa.service.PlacasEspecialesService;
 import com.usco.parqueaderos_api.subscription.repository.SuscripcionRepository;
 import com.usco.parqueaderos_api.tariff.entity.Tarifa;
 import com.usco.parqueaderos_api.ticket.entity.Ticket;
@@ -21,13 +22,17 @@ public class AperturaTicket {
 
     private final TicketRepository ticketRepository;
     private final SuscripcionRepository suscripcionRepository;
+    private final PlacasEspecialesService placas;
     private final ApplicationEventPublisher eventos;
 
     /** El punto tiene que venir bloqueado, para que dos entradas a la vez no lo ocupen las dos. */
     @Transactional
     public Ticket abrir(PuntoParqueo punto, Vehiculo vehiculo, Tarifa tarifa, Long operadorId, String operador) {
-        exigirPuntoDisponible(punto, vehiculo);
         Long parqueaderoId = tarifa.getParqueadero().getId();
+        placas.veto(parqueaderoId, vehiculo.getPlaca()).ifPresent(motivo -> {
+            throw new BusinessException("La placa " + vehiculo.getPlaca() + " no puede entrar: " + motivo, "ERR_PLACA_VETADA");
+        });
+        exigirPuntoDisponible(punto, vehiculo);
         if (ticketRepository.existsByVehiculoIdAndParqueaderoIdAndEstado(vehiculo.getId(), parqueaderoId, Ticket.EN_CURSO)) {
             throw duplicado();
         }

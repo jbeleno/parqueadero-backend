@@ -4,6 +4,7 @@ import com.usco.parqueaderos_api.catalog.entity.TipoVehiculo;
 import com.usco.parqueaderos_api.catalog.repository.TipoVehiculoRepository;
 import com.usco.parqueaderos_api.parking.entity.PuntoParqueo;
 import com.usco.parqueaderos_api.parking.repository.PuntoParqueoRepository;
+import com.usco.parqueaderos_api.placa.service.PlacasEspecialesService;
 import com.usco.parqueaderos_api.tariff.entity.Tarifa;
 import com.usco.parqueaderos_api.tariff.repository.TarifaRepository;
 import com.usco.parqueaderos_api.ticket.entity.Ticket;
@@ -32,6 +33,7 @@ class EntradaAutomatica {
     private static final String DOCUMENTO_INVITADO = "SISTEMA_INVITADO";
 
     private final AperturaTicket apertura;
+    private final PlacasEspecialesService placas;
     private final TicketRepository ticketRepository;
     private final VehiculoRepository vehiculoRepository;
     private final PuntoParqueoRepository puntoParqueoRepository;
@@ -41,6 +43,8 @@ class EntradaAutomatica {
 
     @Transactional
     public ResultadoCamara registrar(Long parqueaderoId, String placa) {
+        Optional<String> veto = placas.veto(parqueaderoId, placa);
+        if (veto.isPresent()) return ResultadoCamara.sinTicket(Accion.ERROR, "Placa vetada: " + veto.get());
         Optional<Vehiculo> conocido = vehiculoRepository.findByPlacaNormalizada(placa);
         Vehiculo vehiculo = conocido.orElseGet(() -> crearInvitado(placa));
         boolean creado = conocido.isEmpty();
