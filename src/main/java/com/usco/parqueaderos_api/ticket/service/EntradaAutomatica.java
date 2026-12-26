@@ -44,7 +44,7 @@ class EntradaAutomatica {
     public ResultadoCamara registrar(Long parqueaderoId, String placa) {
         Optional<String> veto = placas.veto(parqueaderoId, placa);
         if (veto.isPresent()) return ResultadoCamara.sinTicket(Accion.ERROR, "Placa vetada: " + veto.get());
-        Optional<Vehiculo> conocido = vehiculoRepository.findByPlacaNormalizada(placa);
+        Optional<Vehiculo> conocido = vehiculoRepository.findPorPlaca(placa);
         Vehiculo vehiculo = conocido.orElseGet(() -> crearInvitado(placa));
         boolean creado = conocido.isEmpty();
         if (ticketRepository.existsByVehiculoIdAndParqueaderoIdAndEstado(vehiculo.getId(), parqueaderoId, Ticket.EN_CURSO)) {

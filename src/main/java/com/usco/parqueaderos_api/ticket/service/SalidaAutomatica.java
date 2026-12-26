@@ -27,7 +27,7 @@ class SalidaAutomatica {
 
     @Transactional
     public ResultadoCamara registrar(Long parqueaderoId, String placa) {
-        Vehiculo vehiculo = vehiculoRepository.findByPlacaNormalizada(placa).orElse(null);
+        Vehiculo vehiculo = vehiculoRepository.findPorPlaca(placa).orElse(null);
         if (vehiculo == null) {
             return ResultadoCamara.sinTicket(Accion.SALIDA_SIN_TICKET,
                     "Vehiculo no registrado — no hay ticket de entrada para esta placa");

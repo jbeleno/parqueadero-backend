@@ -99,7 +99,7 @@ public class EntradaService {
     private Vehiculo vehiculoPorPlaca(TicketManualDTO dto) {
         String placa = Placa.normalizar(dto.getPlaca());
         if (placa.isEmpty()) return crearVehiculo(placaDeVisitante(), dto, null);
-        return vehiculoRepository.findByPlacaNormalizada(placa).orElseGet(() -> crearVehiculo(placa, dto, dto.getPersonaId()));
+        return vehiculoRepository.findPorPlaca(dto.getPlaca()).orElseGet(() -> crearVehiculo(placa, dto, dto.getPersonaId()));
     }
 
     private Vehiculo crearVehiculo(String placa, TicketManualDTO dto, Long personaId) {

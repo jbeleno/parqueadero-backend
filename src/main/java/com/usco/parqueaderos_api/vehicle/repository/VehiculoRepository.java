@@ -1,5 +1,6 @@
 package com.usco.parqueaderos_api.vehicle.repository;
 
+import com.usco.parqueaderos_api.vehicle.entity.Placa;
 import com.usco.parqueaderos_api.vehicle.entity.Vehiculo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,12 +18,16 @@ public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
 
     String NO_ARCHIVADO = " AND (:incluirArchivados = TRUE OR v.activo IS NULL OR v.activo = TRUE)";
 
-    /** Encuentra también las que se guardaron con guiones o en minúsculas; si hay dos, la que está escrita igual. */
     @Query(value = """
             SELECT * FROM vehiculo
-             WHERE UPPER(REGEXP_REPLACE(placa, '[\\s.·-]', '', 'g')) = :placa
-             ORDER BY placa <> :placa, id LIMIT 1""", nativeQuery = true)
-    Optional<Vehiculo> findByPlacaNormalizada(@Param("placa") String placa);
+             WHERE UPPER(REGEXP_REPLACE(placa, '[\\s.·-]', '', 'g')) = :normal
+             ORDER BY UPPER(placa) <> UPPER(:escrita), placa <> :normal, id LIMIT 1""", nativeQuery = true)
+    Optional<Vehiculo> findByPlacaNormalizada(@Param("normal") String normal, @Param("escrita") String escrita);
+
+    /** Encuentra también las que se guardaron con guiones o en minúsculas; si hay dos, la que está escrita igual. */
+    default Optional<Vehiculo> findPorPlaca(String escrita) {
+        return findByPlacaNormalizada(Placa.normalizar(escrita), escrita.trim());
+    }
 
     @EntityGraph(attributePaths = {"persona", "tipoVehiculo"})
     @Query("SELECT v FROM Vehiculo v WHERE 1 = 1" + NO_ARCHIVADO)
