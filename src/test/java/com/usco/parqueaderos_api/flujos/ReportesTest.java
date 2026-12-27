@@ -170,15 +170,15 @@ class ReportesTest extends ApiTestBase {
 
     @Test
     void elJobRehaceElCierreQueAlguienSacoAntesDeTerminarElDia() throws Exception {
-        String ayer = LocalDate.now().minusDays(1).toString();
+        LocalDate ayer = LocalDate.now().minusDays(1);
         crear("/api/reportes/cierre-dia/generar?parqueaderoId=" + b.parqueadero() + "&fecha=" + ayer, root, null);
         jdbc.update("UPDATE cierre_dia SET tickets_cerrados = 77 WHERE parqueadero_id = ?", b.parqueadero());
 
-        cierreDiaJob.cerrarElDia();
+        cierreDiaJob.cerrar(ayer);
         assertThat(cerrados()).as("se sacó con el día terminado").isEqualTo(77);
 
         jdbc.update("UPDATE cierre_dia SET generado_en = fecha + time '18:00' WHERE parqueadero_id = ?", b.parqueadero());
-        cierreDiaJob.cerrarElDia();
+        cierreDiaJob.cerrar(ayer);
         assertThat(cerrados()).isZero();
         assertThat(cierres(b.parqueadero())).isEqualTo(1);
     }

@@ -24,7 +24,10 @@ public class CierreDiaJob {
 
     @Scheduled(cron = "${app.cierre-dia.cron:0 5 0 * * *}")
     public void cerrarElDia() {
-        LocalDate dia = LocalDateTime.now().minusHours(HORAS_ATRAS).toLocalDate();
+        cerrar(LocalDateTime.now().minusHours(HORAS_ATRAS).toLocalDate());
+    }
+
+    public void cerrar(LocalDate dia) {
         List<Long> enUso = parqueaderos.findIdsNoArchivados();
         log.info("Cierre del {} para {} parqueaderos", dia, enUso.size());
         for (Long id : enUso) {
